@@ -545,5 +545,63 @@ namespace BlockLeague.Game.Tests
             Assert.AreEqual(0, _app.Profile.State.Ads.GamesSinceInterstitial);
             Assert.AreSame(_app.Home, _app.Router.Current);
         }
+
+        // ---- Task 8: first-game hand hints ----
+
+        private Vector2 HintTarget(int hint)
+        {
+            var scenario = TutorialScenario.Default();
+            var shape = scenario.FirstTray[scenario.HintTrayIndices[hint]].Shape;
+            return _app.Game.DragController.ScreenPointForOrigin(shape, scenario.HintOrigins[hint]);
+        }
+
+        [UnityTest]
+        public IEnumerator TutorialGame_ShowsFirstHint()
+        {
+            yield return Launch();
+            Assert.IsTrue(_app.Hud.Hint.IsShowing);
+            Assert.AreEqual(HintTarget(0), _app.Hud.Hint.ToScreen);
+            Assert.AreEqual(_app.Game.DragController.ScreenPointForTraySlot(0), _app.Hud.Hint.FromScreen);
+        }
+
+        [UnityTest]
+        public IEnumerator HintMoveDone_ShowsSecondHint()
+        {
+            yield return Launch();
+            _app.Game.TryPlaceFromTray(0, new CellPos(6, 0));
+            Assert.IsTrue(_app.Hud.Hint.IsShowing);
+            Assert.AreEqual(HintTarget(1), _app.Hud.Hint.ToScreen);
+        }
+
+        [UnityTest]
+        public IEnumerator AfterScriptedMoves_NoHint()
+        {
+            yield return Launch();
+            _app.Game.TryPlaceFromTray(0, new CellPos(6, 0));
+            _app.Game.TryPlaceFromTray(1, new CellPos(6, 1));
+            Assert.IsFalse(_app.Hud.Hint.IsShowing);
+        }
+
+        [UnityTest]
+        public IEnumerator NormalGame_NoHint()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            _app.Home.PlayButton.onClick.Invoke();
+            Assert.IsFalse(_app.Game.Handle.IsTutorial);
+            Assert.IsFalse(_app.Hud.Hint.IsShowing);
+        }
+
+        [UnityTest]
+        public IEnumerator DragStarted_HidesHint()
+        {
+            yield return Launch();
+            var drag = _app.Game.DragController;
+            drag.BeginDrag(1, drag.ScreenPointForTraySlot(0));
+            Assert.IsFalse(_app.Hud.Hint.IsShowing);
+
+            drag.EndDrag(1, drag.ScreenPointForTraySlot(0)); // dropped back on the tray: missed
+            Assert.IsTrue(_app.Hud.Hint.IsShowing, "the hint comes back after a missed drop");
+        }
     }
 }

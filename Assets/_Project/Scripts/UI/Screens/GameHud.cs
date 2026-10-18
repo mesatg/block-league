@@ -23,6 +23,7 @@ namespace BlockLeague.UI
         protected override Color Backdrop => Color.clear;
         public TMP_Text ScoreText { get; private set; }
         public Button PauseButton { get; private set; }
+        public HandHint Hint { get; private set; }
 
         protected override void Build()
         {
@@ -37,10 +38,14 @@ namespace BlockLeague.UI
             PauseButton = UiFactory.At(UiFactory.Button(Content, "Pause", "II", () => App.OpenPause(), UiTheme.PanelLight),
                 new Vector2(1f, 1f), new Vector2(-110, -110), new Vector2(140, 140));
 
+            Hint = HandHint.Create(Root);
+
             var game = App.Game;
             game.GameStarted += OnGameStarted;
-            game.MovePlayed += _ => RefreshCombo();
+            game.MovePlayed += _ => { RefreshCombo(); RefreshHint(); };
             game.Celebrated += Celebrate;
+            game.DragController.DragStarted += Hint.Hide;
+            game.DragController.DragEnded += RefreshHint;
         }
 
         /// <summary>Back during a game opens Pause.</summary>
@@ -68,6 +73,38 @@ namespace BlockLeague.UI
             _best.text = $"BEST {UiFormat.Number(App.Profile.State.BestScore)}";
             _celebration.text = string.Empty;
             RefreshCombo();
+            RefreshHint();
+        }
+
+        /// <summary>
+        /// In the tutorial game, points at the next scripted move that is still possible; otherwise hides.
+        /// The guide never forces: placing a piece elsewhere just moves on to the next hint.
+        /// </summary>
+        private void RefreshHint()
+        {
+            var game = App.Game;
+            var session = game.Session;
+            // Only the scripted first tray is hinted; once it is used up the tray is random.
+            if (session == null || !game.Handle.IsTutorial || session.State != SessionState.Playing
+                || session.MovesMade >= PieceGenerator.TraySize || game.DragController.IsDragging)
+            {
+                Hint.Hide();
+                return;
+            }
+
+            var scenario = TutorialScenario.Default();
+            for (int i = 0; i < scenario.HintOrigins.Length; i++)
+            {
+                int slot = scenario.HintTrayIndices[i];
+                var piece = session.Tray[slot];
+                if (!piece.HasValue || piece.Value.Shape.Id != scenario.FirstTray[slot].Shape.Id) continue;
+                if (!session.Board.CanPlace(piece.Value.Shape, scenario.HintOrigins[i])) continue;
+
+                var drag = game.DragController;
+                Hint.Show(drag.ScreenPointForTraySlot(slot), drag.ScreenPointForOrigin(piece.Value.Shape, scenario.HintOrigins[i]));
+                return;
+            }
+            Hint.Hide();
         }
 
         private void RefreshCombo()

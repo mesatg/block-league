@@ -27,6 +27,12 @@ namespace BlockLeague.Game
         public int ActivePointerId { get; private set; } = NoPointer;
         public int DraggedSlot => _slot;
 
+        /// <summary>A piece was picked up from the tray.</summary>
+        public event System.Action DragStarted;
+
+        /// <summary>The held piece was released or cancelled (placed or not).</summary>
+        public event System.Action DragEnded;
+
         private void Update()
         {
             PollTouches();
@@ -69,6 +75,7 @@ namespace BlockLeague.Game
             ActivePointerId = NoPointer;
             boardView.ClearPreview();
             trayView.ReturnHome(slot);
+            DragEnded?.Invoke();
         }
 
         public void BeginDrag(int pointerId, Vector2 screen)
@@ -84,6 +91,7 @@ namespace BlockLeague.Game
             view.transform.localScale = Vector3.one;
             view.SetDragging(true);
             MoveDrag(pointerId, screen);
+            DragStarted?.Invoke();
         }
 
         public void MoveDrag(int pointerId, Vector2 screen)
@@ -109,9 +117,10 @@ namespace BlockLeague.Game
             boardView.ClearPreview();
 
             if (!game.TryPlaceFromTray(slot, origin)) trayView.ReturnHome(slot);
+            DragEnded?.Invoke();
         }
 
-        /// <summary>Screen point at the centre of a tray slot (used by tests and, later, tutorial hints).</summary>
+        /// <summary>Screen point at the centre of a tray slot (used by tests and the tutorial hand hint).</summary>
         public Vector2 ScreenPointForTraySlot(int slot) => worldCamera.WorldToScreenPoint(trayView.SlotCenter(slot));
 
         /// <summary>Screen point where releasing a lifted piece of this shape lands it at the origin.</summary>
