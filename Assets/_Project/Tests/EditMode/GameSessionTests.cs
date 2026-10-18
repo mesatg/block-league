@@ -132,6 +132,24 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void Place_RefillThatFitsOnlyAfterClear_KeepsPlaying()
+        {
+            var cells = new int[64];
+            for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++)
+                cells[y * 8 + x] = y == 0 ? (x == 7 ? Board.Empty : 1) : ((x + y) % 2 == 0 ? 1 : Board.Empty);
+            var session = Session(Board.FromArray(8, 8, cells), Ones(), new[] { P("I5h"), P("I5h"), P("I5h") });
+
+            session.TryPlace(0, new CellPos(0, 3), out _);
+            session.TryPlace(1, new CellPos(2, 3), out _);
+            session.TryPlace(2, new CellPos(7, 0), out var last);
+
+            Assert.IsTrue(last.TrayRefilled);
+            Assert.IsFalse(last.GameOver, "row 0 was cleared by this move, so the I5h refill fits there");
+            Assert.AreEqual(SessionState.Playing, session.State);
+        }
+
+        [Test]
         public void GameOver_FirstTime_AwaitsRevive()
         {
             var session = Session(FullBoard(new CellPos(0, 0)), new[] { P("O2"), P("O2"), P("O2") });

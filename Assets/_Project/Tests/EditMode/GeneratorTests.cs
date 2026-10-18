@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 
@@ -112,6 +113,28 @@ namespace BlockLeague.Core.Tests
             {
                 var tray = gen.NextTray(board, true);
                 Assert.IsTrue(tray.All(p => board.CanPlaceAnywhere(p.Shape)), $"tray {i}: {string.Join(",", tray)}");
+            }
+        }
+
+        [Test]
+        public void NextTray_GuaranteedFit_WholeTrayIsPlayable()
+        {
+            // One 2x2 pocket (plus (2,0) touching it) and single holes elsewhere, so every row and column stays
+            // incomplete even after the pocket is filled: only one 2-cell-or-larger piece can ever be played.
+            var holes = new List<CellPos>
+            {
+                new CellPos(0, 0), new CellPos(1, 0), new CellPos(0, 1), new CellPos(1, 1), new CellPos(2, 0),
+                new CellPos(3, 1), new CellPos(5, 2), new CellPos(4, 3), new CellPos(6, 4), new CellPos(0, 5),
+                new CellPos(7, 6), new CellPos(1, 7),
+            };
+            var board = BoardWithHoles(holes.ToArray());
+            var scoring = new ScoringConfig();
+            var gen = Gen(24);
+
+            for (int i = 0; i < 100; i++)
+            {
+                var tray = gen.NextTray(board, true);
+                Assert.IsTrue(AssistEvaluator.Evaluate(board, tray, scoring).AllFit, $"tray {i}: {string.Join(",", tray)}");
             }
         }
 

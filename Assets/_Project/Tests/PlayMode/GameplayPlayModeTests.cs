@@ -93,6 +93,33 @@ namespace BlockLeague.Game.Tests
             Assert.AreEqual(0, _game.Session.MovesMade);
         }
 
+        [Test]
+        public void TapPressedAndReleasedSameFrame_DoesNotLeaveDragStuck()
+        {
+            var drag = _game.DragController;
+            var slot = drag.ScreenPointForTraySlot(0);
+
+            drag.HandlePointer(7, slot, pressedThisFrame: true, releasedThisFrame: true, isPressed: false);
+
+            Assert.IsFalse(drag.IsDragging);
+            Assert.IsTrue(_game.Session.Tray[0].HasValue);
+            drag.BeginDrag(8, slot);
+            Assert.AreEqual(8, drag.ActivePointerId, "a later touch can still grab a piece");
+        }
+
+        [Test]
+        public void ActivePointerLost_CancelsDragAndReturnsPiece()
+        {
+            var drag = _game.DragController;
+            drag.BeginDrag(3, drag.ScreenPointForTraySlot(1));
+
+            drag.ReleaseIfPointerLost(activePointerPressed: false);
+
+            Assert.IsFalse(drag.IsDragging);
+            Assert.IsTrue(_game.Session.Tray[1].HasValue);
+            Assert.AreEqual(0, _game.Session.MovesMade);
+        }
+
         [UnityTest]
         public IEnumerator Restart_AfterEnded_StartsNewSession()
         {

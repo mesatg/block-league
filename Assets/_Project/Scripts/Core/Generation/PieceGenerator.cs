@@ -8,6 +8,9 @@ namespace BlockLeague.Core
     {
         public const int TraySize = 3;
 
+        // Playability (AllFit) does not depend on scoring values; defaults are enough.
+        private static readonly ScoringConfig PlayabilityScoring = new ScoringConfig();
+
         private readonly IReadOnlyList<PieceShape> _shapes;
         private readonly PieceShape[] _bySizeDescending;
         private readonly PieceShape _single;
@@ -52,21 +55,29 @@ namespace BlockLeague.Core
             return tray;
         }
 
+        /// <summary>A tray the player can play completely (all three pieces, in some order); falls back to singles.</summary>
         private Piece[] NextFittingTray(Board board)
         {
-            var tray = new Piece[TraySize];
-            for (int slot = 0; slot < TraySize; slot++)
+            for (int attempt = 0; attempt <= _fairnessRetries; attempt++)
             {
-                Piece piece = default;
-                bool found = false;
-                for (int attempt = 0; attempt <= _fairnessRetries && !found; attempt++)
-                {
-                    piece = NextPiece();
-                    found = board.CanPlaceAnywhere(piece.Shape);
-                }
-                tray[slot] = found ? piece : new Piece(_single, _rng.Next(_sportCount));
+                var tray = new Piece[TraySize];
+                for (int slot = 0; slot < TraySize; slot++) tray[slot] = NextIndividuallyFittingPiece(board);
+                if (AssistEvaluator.Evaluate(board, tray, PlayabilityScoring).AllFit) return tray;
             }
-            return tray;
+
+            var singles = new Piece[TraySize];
+            for (int slot = 0; slot < TraySize; slot++) singles[slot] = new Piece(_single, _rng.Next(_sportCount));
+            return singles;
+        }
+
+        private Piece NextIndividuallyFittingPiece(Board board)
+        {
+            for (int attempt = 0; attempt <= _fairnessRetries; attempt++)
+            {
+                var piece = NextPiece();
+                if (board.CanPlaceAnywhere(piece.Shape)) return piece;
+            }
+            return new Piece(_single, _rng.Next(_sportCount));
         }
 
         private Piece[] DrawTray()

@@ -31,6 +31,44 @@ namespace BlockLeague.Game
         {
             PollTouches();
             PollMouse();
+            if (IsDragging) ReleaseIfPointerLost(IsActivePointerPressed());
+        }
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) CancelDrag();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (!focused) CancelDrag();
+        }
+
+        /// <summary>
+        /// Routes one pointer's state for this update. Press and release can both happen inside a single update
+        /// (a quick tap during a frame hitch), so they are handled independently rather than as either/or.
+        /// </summary>
+        public void HandlePointer(int pointerId, Vector2 screen, bool pressedThisFrame, bool releasedThisFrame, bool isPressed)
+        {
+            if (pressedThisFrame) BeginDrag(pointerId, screen);
+            if (releasedThisFrame) EndDrag(pointerId, screen);
+            else if (isPressed) MoveDrag(pointerId, screen);
+        }
+
+        /// <summary>Returns the piece to the tray when the dragging pointer vanished without a release event.</summary>
+        public void ReleaseIfPointerLost(bool activePointerPressed)
+        {
+            if (IsDragging && !activePointerPressed) CancelDrag();
+        }
+
+        public void CancelDrag()
+        {
+            if (!IsDragging) return;
+            int slot = _slot;
+            _slot = -1;
+            ActivePointerId = NoPointer;
+            boardView.ClearPreview();
+            trayView.ReturnHome(slot);
         }
 
         public void BeginDrag(int pointerId, Vector2 screen)
@@ -110,11 +148,8 @@ namespace BlockLeague.Game
 
             foreach (TouchControl touch in touchscreen.touches)
             {
-                int id = touch.touchId.ReadValue();
-                var pos = touch.position.ReadValue();
-                if (touch.press.wasPressedThisFrame) BeginDrag(id, pos);
-                else if (touch.press.wasReleasedThisFrame) EndDrag(id, pos);
-                else if (touch.press.isPressed) MoveDrag(id, pos);
+                HandlePointer(touch.touchId.ReadValue(), touch.position.ReadValue(),
+                    touch.press.wasPressedThisFrame, touch.press.wasReleasedThisFrame, touch.press.isPressed);
             }
         }
 
@@ -123,10 +158,19 @@ namespace BlockLeague.Game
             var mouse = Mouse.current;
             if (mouse == null) return;
 
-            var pos = mouse.position.ReadValue();
-            if (mouse.leftButton.wasPressedThisFrame) BeginDrag(MousePointerId, pos);
-            else if (mouse.leftButton.wasReleasedThisFrame) EndDrag(MousePointerId, pos);
-            else if (mouse.leftButton.isPressed) MoveDrag(MousePointerId, pos);
+            var button = mouse.leftButton;
+            HandlePointer(MousePointerId, mouse.position.ReadValue(), button.wasPressedThisFrame, button.wasReleasedThisFrame, button.isPressed);
+        }
+
+        private bool IsActivePointerPressed()
+        {
+            if (ActivePointerId == MousePointerId) return Mouse.current != null && Mouse.current.leftButton.isPressed;
+
+            var touchscreen = Touchscreen.current;
+            if (touchscreen == null) return false;
+            foreach (TouchControl touch in touchscreen.touches)
+                if (touch.touchId.ReadValue() == ActivePointerId && touch.press.isPressed) return true;
+            return false;
         }
     }
 }
