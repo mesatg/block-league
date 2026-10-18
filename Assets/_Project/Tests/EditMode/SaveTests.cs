@@ -202,6 +202,14 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void Migrate_FillsConsent()
+        {
+            var m = SaveMigrator.Migrate(new PlayerState { Consent = null }, _clock.UtcNow);
+            Assert.IsNotNull(m.Consent);
+            Assert.IsFalse(m.Consent.Completed);
+        }
+
+        [Test]
         public void Migrate_MissingDefaults_Restored()
         {
             var s = new PlayerState { OwnedItems = new List<string> { "blocks_neon" }, EquippedBlocks = "blocks_gold", EquippedField = null };

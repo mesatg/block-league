@@ -15,6 +15,7 @@ namespace BlockLeague.Core
             if (s.Ads == null) s.Ads = new AdState();
             if (s.Ads.RewardedCoinsDate == null) s.Ads.RewardedCoinsDate = string.Empty;
             if (s.Settings == null) s.Settings = new SettingsState();
+            if (s.Consent == null) s.Consent = new ConsentState();
             if (s.ProcessedTransactions == null) s.ProcessedTransactions = new List<string>();
             if (s.ActiveGame == null)
             {

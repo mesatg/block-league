@@ -24,6 +24,7 @@ namespace BlockLeague.Core
         public OfferState Offers = new OfferState();
         public AdState Ads = new AdState();
         public SettingsState Settings = new SettingsState();
+        public ConsentState Consent = new ConsentState();
         public List<string> ProcessedTransactions = new List<string>();
         public ActiveGame ActiveGame = new ActiveGame();
         public bool HasActiveGame;
@@ -64,6 +65,13 @@ namespace BlockLeague.Core
         public long LastInterstitialUtcTicks;
         public string RewardedCoinsDate = string.Empty;
         public int RewardedCoinsToday;
+    }
+
+    [Serializable]
+    public sealed class ConsentState
+    {
+        public bool Completed;
+        public bool AdsPersonalized;
     }
 
     [Serializable]
