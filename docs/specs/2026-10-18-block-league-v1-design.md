@@ -76,7 +76,7 @@ Bütün sayılar `GameConfig` dosyasında tutulur ve oynanarak ayarlanır.
 ### 4.1 Coin kazanma
 | Kaynak | Miktar |
 |---|---|
-| Oyun sonu | Her 100 puan için 1 coin. Yeni rekorda +20 coin. |
+| Oyun sonu | Her 100 puan için 1 coin. Yeni rekor kutlanır (NEW BEST!) ama ek coin vermez; aksi halde rekoru her oyunda birkaç puanla geçerek coin kasılabilirdi. |
 | 2x Coins | Oyun sonunda ödüllü reklamla, o oyunun coin'i ikiye katlanır. |
 | Günlük giriş serisi | 20, 30, 40, 50, 60, 80, 150 coin. Bir gün kaçırılırsa seri baştan başlar. Seri 7. günden sonra yeniden 1. güne döner. |
 | Shop'ta reklam | "Watch ad: +25 coins", günde en fazla 5 kez. |

@@ -15,7 +15,7 @@
 - Everything from Plan 1's Global Constraints still holds (Core engine-free, all randomness via `IRandom`, English identifiers, commit trailer, test commands).
 - Test commands: fast loop `dotnet test tools/CoreTests`; gate `powershell -NoProfile -ExecutionPolicy Bypass -File tools/run-tests.ps1 -Platform EditMode` (and `-Platform PlayMode` for Task 10). The Unity Editor must be closed for the gate.
 - New Core files live under `Assets/_Project/Scripts/Core/Economy/`, `.../Save/`, `.../Session/`; namespace stays `BlockLeague.Core`.
-- Coins: 1 coin per 100 points (floor); +20 coins on a new best score; 2x Coins doubles that game's coins once.
+- Coins: 1 coin per 100 points (floor); a new best pays no bonus (changed after review: inching past the best was a coin farm); 2x Coins doubles that game's coins once.
 - Daily streak: 20, 30, 40, 50, 60, 80, 150; a missed **local calendar day** resets to day 1; after day 7 the next claim is day 1.
 - Shop "Watch ad": +25 coins, at most 5 per local calendar day.
 - Cosmetics (id → price): `blocks_classic` 0 (default), `blocks_neon` 1500, `blocks_retro` 2500, `blocks_gold` 6000; `field_grass` 0 (default), `field_hardwood` 1500, `field_clay` 2500, `field_night` 4000.

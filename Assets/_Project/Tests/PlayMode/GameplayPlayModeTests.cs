@@ -186,7 +186,7 @@ namespace BlockLeague.Game.Tests
             var state = _game.Profile.State;
 
             Assert.AreEqual(1, state.GamesPlayed);
-            Assert.AreEqual(score / 100 + (score > 0 ? 20 : 0), state.Coins);
+            Assert.AreEqual(score / 100, state.Coins);
             Assert.AreEqual(score, state.BestScore);
             Assert.IsFalse(state.HasActiveGame);
         }

@@ -15,11 +15,13 @@ namespace BlockLeague.Core
         }
     }
 
-    /// <summary>Game-end bookkeeping: coins for the score, best score, games played (spec §4.1).</summary>
+    /// <summary>
+    /// Game-end bookkeeping: coins for the score, best score, games played (spec §4.1).
+    /// A new best is celebrated but pays nothing extra, so inching past the best each game is not a coin farm.
+    /// </summary>
     public sealed class ProgressService
     {
         public const int PointsPerCoin = 100;
-        public const int NewBestBonus = 20;
 
         private readonly PlayerState _state;
         private readonly Wallet _wallet;
@@ -35,7 +37,7 @@ namespace BlockLeague.Core
         public GameResult RecordGameEnd(int score)
         {
             bool newBest = score > _state.BestScore;
-            int coins = score / PointsPerCoin + (newBest ? NewBestBonus : 0);
+            int coins = score / PointsPerCoin;
 
             if (newBest) _state.BestScore = score;
             _state.GamesPlayed++;

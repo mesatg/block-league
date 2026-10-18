@@ -18,13 +18,22 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
-        public void Score1234_Gives12Coins_PlusBestBonus()
+        public void Score1234_Gives12Coins_NoBestBonus()
         {
             var result = _progress.RecordGameEnd(1234);
-            Assert.AreEqual(32, result.Coins);
-            Assert.IsTrue(result.NewBest);
+            Assert.AreEqual(12, result.Coins);
+            Assert.IsTrue(result.NewBest, "still celebrated, just not paid");
             Assert.AreEqual(1234, _state.BestScore);
-            Assert.AreEqual(32, _wallet.Coins);
+            Assert.AreEqual(12, _wallet.Coins);
+        }
+
+        [Test]
+        public void InchingPastTheBest_EarnsNoExtraCoins()
+        {
+            // Beating the best by a few points each game must not be a coin farm.
+            int total = 0;
+            for (int score = 100; score <= 140; score += 5) total += _progress.RecordGameEnd(score).Coins;
+            Assert.AreEqual(9, total, "nine games of 100-140 points pay 1 coin each");
         }
 
         [Test]
@@ -69,7 +78,7 @@ namespace BlockLeague.Core.Tests
             Assert.IsTrue(_progress.TryDoubleCoins(result));
             Assert.IsTrue(result.Doubled);
             Assert.IsFalse(_progress.TryDoubleCoins(result));
-            Assert.AreEqual(2 * (5 + 20), _wallet.Coins);
+            Assert.AreEqual(2 * 5, _wallet.Coins);
         }
 
         [Test]
