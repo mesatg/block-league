@@ -4,6 +4,7 @@
     "references": [
         "BlockLeague.Core",
         "BlockLeague.Data",
+        "BlockLeague.Services",
         "Unity.InputSystem",
         "UnityEngine.UI"
     ],

@@ -1,5 +1,9 @@
+using System;
 using System.Collections;
+using System.IO;
+using System.Linq;
 using BlockLeague.Core;
+using BlockLeague.Services;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,16 +14,42 @@ namespace BlockLeague.Game.Tests
     public class GameplayPlayModeTests
     {
         private GameController _game;
+        private string _saveDir;
 
         [UnitySetUp]
         public IEnumerator LoadMainScene()
         {
-            GameController.ResetGamesPlayed();
+            _saveDir = Path.Combine(Path.GetTempPath(), "bl-playmode-" + Guid.NewGuid().ToString("N"));
+            PlayerProfile.SaveDirectoryOverride = _saveDir;
+            yield return LoadScene();
+        }
+
+        [TearDown]
+        public void DeleteSave()
+        {
+            PlayerProfile.SaveDirectoryOverride = null;
+            if (Directory.Exists(_saveDir)) Directory.Delete(_saveDir, true);
+        }
+
+        private IEnumerator LoadScene()
+        {
             SceneManager.LoadScene("Main");
             yield return null;
             yield return null;
-            _game = Object.FindFirstObjectByType<GameController>();
+            _game = UnityEngine.Object.FindFirstObjectByType<GameController>();
             Assert.IsNotNull(_game, "Main scene must contain a GameController");
+        }
+
+        /// <summary>Plays first-fit moves until the game ends (revive is auto-declined in the prototype).</summary>
+        private void PlayUntilEnded()
+        {
+            for (int move = 0; move < 5000 && _game.Session.State == SessionState.Playing; move++)
+            {
+                var session = _game.Session;
+                int slot = Enumerable.Range(0, 3).First(i => session.Tray[i].HasValue && session.Board.CanPlaceAnywhere(session.Tray[i].Value.Shape));
+                Assert.IsTrue(_game.TryPlaceFromTray(slot, session.Board.ValidOrigins(session.Tray[slot].Value.Shape).First()));
+            }
+            Assert.AreEqual(SessionState.Ended, _game.Session.State);
         }
 
         [Test]
@@ -30,7 +60,7 @@ namespace BlockLeague.Game.Tests
         }
 
         [Test]
-        public void FirstGame_UsesTutorialTray()
+        public void FirstLaunch_StartsTutorialGame()
         {
             var expected = TutorialScenario.Default().FirstTray;
             for (int i = 0; i < expected.Length; i++)
@@ -121,16 +151,51 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator Restart_AfterEnded_StartsNewSession()
+        public IEnumerator Restart_AfterEnded_StartsNonTutorialGame()
         {
+            PlayUntilEnded();
             var first = _game.Session;
-            _game.Session.DeclineRevive(); // no-op while playing
             _game.Restart();
             yield return null;
 
             Assert.AreNotSame(first, _game.Session);
             Assert.AreEqual(SessionState.Playing, _game.Session.State);
-            Assert.AreEqual(1, GameController.GamesPlayed);
+            Assert.IsFalse(_game.Handle.IsTutorial);
+            Assert.AreEqual(1, _game.Profile.State.GamesPlayed);
+        }
+
+        [UnityTest]
+        public IEnumerator Placement_IsSavedAsActiveGame()
+        {
+            Assert.IsTrue(_game.TryPlaceFromTray(0, new CellPos(6, 0)));
+            var board = _game.Session.Board.ToArray();
+            int score = _game.Session.Score;
+
+            yield return LoadScene();
+
+            CollectionAssert.AreEqual(board, _game.Session.Board.ToArray());
+            Assert.AreEqual(score, _game.Session.Score);
+            Assert.IsFalse(_game.Session.Tray[0].HasValue, "the used slot stays used after resume");
+        }
+
+        [Test]
+        public void GameEnd_AwardsCoinsAndCountsGame()
+        {
+            PlayUntilEnded();
+            int score = _game.Session.Score;
+            var state = _game.Profile.State;
+
+            Assert.AreEqual(1, state.GamesPlayed);
+            Assert.AreEqual(score / 100 + (score > 0 ? 20 : 0), state.Coins);
+            Assert.AreEqual(score, state.BestScore);
+            Assert.IsFalse(state.HasActiveGame);
+        }
+
+        [Test]
+        public void CoinChange_IsSavedImmediately()
+        {
+            _game.Profile.Wallet.Add(50);
+            Assert.AreEqual(50, new PlayerProfile(new SystemClock()).State.Coins);
         }
     }
 }

@@ -72,6 +72,9 @@ namespace BlockLeague.Editor
             game.dragController = drag;
             game.scoreText = NewText(canvasGo.transform, "Score", new Vector2(0.5f, 1f), new Vector2(0f, -140f), 96);
             game.comboText = NewText(canvasGo.transform, "Combo", new Vector2(0.5f, 1f), new Vector2(0f, -250f), 56);
+            game.coinsText = NewText(canvasGo.transform, "Coins", new Vector2(0f, 1f), new Vector2(260f, -60f), 44);
+            game.coinsText.rectTransform.sizeDelta = new Vector2(440f, 120f);
+            game.coinsText.alignment = TextAnchor.MiddleLeft;
             game.celebrationText = NewText(canvasGo.transform, "Celebration", new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), 120);
             game.gameOverText = NewText(canvasGo.transform, "GameOver", new Vector2(0.5f, 0.5f), Vector2.zero, 90);
 

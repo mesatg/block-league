@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BlockLeague.Core;
 using BlockLeague.Data;
+using BlockLeague.Services;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -11,8 +12,8 @@ using UnityEngine.UI;
 namespace BlockLeague.Game
 {
     /// <summary>
-    /// Prototype composition root for one All-Star game: builds the session, wires views and a minimal HUD.
-    /// Revive UI, persistence and screens arrive in Plans 2–4.
+    /// Prototype composition root for the All-Star game: loads the player profile, resumes or starts a game,
+    /// saves after every move and pays coins at the end. Revive UI and screens arrive in Plans 3–4.
     /// </summary>
     public sealed class GameController : MonoBehaviour
     {
@@ -24,34 +25,34 @@ namespace BlockLeague.Game
         public DragController dragController;
         public Text scoreText;
         public Text comboText;
+        public Text coinsText;
         public Text celebrationText;
         public Text gameOverText;
         [Tooltip("Board width as a share of the screen width.")]
         public float boardScreenShare = 0.9f;
         public float celebrationSeconds = 1f;
 
-        private ScoringConfig _scoring;
-        private AssistConfig _assist;
+        private GameFactory _factory;
         private Color[] _colors;
         private Coroutine _celebration;
 
-        /// <summary>Games started before the current one; persisted from Plan 2 on.</summary>
-        public static int GamesPlayed { get; private set; }
-
-        public GameSession Session { get; private set; }
+        public PlayerProfile Profile { get; private set; }
+        public GameHandle Handle { get; private set; }
+        public GameSession Session => Handle.Session;
         public BoardView BoardView => boardView;
         public DragController DragController => dragController;
         public IReadOnlyList<Color> SportColors => _colors;
 
-        public static void ResetGamesPlayed() => GamesPlayed = 0;
-
         private void Awake()
         {
-            _scoring = config.ToScoring();
-            _assist = config.ToAssist();
             _colors = mode.sports.Select(s => s.color).ToArray();
+            _factory = new GameFactory(config.ToScoring(), config.ToAssist(), mode.width, mode.height, _colors.Length);
+            Profile = new PlayerProfile(new SystemClock());
+            Profile.Wallet.Changed += _ => UpdateHud();
             FitCamera();
-            NewGame();
+
+            var resumed = Profile.State.HasActiveGame ? _factory.Resume(Profile.State.ActiveGame) : null;
+            Bind(resumed ?? _factory.Start(Profile.State.GamesPlayed, NewSeed()));
         }
 
         private void Update()
@@ -62,40 +63,24 @@ namespace BlockLeague.Game
             if (tapped) Restart();
         }
 
-        public bool TryPlaceFromTray(int trayIndex, CellPos origin) => Session.TryPlace(trayIndex, origin, out _);
-
-        public void Restart()
+        private void OnApplicationPause(bool paused)
         {
-            GamesPlayed++;
-            NewGame();
+            if (paused) Profile.Save();
         }
 
-        private void NewGame()
+        public bool TryPlaceFromTray(int trayIndex, CellPos origin) => Session.TryPlace(trayIndex, origin, out _);
+
+        public void Restart() => Bind(_factory.Start(Profile.State.GamesPlayed, NewSeed()));
+
+        private void Bind(GameHandle handle)
         {
-            if (Session != null)
+            if (Handle != null)
             {
-                Session.Placed -= OnPlaced;
-                Session.StateChanged -= OnStateChanged;
+                Handle.Session.Placed -= OnPlaced;
+                Handle.Session.StateChanged -= OnStateChanged;
             }
 
-            bool firstGame = GamesPlayed == 0;
-            var rng = new XorShiftRandom((uint)Environment.TickCount);
-            var generator = new PieceGenerator(PieceShapeLibrary.Standard, _colors.Length, rng);
-            ITraySource source = new AssistedTraySource(generator, _assist, _scoring, rng, _assist.LevelForGame(GamesPlayed));
-
-            Board board;
-            if (firstGame)
-            {
-                var tutorial = TutorialScenario.Default();
-                board = Board.FromArray(mode.width, mode.height, tutorial.InitialBoard);
-                source = new TutorialTraySource(tutorial, source);
-            }
-            else
-            {
-                board = new Board(mode.width, mode.height);
-            }
-
-            Session = new GameSession(board, source, _scoring);
+            Handle = handle;
             Session.Placed += OnPlaced;
             Session.StateChanged += OnStateChanged;
 
@@ -104,6 +89,7 @@ namespace BlockLeague.Game
             celebrationText.text = string.Empty;
             gameOverText.text = string.Empty;
             UpdateHud();
+            SaveActiveGame();
             OnStateChanged(Session.State);
         }
 
@@ -112,6 +98,7 @@ namespace BlockLeague.Game
             boardView.Refresh();
             trayView.Show(Session.Tray, _colors);
             UpdateHud();
+            if (Session.State == SessionState.Playing) SaveActiveGame();
 
             if (outcome.Score.Bonuses.Count > 0)
             {
@@ -124,13 +111,35 @@ namespace BlockLeague.Game
         private void OnStateChanged(SessionState state)
         {
             if (state == SessionState.AwaitingRevive) Session.DeclineRevive(); // revive UI is Plan 3/4
-            else if (state == SessionState.Ended) gameOverText.text = "GAME OVER\ntap to restart";
+            else if (state == SessionState.Ended) FinishGame();
+        }
+
+        private void FinishGame()
+        {
+            var result = Profile.Progress.RecordGameEnd(Session.Score);
+            Profile.State.HasActiveGame = false;
+            Profile.State.ActiveGame = new ActiveGame();
+            Profile.Save();
+
+            string best = result.NewBest ? "NEW BEST!\n" : string.Empty;
+            gameOverText.text = $"GAME OVER\n{best}+{result.Coins} coins\ntap to restart";
+            UpdateHud();
+        }
+
+        private void SaveActiveGame()
+        {
+            if (Session.State != SessionState.Playing) return;
+            Profile.State.ActiveGame = Handle.Capture();
+            Profile.State.HasActiveGame = true;
+            Profile.Save();
         }
 
         private void UpdateHud()
         {
+            if (Handle == null) return;
             scoreText.text = Session.Score.ToString("N0");
             comboText.text = Session.Combo >= 2 ? $"COMBO x{Session.Combo}" : string.Empty;
+            if (coinsText != null) coinsText.text = $"{Profile.Wallet.Coins:N0} coins";
         }
 
         private void Celebrate(string text)
@@ -145,6 +154,8 @@ namespace BlockLeague.Game
             yield return new WaitForSeconds(celebrationSeconds);
             celebrationText.text = string.Empty;
         }
+
+        private static uint NewSeed() => (uint)Environment.TickCount;
 
         /// <summary>Sizes the orthographic camera so the board fills the configured share of the screen width.</summary>
         private void FitCamera()
