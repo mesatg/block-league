@@ -28,6 +28,8 @@ namespace BlockLeague.Core
         public List<string> ProcessedTransactions = new List<string>();
         public ActiveGame ActiveGame = new ActiveGame();
         public bool HasActiveGame;
+        /// <summary>True once the first_open analytics event was sent for this install.</summary>
+        public bool FirstOpenLogged;
 
         public static PlayerState CreateNew(DateTime utcNow)
         {

@@ -82,7 +82,7 @@ namespace BlockLeague.UI
             Iap = services.Iap;
             Consent = services.Consent;
             Analytics = services.Analytics ?? new NullAnalyticsService();
-            Haptics = services.Haptics ?? new FakeHapticsService();
+            Haptics = new HapticsGate(services.Haptics ?? new FakeHapticsService(), () => Profile.State.Settings.Haptics);
 
             Profile = new PlayerProfile(services.Clock);
             Flow = new AppFlow(Profile.State, Profile.Daily, Profile.Offers, Profile.Ads, Consent);
@@ -94,6 +94,9 @@ namespace BlockLeague.UI
 
             game.ReviveOffered += () => Router.ShowPopup(Revive);
             game.GameFinished += ShowResults;
+            game.GameStarted += OnGameStarted;
+            game.MovePlayed += OnMovePlayed;
+            game.GameFinished += LogGameEnd;
 
             Iap.PurchaseCompleted += GrantPurchase;
             Iap.Initialize(_ => { });
@@ -141,6 +144,28 @@ namespace BlockLeague.UI
 
         public void OpenPause() => Router.ShowPopup(Pause);
 
+        private void OnGameStarted()
+        {
+            if (!game.IsResumed) Analytics.Log(AnalyticsEvents.GameStart);
+        }
+
+        /// <summary>Light on every placement, Medium when it cleared a line, Success on a sport bonus.</summary>
+        private void OnMovePlayed(PlaceOutcome outcome)
+        {
+            Haptics.Light();
+            if (outcome.Clear.Lines.Count > 0) Haptics.Medium();
+            if (outcome.Score.Bonuses.Count > 0) Haptics.Success();
+        }
+
+        private void LogGameEnd(GameResult result)
+        {
+            Analytics.Log(AnalyticsEvents.GameEnd,
+                (AnalyticsEvents.Score, result.Score),
+                (AnalyticsEvents.Moves, game.Session.MovesMade),
+                (AnalyticsEvents.DurationSeconds, game.LastGameSeconds),
+                (AnalyticsEvents.HelpLevel, game.Handle.AssistLevel));
+        }
+
         private void ShowResults(GameResult result)
         {
             game.SetVisible(false);
@@ -169,7 +194,10 @@ namespace BlockLeague.UI
         public void OnDailyClaimed(AfterDailyClaim next)
         {
             if (next == AfterDailyClaim.LockedPlayGuide)
+            {
+                Analytics.Log(AnalyticsEvents.TutorialStep, (AnalyticsEvents.Step, "locked_play"));
                 Overlay.Lock((RectTransform)Home.PlayButton.transform, "Let's play!");
+            }
             else
                 Home.PlayButton.GetComponent<Pulse>().Play(3f);
         }
@@ -216,9 +244,16 @@ namespace BlockLeague.UI
         /// <summary>Grant → save (ApplyPurchase saves) → confirm to the store → refresh the Shop if it is showing.</summary>
         private void GrantPurchase(string productId, string transactionId)
         {
-            Profile.ApplyPurchase(productId, transactionId);
+            if (Profile.ApplyPurchase(productId, transactionId) == GrantResult.Granted)
+                Analytics.Log(AnalyticsEvents.IapPurchase, (AnalyticsEvents.ProductId, productId));
             Iap.ConfirmPurchase(transactionId);
             RefreshShop();
+        }
+
+        /// <summary>ad_failed for a failed rewarded ad; ad_shown when the player saw it (completed or skipped).</summary>
+        public void LogRewardedResult(string placement, AdResult result)
+        {
+            Analytics.Log(result == AdResult.Failed ? AnalyticsEvents.AdFailed : AnalyticsEvents.AdShown, (AnalyticsEvents.Placement, placement));
         }
 
         private void RefreshShop()
@@ -296,6 +331,12 @@ namespace BlockLeague.UI
             _networksStarted = true;
             Ads.Initialize(personalized);
             Analytics.SetConsent(personalized);
+            if (!Profile.State.FirstOpenLogged)
+            {
+                Profile.State.FirstOpenLogged = true;
+                Profile.Save();
+                Analytics.Log(AnalyticsEvents.FirstOpen);
+            }
         }
 
         /// <summary>Back is swallowed while the launch flow (splash, consent) runs and while the PLAY guide is locked.</summary>

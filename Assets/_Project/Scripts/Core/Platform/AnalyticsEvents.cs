@@ -15,6 +15,9 @@ namespace BlockLeague.Core
         public const string DailyRewardClaim = "daily_reward_claim";
         public const string OfferShown = "offer_shown";
 
+        /// <summary>Value of the offer parameter when the Starter Pack popup is shown.</summary>
+        public const string StarterPackOffer = "starter_pack";
+
         public const string Score = "score";
         public const string DurationSeconds = "seconds";
         public const string Moves = "moves";

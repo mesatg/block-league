@@ -41,6 +41,7 @@ namespace BlockLeague.UI
             App.Profile.Offers.MarkStarterPopupShown();
             App.Profile.Save();
             BuyButton.GetComponentInChildren<TMP_Text>().text = App.Iap.LocalizedPrice(IapRewards.StarterPackId);
+            App.Analytics.Log(AnalyticsEvents.OfferShown, (AnalyticsEvents.Offer, AnalyticsEvents.StarterPackOffer));
             App.Router.ShowPopup(this);
         }
 

@@ -76,7 +76,9 @@ namespace BlockLeague.UI
             if (!daily.CanClaim) return;
 
             bool first = daily.IsFirstClaimEver;
+            int day = daily.TodayIndex + 1;
             daily.Claim();
+            App.Analytics.Log(AnalyticsEvents.DailyRewardClaim, (AnalyticsEvents.Day, day));
             App.Router.Close(this);
             App.Home.Refresh();
             App.OnDailyClaimed(App.Flow.OnDailyClaimed(first));

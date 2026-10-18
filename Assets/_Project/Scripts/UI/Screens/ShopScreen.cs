@@ -158,7 +158,7 @@ namespace BlockLeague.UI
                     {
                         App.Confirm.Ask($"Buy {item.DisplayName} for {UiFormat.Number(check.Price)} coins?", () =>
                         {
-                            profile.Shop.ConfirmBuy(item.Id);
+                            if (profile.Shop.ConfirmBuy(item.Id)) App.Analytics.Log(AnalyticsEvents.CosmeticPurchase, (AnalyticsEvents.ItemId, item.Id));
                             profile.Save();
                             Open(Tab);
                         });
@@ -288,6 +288,7 @@ namespace BlockLeague.UI
             App.Ads.ShowRewarded(AdPlacements.ShopCoins, result =>
             {
                 _watching = false;
+                App.LogRewardedResult(AdPlacements.ShopCoins, result);
                 if (result == AdResult.Completed && App.Profile.Ads.CanWatchForCoins) App.Profile.Ads.GrantRewardedCoins();
                 RefreshWatchAd(failed: result != AdResult.Completed);
             });

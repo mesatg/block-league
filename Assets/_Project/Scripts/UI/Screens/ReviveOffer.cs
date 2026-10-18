@@ -66,6 +66,7 @@ namespace BlockLeague.UI
                 if (Time.unscaledTime - _adStartedAt < AdTimeoutSeconds) return;
                 _adToken++;
                 _waitingForAd = false;
+                App.Analytics.Log(AnalyticsEvents.AdFailed, (AnalyticsEvents.Placement, AdPlacements.Revive));
                 MarkUnavailable();
             }
             _left -= Time.deltaTime;
@@ -84,8 +85,10 @@ namespace BlockLeague.UI
             {
                 if (token != _adToken) return; // answered after a timeout or after the offer closed
                 _waitingForAd = false;
+                App.LogRewardedResult(AdPlacements.Revive, result);
                 if (result == AdResult.Completed)
                 {
+                    App.Analytics.Log(AnalyticsEvents.Revive);
                     _adToken++;
                     App.Router.Close(this);
                     App.Game.Session.Revive();

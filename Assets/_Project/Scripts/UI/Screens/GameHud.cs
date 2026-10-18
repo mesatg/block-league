@@ -18,6 +18,7 @@ namespace BlockLeague.UI
         private float _shownScore;
         private float _scoreVelocity;
         private Coroutine _celebrating;
+        private readonly System.Collections.Generic.HashSet<int> _hintsLogged = new System.Collections.Generic.HashSet<int>();
 
         public override bool IsPopup => false;
         protected override Color Backdrop => Color.clear;
@@ -72,6 +73,7 @@ namespace BlockLeague.UI
             ScoreText.text = UiFormat.Number(session.Score);
             _best.text = $"BEST {UiFormat.Number(App.Profile.State.BestScore)}";
             _celebration.text = string.Empty;
+            _hintsLogged.Clear();
             RefreshCombo();
             RefreshHint();
         }
@@ -101,6 +103,7 @@ namespace BlockLeague.UI
                 if (!session.Board.CanPlace(piece.Value.Shape, scenario.HintOrigins[i])) continue;
 
                 var drag = game.DragController;
+                if (_hintsLogged.Add(i)) App.Analytics.Log(AnalyticsEvents.TutorialStep, (AnalyticsEvents.Step, $"hint_{i + 1}"));
                 Hint.Show(drag.ScreenPointForTraySlot(slot), drag.ScreenPointForOrigin(piece.Value.Shape, scenario.HintOrigins[i]));
                 return;
             }

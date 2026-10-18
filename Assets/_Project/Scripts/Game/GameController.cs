@@ -38,6 +38,16 @@ namespace BlockLeague.Game
         public bool IsVisible { get; private set; }
 
         private bool _inputAllowed = true;
+        private float _startedAt;
+
+        /// <summary>True when the game bound last was continued from the save rather than started fresh.</summary>
+        public bool IsResumed { get; private set; }
+
+        /// <summary>Whole unscaled seconds since this game was started or resumed (a resumed game counts only this session).</summary>
+        public int SecondsPlayed => Mathf.Max(0, (int)(Time.unscaledTime - _startedAt));
+
+        /// <summary>The seconds played, frozen at the moment the last game ended.</summary>
+        public int LastGameSeconds { get; private set; }
 
         /// <summary>Raised when the board is stuck and a revive could be offered. Without listeners it is declined.</summary>
         public event Action ReviveOffered;
@@ -72,7 +82,7 @@ namespace BlockLeague.Game
 
         public void StartNew()
         {
-            Bind(_factory.Start(Profile.State.GamesPlayed, NewSeed()));
+            Bind(_factory.Start(Profile.State.GamesPlayed, NewSeed()), resumed: false);
             SetVisible(true);
         }
 
@@ -85,7 +95,7 @@ namespace BlockLeague.Game
                 StartNew();
                 return;
             }
-            Bind(resumed);
+            Bind(resumed, resumed: true);
             SetVisible(true);
         }
 
@@ -114,7 +124,7 @@ namespace BlockLeague.Game
             dragController.enabled = on;
         }
 
-        private void Bind(GameHandle handle)
+        private void Bind(GameHandle handle, bool resumed)
         {
             if (Handle != null)
             {
@@ -123,6 +133,8 @@ namespace BlockLeague.Game
             }
 
             Handle = handle;
+            IsResumed = resumed;
+            _startedAt = Time.unscaledTime;
             Session.Placed += OnPlaced;
             Session.StateChanged += OnStateChanged;
 
@@ -170,6 +182,7 @@ namespace BlockLeague.Game
 
         private void FinishGame()
         {
+            LastGameSeconds = SecondsPlayed;
             // Clear the finished game first: the coin award saves, and that save must not resume this game.
             Profile.State.HasActiveGame = false;
             Profile.State.ActiveGame = new ActiveGame();

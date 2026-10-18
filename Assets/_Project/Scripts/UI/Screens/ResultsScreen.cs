@@ -67,6 +67,7 @@ namespace BlockLeague.UI
             DoubleButton.interactable = false;
             App.Ads.ShowRewarded(AdPlacements.DoubleCoins, outcome =>
             {
+                App.LogRewardedResult(AdPlacements.DoubleCoins, outcome);
                 bool current = result == _result;
                 if (current) _doubling = false;
                 if (outcome == AdResult.Completed && App.Profile.Progress.TryDoubleCoins(result))
@@ -96,6 +97,7 @@ namespace BlockLeague.UI
                     {
                         if (ready)
                         {
+                            App.Analytics.Log(AnalyticsEvents.AdShown, (AnalyticsEvents.Placement, AdPlacements.ResultsExit));
                             App.Profile.Ads.OnInterstitialShown();
                             App.Profile.Save();
                         }

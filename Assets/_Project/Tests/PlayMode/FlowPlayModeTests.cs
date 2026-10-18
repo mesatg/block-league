@@ -1021,5 +1021,135 @@ namespace BlockLeague.Game.Tests
             yield return Launch();
             Assert.AreEqual(1, _ads.InitializeCount);
         }
+
+        // ---- Plan 4 Task 3: analytics and haptics ----
+
+        private int Count(string name) => _analytics.Events.Count(e => e.name == name);
+
+        private Dictionary<string, object> Single(string name)
+        {
+            var found = _analytics.Events.Where(e => e.name == name).ToList();
+            Assert.AreEqual(1, found.Count, $"exactly one {name} event");
+            return found[0].p;
+        }
+
+        [UnityTest]
+        public IEnumerator Analytics_FirstLaunch_LogsFirstOpenOnce()
+        {
+            yield return Launch();
+            Assert.AreEqual(1, Count(AnalyticsEvents.FirstOpen));
+            Assert.IsTrue(_app.Profile.State.FirstOpenLogged);
+
+            yield return Launch(); // second launch of the same install
+            Assert.AreEqual(1, Count(AnalyticsEvents.FirstOpen));
+        }
+
+        [UnityTest]
+        public IEnumerator Analytics_GameEnd_HasScoreMovesSecondsAssist()
+        {
+            yield return Launch();
+            Assert.AreEqual(1, Count(AnalyticsEvents.GameStart));
+            PlayUntilResults();
+
+            var p = Single(AnalyticsEvents.GameEnd);
+            var session = _app.Game.Session;
+            Assert.AreEqual(session.Score, p[AnalyticsEvents.Score]);
+            Assert.AreEqual(session.MovesMade, p[AnalyticsEvents.Moves]);
+            Assert.IsInstanceOf<int>(p[AnalyticsEvents.DurationSeconds]);
+            Assert.GreaterOrEqual((int)p[AnalyticsEvents.DurationSeconds], 0);
+            Assert.AreEqual(_app.Game.Handle.AssistLevel, p[AnalyticsEvents.HelpLevel]);
+        }
+
+        [UnityTest]
+        public IEnumerator Analytics_RewardedFailure_LogsAdFailedWithPlacement()
+        {
+            yield return Launch();
+            PlayUntilReviveOffer();
+            _ads.NextResult = AdResult.Failed;
+            _app.Revive.WatchButton.onClick.Invoke();
+
+            Assert.AreEqual(AdPlacements.Revive, Single(AnalyticsEvents.AdFailed)[AnalyticsEvents.Placement]);
+            Assert.AreEqual(0, Count(AnalyticsEvents.AdShown));
+        }
+
+        [UnityTest]
+        public IEnumerator Analytics_RewardedCompleted_LogsAdShownAndRevive()
+        {
+            yield return Launch();
+            PlayUntilReviveOffer();
+            _app.Revive.WatchButton.onClick.Invoke();
+
+            Assert.AreEqual(AdPlacements.Revive, Single(AnalyticsEvents.AdShown)[AnalyticsEvents.Placement]);
+            Assert.AreEqual(1, Count(AnalyticsEvents.Revive));
+        }
+
+        [UnityTest]
+        public IEnumerator Analytics_DailyClaim_LogsDay()
+        {
+            SeedReturningPlayer(claimedToday: false);
+            yield return Launch();
+            _app.Daily.ClaimButton.onClick.Invoke();
+            Assert.AreEqual(1, Single(AnalyticsEvents.DailyRewardClaim)[AnalyticsEvents.Day]);
+            Assert.AreEqual(LockedPlayStep, Single(AnalyticsEvents.TutorialStep)[AnalyticsEvents.Step]);
+        }
+
+        private const string LockedPlayStep = "locked_play";
+
+        [UnityTest]
+        public IEnumerator Analytics_TutorialHints_LogOncePerHint()
+        {
+            yield return Launch();
+            Assert.AreEqual("hint_1", Single(AnalyticsEvents.TutorialStep)[AnalyticsEvents.Step]);
+            _app.Game.TryPlaceFromTray(0, new CellPos(6, 0));
+            var steps = _analytics.Events.Where(e => e.name == AnalyticsEvents.TutorialStep).Select(e => e.p[AnalyticsEvents.Step]).ToList();
+            CollectionAssert.AreEqual(new object[] { "hint_1", "hint_2" }, steps);
+        }
+
+        [UnityTest]
+        public IEnumerator Analytics_ShopPurchases_LogCosmeticAndIap()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins, coins: 5000);
+            _app.Shop.Open(ShopTab.Blocks);
+            _app.Shop.ItemButton("blocks_neon").onClick.Invoke();
+            _app.Confirm.YesButton.onClick.Invoke();
+            Assert.AreEqual("blocks_neon", Single(AnalyticsEvents.CosmeticPurchase)[AnalyticsEvents.ItemId]);
+
+            _app.Shop.Open(ShopTab.Coins);
+            _app.Shop.ProductButton("remove_ads").onClick.Invoke();
+            Assert.AreEqual("remove_ads", Single(AnalyticsEvents.IapPurchase)[AnalyticsEvents.ProductId]);
+        }
+
+        [UnityTest]
+        public IEnumerator Analytics_StarterPopup_LogsOfferShown()
+        {
+            yield return Launch();
+            PlayUntilResults();
+            _app.Results.HomeButton.onClick.Invoke();
+            Assert.AreEqual(AnalyticsEvents.StarterPackOffer, Single(AnalyticsEvents.OfferShown)[AnalyticsEvents.Offer]);
+        }
+
+        [UnityTest]
+        public IEnumerator Haptics_PlacementAndClear()
+        {
+            yield return Launch();
+            _app.Game.TryPlaceFromTray(0, new CellPos(6, 0)); // completes the mixed row: a clear, no sport bonus
+            Assert.AreEqual(1, _haptics.LightCount);
+            Assert.AreEqual(1, _haptics.MediumCount);
+            Assert.AreEqual(0, _haptics.SuccessCount);
+
+            _app.Game.TryPlaceFromTray(1, new CellPos(6, 1)); // completes the all-football row: a sport bonus
+            Assert.AreEqual(2, _haptics.LightCount);
+            Assert.AreEqual(2, _haptics.MediumCount);
+            Assert.AreEqual(1, _haptics.SuccessCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Haptics_SettingOff_NoCalls()
+        {
+            yield return Launch();
+            _app.Profile.State.Settings.Haptics = false;
+            _app.Game.TryPlaceFromTray(0, new CellPos(6, 0));
+            Assert.AreEqual(0, _haptics.LightCount + _haptics.MediumCount + _haptics.SuccessCount);
+        }
     }
 }

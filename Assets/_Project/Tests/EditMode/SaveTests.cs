@@ -227,5 +227,12 @@ namespace BlockLeague.Core.Tests
             Assert.AreEqual(PlayerState.CurrentVersion, m.Version);
             Assert.AreEqual(_clock.UtcNow.Ticks, m.FirstOpenUtcTicks);
         }
+
+        [Test]
+        public void Migrate_FirstOpenLoggedDefaultsFalse()
+        {
+            var m = SaveMigrator.Migrate(new PlayerState(), _clock.UtcNow);
+            Assert.IsFalse(m.FirstOpenLogged);
+        }
     }
 }
