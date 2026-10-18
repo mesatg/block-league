@@ -172,6 +172,9 @@ namespace BlockLeague.Game.Tests
             int score = _game.Session.Score;
 
             yield return LoadScene();
+            // A returning player with a saved game lands on Home; PLAY (shown as CONTINUE) resumes it.
+            UnityEngine.Object.FindFirstObjectByType<BlockLeague.UI.AppRoot>().Play();
+            yield return null;
 
             CollectionAssert.AreEqual(board, _game.Session.Board.ToArray());
             Assert.AreEqual(score, _game.Session.Score);

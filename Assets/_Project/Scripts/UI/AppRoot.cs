@@ -1,0 +1,168 @@
+using BlockLeague.Core;
+using BlockLeague.Game;
+using BlockLeague.Services;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
+
+namespace BlockLeague.UI
+{
+    /// <summary>Platform services the app runs on. Fakes until Plan 4 wires the real SDKs.</summary>
+    public sealed class AppServices
+    {
+        public IAdsService Ads;
+        public IIapService Iap;
+        public IConsentService Consent;
+        public IClock Clock;
+
+        public static AppServices Default() => new AppServices
+        {
+            Ads = new FakeAdsService(),
+            Iap = new FakeIapService(),
+            Consent = new FakeConsentService(),
+            Clock = new SystemClock(),
+        };
+    }
+
+    /// <summary>Composition root of the app: builds services, profile, flow and every screen, and runs the launch flow.</summary>
+    public sealed class AppRoot : MonoBehaviour
+    {
+        /// <summary>Tests inject fakes and a controllable clock here before loading the scene.</summary>
+        public static AppServices ServicesOverride;
+
+        /// <summary>Tests skip the splash animation.</summary>
+        public static bool SkipSplash;
+
+        public GameController game;
+
+        private RectTransform _canvas;
+
+        public PlayerProfile Profile { get; private set; }
+        public AppFlow Flow { get; private set; }
+        public IAdsService Ads { get; private set; }
+        public IIapService Iap { get; private set; }
+        public IConsentService Consent { get; private set; }
+        public ScreenRouter Router { get; private set; }
+        public GameController Game => game;
+
+        public HomeScreen Home { get; private set; }
+        public SettingsScreen Settings { get; private set; }
+
+        private void Awake()
+        {
+            var services = ServicesOverride ?? AppServices.Default();
+            Ads = services.Ads;
+            Iap = services.Iap;
+            Consent = services.Consent;
+
+            Profile = new PlayerProfile(services.Clock);
+            Flow = new AppFlow(Profile.State, Profile.Daily, Profile.Offers, Profile.Ads, Consent);
+            game.Init(Profile);
+            game.GameFinished += _ => GoHome();
+
+            Router = new ScreenRouter(GoHome, InterceptBack);
+            BuildUi();
+        }
+
+        private void Start() => RunLaunch();
+
+        private void Update()
+        {
+            var keyboard = Keyboard.current;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) Router.Back(); // Android back maps to Escape
+        }
+
+        public void GoHome()
+        {
+            game.SetVisible(false);
+            Router.Show(Home);
+        }
+
+        /// <summary>PLAY on Home: continues a saved game, otherwise starts a new one.</summary>
+        public void Play()
+        {
+            Router.ShowGame();
+            if (Flow.HomePlayResumes) game.ResumeSaved();
+            else game.StartNew();
+        }
+
+        public void OpenSettings() => Router.ShowPopup(Settings);
+
+        public void RequestConsent()
+        {
+            Consent.RequestConsent(personalized =>
+            {
+                Profile.State.Consent.Completed = true;
+                Profile.State.Consent.AdsPersonalized = personalized;
+                Profile.Save();
+            });
+        }
+
+        public void RestorePurchases()
+        {
+            Iap.RestorePurchases(ids =>
+            {
+                foreach (var id in ids) Profile.Iap.Restore(id);
+                Profile.Save();
+            });
+        }
+
+        private void RunLaunch()
+        {
+            switch (Flow.NextAfterSplash())
+            {
+                case LaunchStep.Consent:
+                    Consent.RequestConsent(personalized =>
+                    {
+                        Profile.State.Consent.Completed = true;
+                        Profile.State.Consent.AdsPersonalized = personalized;
+                        Profile.Save();
+                        RunLaunch();
+                    });
+                    break;
+                case LaunchStep.FirstGame:
+                    Router.ShowGame();
+                    game.StartNew();
+                    break;
+                default:
+                    GoHome();
+                    break;
+            }
+        }
+
+        /// <summary>Hook for overlays that must swallow Android back (the locked PLAY guide).</summary>
+        private bool InterceptBack() => false;
+
+        private void BuildUi()
+        {
+            if (FindFirstObjectByType<EventSystem>() == null)
+                new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+
+            var canvasGo = new GameObject("App UI", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.transform.SetParent(transform, false);
+            var canvas = canvasGo.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080, 1920);
+            scaler.matchWidthOrHeight = 0.5f;
+            _canvas = (RectTransform)canvasGo.transform;
+
+            Home = Create<HomeScreen>("Home");
+            Settings = Create<SettingsScreen>("Settings");
+            Router.SetHome(Home);
+        }
+
+        private T Create<T>(string name) where T : UiScreen
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(_canvas, false);
+            var screen = go.AddComponent<T>();
+            screen.Setup(this);
+            return screen;
+        }
+    }
+}

@@ -76,7 +76,9 @@ namespace BlockLeague.Editor
             game.coinsText.rectTransform.sizeDelta = new Vector2(440f, 120f);
             game.coinsText.alignment = TextAnchor.MiddleLeft;
             game.celebrationText = NewText(canvasGo.transform, "Celebration", new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), 120);
-            game.gameOverText = NewText(canvasGo.transform, "GameOver", new Vector2(0.5f, 0.5f), Vector2.zero, 90);
+
+            var app = new GameObject("App").AddComponent<BlockLeague.UI.AppRoot>();
+            app.game = game;
 
             drag.worldCamera = camera;
             drag.game = game;

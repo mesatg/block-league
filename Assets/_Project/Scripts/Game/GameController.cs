@@ -4,16 +4,14 @@ using System.Collections.Generic;
 using System.Linq;
 using BlockLeague.Core;
 using BlockLeague.Data;
-using BlockLeague.Services;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace BlockLeague.Game
 {
     /// <summary>
-    /// Prototype composition root for the All-Star game: loads the player profile, resumes or starts a game,
-    /// saves after every move and pays coins at the end. Revive UI and screens arrive in Plans 3–4.
+    /// Runs one All-Star game at a time for the app: starts or resumes it, saves after every move and pays coins
+    /// at the end. Screens (AppRoot) decide when to play and react to <see cref="ReviveOffered"/> / <see cref="GameFinished"/>.
     /// </summary>
     public sealed class GameController : MonoBehaviour
     {
@@ -27,10 +25,13 @@ namespace BlockLeague.Game
         public Text comboText;
         public Text coinsText;
         public Text celebrationText;
-        public Text gameOverText;
         [Tooltip("Board width as a share of the screen width.")]
         public float boardScreenShare = 0.9f;
         public float celebrationSeconds = 1f;
+
+        // World layout: HUD band above the board, board from y = 0 to its height, tray band below.
+        private const float HudBand = 2.5f;
+        private const float TrayBand = 3.5f;
 
         private GameFactory _factory;
         private Color[] _colors;
@@ -38,39 +39,67 @@ namespace BlockLeague.Game
 
         public PlayerProfile Profile { get; private set; }
         public GameHandle Handle { get; private set; }
-        public GameSession Session => Handle.Session;
+        public GameSession Session => Handle?.Session;
         public BoardView BoardView => boardView;
         public DragController DragController => dragController;
         public IReadOnlyList<Color> SportColors => _colors;
+        public bool IsVisible { get; private set; }
 
-        private void Awake()
+        /// <summary>Raised when the board is stuck and a revive could be offered. Without listeners it is declined.</summary>
+        public event Action ReviveOffered;
+
+        /// <summary>Raised once per game after coins were paid and the save updated.</summary>
+        public event Action<GameResult> GameFinished;
+
+        public void Init(PlayerProfile profile)
         {
+            Profile = profile;
             _colors = mode.sports.Select(s => s.color).ToArray();
             _factory = new GameFactory(config.ToScoring(), config.ToAssist(), mode.width, mode.height, _colors.Length);
-            Profile = new PlayerProfile(new SystemClock());
             Profile.Wallet.Changed += _ => UpdateHud();
             FitCamera();
-
-            var resumed = Profile.State.HasActiveGame ? _factory.Resume(Profile.State.ActiveGame) : null;
-            Bind(resumed ?? _factory.Start(Profile.State.GamesPlayed, NewSeed()));
-        }
-
-        private void Update()
-        {
-            if (Session.State != SessionState.Ended) return;
-            bool tapped = (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-                          || (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.wasPressedThisFrame);
-            if (tapped) Restart();
+            SetVisible(false);
         }
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused) Profile.Save();
+            if (paused) Profile?.Save();
         }
 
         public bool TryPlaceFromTray(int trayIndex, CellPos origin) => Session.TryPlace(trayIndex, origin, out _);
 
-        public void Restart() => Bind(_factory.Start(Profile.State.GamesPlayed, NewSeed()));
+        public void StartNew()
+        {
+            Bind(_factory.Start(Profile.State.GamesPlayed, NewSeed()));
+            SetVisible(true);
+        }
+
+        /// <summary>Continues the saved game; starts a new one when there is none or it cannot be restored.</summary>
+        public void ResumeSaved()
+        {
+            var resumed = Profile.State.HasActiveGame ? _factory.Resume(Profile.State.ActiveGame) : null;
+            if (resumed == null)
+            {
+                StartNew();
+                return;
+            }
+            Bind(resumed);
+            SetVisible(true);
+        }
+
+        public void Restart() => StartNew();
+
+        /// <summary>Shows or hides the board and tray and turns drag input on or off with them.</summary>
+        public void SetVisible(bool visible)
+        {
+            IsVisible = visible;
+            boardView.gameObject.SetActive(visible);
+            trayView.gameObject.SetActive(visible);
+            dragController.enabled = visible;
+            if (!visible) dragController.CancelDrag();
+            foreach (var text in new[] { scoreText, comboText, coinsText, celebrationText })
+                if (text != null) text.gameObject.SetActive(visible);
+        }
 
         private void Bind(GameHandle handle)
         {
@@ -86,8 +115,7 @@ namespace BlockLeague.Game
 
             boardView.Bind(Session.Board, _colors);
             trayView.Show(Session.Tray, _colors);
-            celebrationText.text = string.Empty;
-            gameOverText.text = string.Empty;
+            if (celebrationText != null) celebrationText.text = string.Empty;
             UpdateHud();
             SaveActiveGame();
             OnStateChanged(Session.State);
@@ -110,8 +138,15 @@ namespace BlockLeague.Game
 
         private void OnStateChanged(SessionState state)
         {
-            if (state == SessionState.AwaitingRevive) Session.DeclineRevive(); // revive UI is Plan 3/4
-            else if (state == SessionState.Ended) FinishGame();
+            if (state == SessionState.AwaitingRevive)
+            {
+                if (ReviveOffered != null) ReviveOffered.Invoke();
+                else Session.DeclineRevive();
+            }
+            else if (state == SessionState.Ended)
+            {
+                FinishGame();
+            }
         }
 
         private void FinishGame()
@@ -121,10 +156,8 @@ namespace BlockLeague.Game
             Profile.State.ActiveGame = new ActiveGame();
             var result = Profile.Progress.RecordGameEnd(Session.Score);
             Profile.Save();
-
-            string best = result.NewBest ? "NEW BEST!\n" : string.Empty;
-            gameOverText.text = $"GAME OVER\n{best}+{result.Coins} coins\ntap to restart";
             UpdateHud();
+            GameFinished?.Invoke(result);
         }
 
         private void SaveActiveGame()
@@ -138,13 +171,14 @@ namespace BlockLeague.Game
         private void UpdateHud()
         {
             if (Handle == null) return;
-            scoreText.text = Session.Score.ToString("N0");
-            comboText.text = Session.Combo >= 2 ? $"COMBO x{Session.Combo}" : string.Empty;
+            if (scoreText != null) scoreText.text = Session.Score.ToString("N0");
+            if (comboText != null) comboText.text = Session.Combo >= 2 ? $"COMBO x{Session.Combo}" : string.Empty;
             if (coinsText != null) coinsText.text = $"{Profile.Wallet.Coins:N0} coins";
         }
 
         private void Celebrate(string text)
         {
+            if (celebrationText == null || !isActiveAndEnabled) return;
             if (_celebration != null) StopCoroutine(_celebration);
             _celebration = StartCoroutine(ShowCelebration(text));
         }
@@ -157,11 +191,6 @@ namespace BlockLeague.Game
         }
 
         private static uint NewSeed() => (uint)Environment.TickCount;
-
-        /// <summary>Sizes the orthographic camera so the board fills the configured share of the screen width.</summary>
-        // World layout: HUD band above the board, board from y = 0 to its height, tray band below.
-        private const float HudBand = 2.5f;
-        private const float TrayBand = 3.5f;
 
         /// <summary>Fits the board to the wanted width share, but always shows HUD band + board + tray band.</summary>
         private void FitCamera()
