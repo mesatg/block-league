@@ -108,6 +108,49 @@ namespace BlockLeague.Core
             return new ClearResult(lines, cleared);
         }
 
+        /// <summary>
+        /// Empties the most filled rows or columns, one at a time (ties: rows first, then the lower index), without
+        /// scoring. Used by Revive to open up a stuck board. Returns how many cells were emptied.
+        /// </summary>
+        public int ClearFullestLines(int count)
+        {
+            int cleared = 0;
+            for (int n = 0; n < count; n++)
+            {
+                Line best = default;
+                int bestFilled = 0;
+                for (int y = 0; y < Height; y++)
+                {
+                    int filled = CountFilled(new Line(true, y));
+                    if (filled > bestFilled) { bestFilled = filled; best = new Line(true, y); }
+                }
+                for (int x = 0; x < Width; x++)
+                {
+                    int filled = CountFilled(new Line(false, x));
+                    if (filled > bestFilled) { bestFilled = filled; best = new Line(false, x); }
+                }
+                if (bestFilled == 0) break;
+
+                foreach (var p in CellsOf(best))
+                {
+                    int i = Index(p);
+                    if (_cells[i] == Empty) continue;
+                    _cells[i] = Empty;
+                    cleared++;
+                }
+            }
+            FilledCount -= cleared;
+            return cleared;
+        }
+
+        private int CountFilled(Line line)
+        {
+            int filled = 0;
+            foreach (var p in CellsOf(line))
+                if (_cells[Index(p)] != Empty) filled++;
+            return filled;
+        }
+
         private bool IsRowFull(int y)
         {
             for (int x = 0; x < Width; x++)

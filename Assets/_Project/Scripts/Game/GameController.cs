@@ -159,6 +159,13 @@ namespace BlockLeague.Game
             {
                 FinishGame();
             }
+            else if (state == SessionState.Playing)
+            {
+                // Back from a revive: the board was opened up and the tray replaced, so redraw and save both.
+                boardView.Refresh();
+                trayView.Show(Session.Tray, _colors);
+                SaveActiveGame();
+            }
         }
 
         private void FinishGame()

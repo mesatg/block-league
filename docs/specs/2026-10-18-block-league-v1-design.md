@@ -57,7 +57,7 @@ Bütün sayılar `GameConfig` dosyasında tutulur ve oynanarak ayarlanır.
 
 ### 3.3 Oyun sonu ve Revive
 - Tepside kalan parçalardan hiçbiri ızgaraya sığmıyorsa oyun biter.
-- **Revive:** Oyun başına 1 kez, ödüllü reklam karşılığında kullanılır. Tepsi, ızgaraya sığması garanti edilen 3 yeni parçayla değiştirilir. Böyle bir üçlü bulunamazsa 1x1 parçalar verilir.
+- **Revive:** Oyun başına 1 kez, ödüllü reklam karşılığında kullanılır. Önce tahtanın en dolu 3 satırı veya sütunu puan verilmeden temizlenir (yer açılır). Ardından tepsi, üçü birlikte oynanabilen 3 yeni parçayla değiştirilir. Böyle bir üçlü bulunamazsa 1x1 parçalar verilir. (Kullanıcı testinden sonra eklendi: yalnızca parça değiştirmek oyuncuyu kurtarmaya yetmiyordu.)
 
 ### 3.4 Parça üretimi
 - **Temel kural:** Şekiller ağırlıklı rastgele seçilir; küçük parçalar daha sık, büyük parçalar daha seyrek gelir. Sporlar eşit olasılıkla dağıtılır.

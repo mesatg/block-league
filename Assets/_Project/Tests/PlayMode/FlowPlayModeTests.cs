@@ -185,6 +185,20 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Daily_TapTodayBox_Claims()
+        {
+            SeedReturningPlayer(claimedToday: false);
+            yield return Launch();
+            _app.Daily.DayButton(1).onClick.Invoke(); // not today: nothing happens
+            Assert.AreEqual(0, _app.Profile.State.Coins);
+            Assert.AreSame(_app.Daily, _app.Router.TopPopup);
+
+            _app.Daily.DayButton(0).onClick.Invoke();
+            Assert.AreEqual(20, _app.Profile.State.Coins);
+            Assert.IsNull(_app.Router.TopPopup);
+        }
+
+        [UnityTest]
         public IEnumerator LockedGuide_AfterFirstClaim()
         {
             SeedReturningPlayer(claimedToday: false);
@@ -447,11 +461,36 @@ namespace BlockLeague.Game.Tests
         {
             yield return Launch();
             PlayUntilReviveOffer();
+            int filledBefore = _app.Game.Session.Board.FilledCount;
             _app.Revive.WatchButton.onClick.Invoke();
 
-            Assert.IsTrue(_app.Game.Session.ReviveUsed);
-            Assert.AreNotEqual(SessionState.AwaitingRevive, _app.Game.Session.State);
+            var session = _app.Game.Session;
+            Assert.IsTrue(session.ReviveUsed);
+            Assert.AreEqual(SessionState.Playing, session.State, "a revive always leaves room to play");
+            Assert.Less(session.Board.FilledCount, filledBefore, "the board was opened up");
             Assert.AreNotSame(_app.Revive, _app.Router.TopPopup);
+
+            // What the player sees must be the revived game, not the stuck one.
+            for (int i = 0; i < 3; i++)
+            {
+                var view = _app.Game.trayView.Get(i);
+                Assert.AreEqual(session.Tray[i].HasValue, view.gameObject.activeSelf, $"slot {i} visibility");
+                if (session.Tray[i].HasValue) Assert.AreEqual(session.Tray[i].Value.ToString(), view.Piece.ToString(), $"slot {i} piece");
+            }
+            int shownFilled = 0;
+            for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++)
+                if (_app.Game.BoardView.GetCellColor(new CellPos(x, y)) != _app.Game.BoardView.EmptyColor) shownFilled++;
+            Assert.AreEqual(session.Board.FilledCount, shownFilled, "board view shows the cleared lines");
+
+            // And the player can actually move.
+            int slot = Enumerable.Range(0, 3).First(k => session.Tray[k].HasValue && session.Board.CanPlaceAnywhere(session.Tray[k].Value.Shape));
+            var drag = _app.Game.DragController;
+            var shape = session.Tray[slot].Value.Shape;
+            var origin = session.Board.ValidOrigins(shape).First();
+            drag.BeginDrag(1, drag.ScreenPointForTraySlot(slot));
+            drag.EndDrag(1, drag.ScreenPointForOrigin(shape, origin));
+            Assert.IsFalse(session.Tray[slot].HasValue, "a dragged piece lands after the revive");
         }
 
         [UnityTest]

@@ -10,10 +10,14 @@ namespace BlockLeague.UI
     {
         private readonly Image[] _boxes = new Image[DailyRewardService.Rewards.Length];
         private readonly TMP_Text[] _states = new TMP_Text[DailyRewardService.Rewards.Length];
+        private readonly Button[] _dayButtons = new Button[DailyRewardService.Rewards.Length];
 
         public override bool IsPopup => true;
         public Button ClaimButton { get; private set; }
         public Button CloseButton { get; private set; }
+
+        /// <summary>Each day's box is tappable; tapping today's box claims just like CLAIM.</summary>
+        public Button DayButton(int dayIndex) => _dayButtons[dayIndex];
 
         protected override void Build()
         {
@@ -33,8 +37,11 @@ namespace BlockLeague.UI
 
                 var box = UiFactory.Panel(panel, $"Day{i + 1}", UiTheme.PanelLight);
                 UiFactory.At(box, top, new Vector2(x, y), new Vector2(width, 240));
-                box.GetComponent<Image>().raycastTarget = false;
                 _boxes[i] = box.GetComponent<Image>();
+                int day = i;
+                _dayButtons[i] = box.gameObject.AddComponent<Button>();
+                _dayButtons[i].targetGraphic = _boxes[i];
+                _dayButtons[i].onClick.AddListener(() => { if (day == App.Profile.Daily.TodayIndex) Claim(); });
 
                 UiFactory.At(UiFactory.Text(box, "Day", $"DAY {i + 1}", UiTheme.SmallSize), top, new Vector2(0, -40), new Vector2(width, 60));
                 UiFactory.At(UiFactory.Text(box, "Amount", DailyRewardService.Rewards[i].ToString(), UiTheme.BodySize), new Vector2(0.5f, 0.5f), new Vector2(0, -5), new Vector2(width, 80))

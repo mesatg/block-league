@@ -147,6 +147,37 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void ClearFullestLines_PicksMostFilledFirst()
+        {
+            var board = new Board(8, 8);
+            for (int x = 0; x < 7; x++) board.Place(new Piece(S("1x1"), 0), new CellPos(x, 4)); // row 4: 7
+            for (int x = 0; x < 5; x++) board.Place(new Piece(S("1x1"), 1), new CellPos(x, 7)); // row 7: 5
+            for (int y = 0; y < 4; y++) board.Place(new Piece(S("1x1"), 2), new CellPos(6, y)); // col 6: 4 (+1 in row 4)
+
+            // Greedy: row 4 (7), then row 7 (5), then column 6 (4 left after row 4 went).
+            Assert.AreEqual(16, board.ClearFullestLines(3));
+            Assert.IsTrue(board.IsEmpty);
+        }
+
+        [Test]
+        public void ClearFullestLines_StopsAtTheCount()
+        {
+            var board = new Board(8, 8);
+            for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 8 - y; x++)
+                board.Place(new Piece(S("1x1"), 0), new CellPos(x, y)); // rows of 8, 7, 6, 5
+
+            Assert.AreEqual(8 + 7 + 6, board.ClearFullestLines(3));
+            Assert.AreEqual(5, board.FilledCount, "the least filled row stays");
+        }
+
+        [Test]
+        public void ClearFullestLines_EmptyBoard_ReturnsZero()
+        {
+            Assert.AreEqual(0, new Board(8, 8).ClearFullestLines(3));
+        }
+
+        [Test]
         public void FromArray_ToArray_RoundTrips()
         {
             var cells = Enumerable.Range(0, 64).Select(i => i % 3 == 0 ? Board.Empty : i % 5).ToArray();

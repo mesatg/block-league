@@ -163,6 +163,7 @@ namespace BlockLeague.Core.Tests
             var session = Session(FullBoard(new CellPos(0, 0)), new[] { P("O2"), P("O2"), P("O2") });
             session.Revive();
 
+            Assert.AreEqual(63 - 3 * 8, session.Board.FilledCount, "revive clears the three fullest lines");
             Assert.AreEqual(SessionState.Playing, session.State);
             Assert.IsTrue(session.ReviveUsed);
             Assert.IsFalse(session.CanRevive);
@@ -173,14 +174,18 @@ namespace BlockLeague.Core.Tests
         [Test]
         public void Revive_SecondGameOver_Ends()
         {
-            // One hole per row and column, none at (1,1): filling (0,0) clears only row 0 and column 0,
-            // leaving an L-shaped gap where no O2 fits.
-            int[] holeRowOfColumn = { 0, 2, 3, 4, 5, 6, 7, 1 };
-            var board = FullBoard(Enumerable.Range(0, 8).Select(x => new CellPos(x, holeRowOfColumn[x])).ToArray());
-            var source = new QueueSource(new[] { P("O2"), P("O2"), P("O2") }) { FitTray = new[] { P("1x1"), P("O2"), P("O2") } };
-            var session = new GameSession(board, source, new ScoringConfig());
-            session.Revive();
-            session.TryPlace(0, new CellPos(0, 0), out var outcome);
+            // Same stuck-after-refill board as Place_RefillThatFitsNowhere_TriggersGameOver, but the revive is spent.
+            var cells = new int[64];
+            for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++)
+                cells[y * 8 + x] = y == 0 ? (x == 7 ? Board.Empty : 1) : ((x + y) % 2 == 0 ? 1 : Board.Empty);
+            var snapshot = Session(Board.FromArray(8, 8, cells), Ones()).ToSnapshot();
+            snapshot.ReviveUsed = true;
+            var session = GameSession.FromSnapshot(snapshot, new QueueSource(new[] { P("O3"), P("O3"), P("O3") }), new ScoringConfig());
+
+            session.TryPlace(0, new CellPos(0, 3), out _);
+            session.TryPlace(1, new CellPos(2, 3), out _);
+            session.TryPlace(2, new CellPos(7, 0), out var outcome);
 
             Assert.IsTrue(outcome.GameOver);
             Assert.AreEqual(SessionState.Ended, session.State);
@@ -206,14 +211,29 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
-        public void Revive_FullBoard_Ends()
+        public void Revive_FullBoard_ClearsSpaceAndContinues()
         {
             var session = Session(FullBoard(), Ones());
             Assert.AreEqual(SessionState.AwaitingRevive, session.State);
 
             Assert.DoesNotThrow(() => session.Revive());
 
-            Assert.AreEqual(SessionState.Ended, session.State);
+            Assert.AreEqual(64 - 24, session.Board.FilledCount);
+            Assert.AreEqual(SessionState.Playing, session.State);
+        }
+
+        [Test]
+        public void Revive_ClearsWithoutScoring_AndRaisesPlaying()
+        {
+            var session = Session(FullBoard(new CellPos(0, 0)), new[] { P("O2"), P("O2"), P("O2") });
+            var states = new System.Collections.Generic.List<SessionState>();
+            session.StateChanged += states.Add;
+            int score = session.Score;
+
+            session.Revive();
+
+            Assert.AreEqual(score, session.Score);
+            CollectionAssert.AreEqual(new[] { SessionState.Playing }, states);
         }
 
         [Test]

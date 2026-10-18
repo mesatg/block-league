@@ -8,6 +8,9 @@ namespace BlockLeague.Core
     /// </summary>
     public sealed class GameSession
     {
+        /// <summary>Lines a revive empties before handing out a fresh tray (spec §3.3).</summary>
+        public const int ReviveClearedLines = 3;
+
         private readonly ITraySource _source;
         private readonly ScoringConfig _scoring;
         private readonly ComboTracker _combo;
@@ -78,6 +81,7 @@ namespace BlockLeague.Core
         {
             if (!CanRevive) return;
             ReviveUsed = true;
+            Board.ClearFullestLines(ReviveClearedLines); // open up the board, no points for it
             Fill(_source.NextTray(Board, true));
             SetState(SessionState.Playing);
             CheckGameOver();
