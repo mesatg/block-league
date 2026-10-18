@@ -35,10 +35,11 @@ namespace BlockLeague.Core
             if (!string.IsNullOrEmpty(transactionId) && _state.ProcessedTransactions.Contains(transactionId))
                 return GrantResult.AlreadyProcessed;
 
-            int coins = CoinsFor(productId);
-            if (coins > 0) _wallet.Add(coins);
+            // Coins last: Wallet.Changed triggers a save, which must already contain the rest of the grant.
             GrantEntitlements(productId);
             Remember(transactionId);
+            int coins = CoinsFor(productId);
+            if (coins > 0) _wallet.Add(coins);
             return GrantResult.Granted;
         }
 

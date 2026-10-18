@@ -69,6 +69,17 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void Apply_WhenCoinsChange_TransactionAndEntitlementsAlreadyRecorded()
+        {
+            // The profile saves on Wallet.Changed, so everything else must already be in the state by then.
+            bool consistent = false;
+            _wallet.Changed += _ => consistent = _state.ProcessedTransactions.Contains("tx-7")
+                                                 && _state.RemoveAds && _inventory.Owns("blocks_neon") && _state.Offers.StarterPackBought;
+            _iap.Apply("starter_pack", "tx-7");
+            Assert.IsTrue(consistent);
+        }
+
+        [Test]
         public void Apply_UnknownProduct_NoChange()
         {
             Assert.AreEqual(GrantResult.UnknownProduct, _iap.Apply("gems_9000", "t1"));

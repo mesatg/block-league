@@ -30,11 +30,20 @@ namespace BlockLeague.Core
             return SaveMigrator.Migrate(state, _clock.UtcNow);
         }
 
-        public void Save(PlayerState state)
+        /// <returns>False when the store failed (full disk, locked file...). Never throws: callers retry on the next save.</returns>
+        public bool Save(PlayerState state)
         {
-            var current = _store.Read(MainSlot);
-            if (current != null && _codec.TryDecode(current, out _)) _store.Write(BackupSlot, current);
-            _store.Write(MainSlot, _codec.Encode(_serializer.Serialize(state)));
+            try
+            {
+                var current = _store.Read(MainSlot);
+                if (current != null && _codec.TryDecode(current, out _)) _store.Write(BackupSlot, current);
+                _store.Write(MainSlot, _codec.Encode(_serializer.Serialize(state)));
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         private PlayerState TryLoad(string slot)

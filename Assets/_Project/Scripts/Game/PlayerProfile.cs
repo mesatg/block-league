@@ -45,6 +45,18 @@ namespace BlockLeague.Game
             Save(); // persists the first-open time on a fresh install
         }
 
-        public void Save() => _save.Save(State);
+        /// <summary>Never throws; a failed write is logged and simply retried by the next save.</summary>
+        public void Save()
+        {
+            if (!_save.Save(State)) Debug.LogWarning("Block League: saving the profile failed; will retry on the next save.");
+        }
+
+        /// <summary>Grants a store purchase and saves even when it changed no coins (e.g. Remove Ads).</summary>
+        public GrantResult ApplyPurchase(string productId, string transactionId)
+        {
+            var result = Iap.Apply(productId, transactionId);
+            if (result == GrantResult.Granted) Save();
+            return result;
+        }
     }
 }

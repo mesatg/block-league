@@ -87,6 +87,16 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void ConfirmBuy_WhenCoinsChange_ItemAlreadyOwnedAndEquipped()
+        {
+            _wallet.Add(1500);
+            bool consistent = false;
+            _wallet.Changed += _ => consistent = _inventory.Owns("blocks_neon") && _inventory.Equipped(CosmeticCategory.Blocks) == "blocks_neon";
+            _shop.ConfirmBuy("blocks_neon");
+            Assert.IsTrue(consistent);
+        }
+
+        [Test]
         public void ConfirmBuy_NotAffordable_NoChange()
         {
             _wallet.Add(100);

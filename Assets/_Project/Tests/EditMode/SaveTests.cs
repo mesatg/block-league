@@ -165,6 +165,28 @@ namespace BlockLeague.Core.Tests
             Assert.AreEqual("7;0", json, "the corrupt main must not overwrite the good backup");
         }
 
+        private sealed class ThrowingStore : ISaveStore
+        {
+            public byte[] Read(string slot) => throw new System.IO.IOException("disk gone");
+            public void Write(string slot, byte[] data) => throw new System.IO.IOException("disk full");
+        }
+
+        [Test]
+        public void Save_StoreThrows_ReturnsFalseWithoutThrowing()
+        {
+            var save = new SaveService(new ThrowingStore(), new SaveCodec(Key), _serializer, _clock);
+            bool ok = true;
+            Assert.DoesNotThrow(() => ok = save.Save(WithCoins(1)));
+            Assert.IsFalse(ok);
+            Assert.DoesNotThrow(() => save.Load());
+        }
+
+        [Test]
+        public void Save_Success_ReturnsTrue()
+        {
+            Assert.IsTrue(_save.Save(WithCoins(1)));
+        }
+
         [Test]
         public void Migrate_NullNestedObjects_Filled()
         {

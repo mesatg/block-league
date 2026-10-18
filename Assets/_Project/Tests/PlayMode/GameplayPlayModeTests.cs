@@ -192,6 +192,15 @@ namespace BlockLeague.Game.Tests
         }
 
         [Test]
+        public void GameEnd_CoinSave_HappensAfterActiveGameCleared()
+        {
+            bool activeGameAtCoinSave = true;
+            _game.Profile.Wallet.Changed += _ => activeGameAtCoinSave = _game.Profile.State.HasActiveGame;
+            PlayUntilEnded();
+            Assert.IsFalse(activeGameAtCoinSave, "the save triggered by the coin award must not still hold the finished game");
+        }
+
+        [Test]
         public void CoinChange_IsSavedImmediately()
         {
             _game.Profile.Wallet.Add(50);

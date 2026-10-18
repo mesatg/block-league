@@ -116,9 +116,10 @@ namespace BlockLeague.Game
 
         private void FinishGame()
         {
-            var result = Profile.Progress.RecordGameEnd(Session.Score);
+            // Clear the finished game first: the coin award saves, and that save must not resume this game.
             Profile.State.HasActiveGame = false;
             Profile.State.ActiveGame = new ActiveGame();
+            var result = Profile.Progress.RecordGameEnd(Session.Score);
             Profile.Save();
 
             string best = result.NewBest ? "NEW BEST!\n" : string.Empty;

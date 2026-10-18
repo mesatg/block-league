@@ -50,10 +50,12 @@ namespace BlockLeague.Core
         {
             var item = CosmeticCatalog.ById(id);
             if (_inventory.Owns(id)) return false;
-            if (item.Price > 0 && !_wallet.TrySpend(item.Price)) return false;
+            if (!CheckBuy(id).CanAfford) return false;
 
+            // Spend last: Wallet.Changed triggers a save, which must already contain the new item.
             _inventory.Grant(id);
             _inventory.Equip(id);
+            if (item.Price > 0) _wallet.TrySpend(item.Price);
             return true;
         }
     }
