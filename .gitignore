@@ -23,3 +23,4 @@
 TestResults*.xml
 /tools/CoreTests/bin/
 /tools/CoreTests/obj/
+!/tools/CoreTests/CoreTests.csproj
