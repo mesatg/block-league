@@ -20,11 +20,13 @@ namespace BlockLeague.Editor
         {
             var mode = AssetDatabase.LoadAssetAtPath<ModeDefinition>("Assets/_Project/Data/Modes/AllStar.asset");
             var config = AssetDatabase.LoadAssetAtPath<GameConfigAsset>("Assets/_Project/Data/GameConfig.asset");
-            if (mode == null || config == null)
+            var platform = AssetDatabase.LoadAssetAtPath<PlatformConfig>("Assets/_Project/Data/PlatformConfig.asset");
+            if (mode == null || config == null || platform == null)
             {
                 DefaultDataBuilder.Build();
                 mode = AssetDatabase.LoadAssetAtPath<ModeDefinition>("Assets/_Project/Data/Modes/AllStar.asset");
                 config = AssetDatabase.LoadAssetAtPath<GameConfigAsset>("Assets/_Project/Data/GameConfig.asset");
+                platform = AssetDatabase.LoadAssetAtPath<PlatformConfig>("Assets/_Project/Data/PlatformConfig.asset");
             }
 
             System.IO.Directory.CreateDirectory("Assets/_Project/Scenes");
@@ -66,6 +68,7 @@ namespace BlockLeague.Editor
 
             var app = new GameObject("App").AddComponent<BlockLeague.UI.AppRoot>();
             app.game = game;
+            app.platform = platform;
             app.wordmark = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Brand/dreamninja-wordmark-light-1024.png");
 
             drag.worldCamera = camera;

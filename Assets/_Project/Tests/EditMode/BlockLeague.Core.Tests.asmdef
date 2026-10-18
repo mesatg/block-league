@@ -6,6 +6,7 @@
         "BlockLeague.Data",
         "BlockLeague.Services",
         "BlockLeague.Game",
+        "BlockLeague.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

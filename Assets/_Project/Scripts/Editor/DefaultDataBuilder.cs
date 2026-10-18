@@ -47,6 +47,7 @@ namespace BlockLeague.Editor
             EditorUtility.SetDirty(mode);
 
             LoadOrCreate<GameConfigAsset>($"{Root}/GameConfig.asset");
+            LoadOrCreate<PlatformConfig>($"{Root}/PlatformConfig.asset");
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();

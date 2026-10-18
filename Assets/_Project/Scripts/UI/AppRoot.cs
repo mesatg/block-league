@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using BlockLeague.Core;
+using BlockLeague.Data;
 using BlockLeague.Game;
 using BlockLeague.Services;
 using UnityEngine;
@@ -45,6 +46,8 @@ namespace BlockLeague.UI
         public static float ConsentTimeoutSeconds = 10f;
 
         public GameController game;
+        [Tooltip("App keys and ad unit ids; empty keys run with ads unavailable.")]
+        public PlatformConfig platform;
         [Tooltip("Dream Ninja wordmark for the splash (light version, for dark backgrounds).")]
         public Sprite wordmark;
 
@@ -77,7 +80,7 @@ namespace BlockLeague.UI
 
         private void Awake()
         {
-            var services = ServicesOverride ?? AppServices.Default();
+            var services = ServicesOverride ?? ServiceFactory.Create(platform, Application.platform, Application.isEditor);
             Ads = services.Ads;
             Iap = services.Iap;
             Consent = services.Consent;
