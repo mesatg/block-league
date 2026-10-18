@@ -159,11 +159,18 @@ namespace BlockLeague.Game
         private static uint NewSeed() => (uint)Environment.TickCount;
 
         /// <summary>Sizes the orthographic camera so the board fills the configured share of the screen width.</summary>
+        // World layout: HUD band above the board, board from y = 0 to its height, tray band below.
+        private const float HudBand = 2.5f;
+        private const float TrayBand = 3.5f;
+
+        /// <summary>Fits the board to the wanted width share, but always shows HUD band + board + tray band.</summary>
         private void FitCamera()
         {
             float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
-            float visibleWidth = mode.width / boardScreenShare;
-            worldCamera.orthographicSize = visibleWidth / aspect / 2f;
+            float minHeight = HudBand + mode.height + TrayBand;
+            worldCamera.orthographicSize = CameraFit.OrthoSize(aspect, mode.width, boardScreenShare, minHeight);
+            var p = worldCamera.transform.position;
+            worldCamera.transform.position = new Vector3(p.x, (mode.height + HudBand - TrayBand) / 2f, p.z);
         }
     }
 }
