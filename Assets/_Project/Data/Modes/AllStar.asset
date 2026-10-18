@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d68a424a037f6749841cb32a569ce03, type: 3}
+  m_Name: AllStar
+  m_EditorClassIdentifier: BlockLeague.Data::BlockLeague.Data.ModeDefinition
+  id: allstar
+  displayName: All-Star
+  sports:
+  - {fileID: 11400000, guid: 3183dfbea9991ed40ba6e5e0398e80f9, type: 2}
+  - {fileID: 11400000, guid: b63dd946550bc434b901235a4296da36, type: 2}
+  - {fileID: 11400000, guid: b3041d8b715ec364c8bb781f3de31f87, type: 2}
+  - {fileID: 11400000, guid: 8563d42f1f7d55d4a8cc1fbc2616425f, type: 2}
+  - {fileID: 11400000, guid: baa83331648e1044ca0748e616350002, type: 2}
+  width: 8
+  height: 8

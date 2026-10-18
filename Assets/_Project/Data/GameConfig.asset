@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c77656bc1e440464c92166881bb1dce6, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: BlockLeague.Data::BlockLeague.Data.GameConfigAsset
+  pointsPerPlacedCell: 1
+  pointsPerClearedCell: 10
+  comboStep: 0.5
+  comboResetAfterMoves: 3
+  sportBonusThreshold: 6
+  sportBonusMultiplier: 1.5
+  perfectMultiplier: 2
+  cleanSheetBonus: 300
+  assistCurveByGame:
+  - 1
+  - 0.8
+  - 0.6
+  - 0.4
+  - 0.2
+  assistBaseLevel: 0.1
+  assistCandidates: 8
+  mercyFillThreshold: 0.7
+  mercyLevel: 0.5

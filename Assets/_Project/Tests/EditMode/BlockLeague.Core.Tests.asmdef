@@ -3,6 +3,7 @@
     "rootNamespace": "BlockLeague.Core.Tests",
     "references": [
         "BlockLeague.Core",
+        "BlockLeague.Data",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

@@ -1,0 +1,19 @@
+{
+    "name": "BlockLeague.Editor",
+    "rootNamespace": "BlockLeague.Editor",
+    "references": [
+        "BlockLeague.Core",
+        "BlockLeague.Data"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
