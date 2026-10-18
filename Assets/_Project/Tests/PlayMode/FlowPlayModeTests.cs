@@ -4,9 +4,11 @@ using System.IO;
 using BlockLeague.Core;
 using BlockLeague.Services;
 using BlockLeague.UI;
+using System.Collections.Generic;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -146,6 +148,94 @@ namespace BlockLeague.Game.Tests
             yield return Launch();
             Assert.IsFalse(_app.Router.Back());
             Assert.AreSame(_app.Home, _app.Router.Current);
+        }
+
+        // ---- Task 5: daily reward and the locked PLAY guide ----
+
+        /// <summary>The top-most UI element under the centre of a RectTransform, as a real tap would hit it.</summary>
+        private static GameObject TopHitAt(RectTransform target)
+        {
+            Canvas.ForceUpdateCanvases();
+            var point = RectTransformUtility.WorldToScreenPoint(null, target.TransformPoint(target.rect.center));
+            var results = new List<RaycastResult>();
+            EventSystem.current.RaycastAll(new PointerEventData(EventSystem.current) { position = point }, results);
+            return results.Count > 0 ? results[0].gameObject : null;
+        }
+
+        [UnityTest]
+        public IEnumerator Daily_AutoOpensWhenClaimable()
+        {
+            SeedReturningPlayer(claimedToday: false);
+            yield return Launch();
+            Assert.AreSame(_app.Daily, _app.Router.TopPopup);
+        }
+
+        [UnityTest]
+        public IEnumerator Daily_Claim_AddsCoinsAndCloses()
+        {
+            SeedReturningPlayer(claimedToday: false);
+            yield return Launch();
+            _app.Daily.ClaimButton.onClick.Invoke();
+
+            Assert.AreEqual(20, _app.Profile.State.Coins);
+            Assert.IsNull(_app.Router.TopPopup);
+            Assert.IsFalse(_app.Home.DailyDot.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator LockedGuide_AfterFirstClaim()
+        {
+            SeedReturningPlayer(claimedToday: false);
+            yield return Launch();
+            _app.Daily.ClaimButton.onClick.Invoke();
+            Assert.IsTrue(_app.Overlay.IsLocked);
+        }
+
+        [UnityTest]
+        public IEnumerator LockedGuide_BlocksEverythingButPlay()
+        {
+            SeedReturningPlayer(claimedToday: false);
+            yield return Launch();
+            _app.Daily.ClaimButton.onClick.Invoke();
+            yield return null;
+
+            Assert.AreNotEqual(_app.Home.ShopButton.gameObject, TopHitAt((RectTransform)_app.Home.ShopButton.transform));
+            Assert.AreNotEqual(_app.Home.SettingsButton.gameObject, TopHitAt((RectTransform)_app.Home.SettingsButton.transform));
+            Assert.AreNotEqual(_app.Home.CoinsButton.gameObject, TopHitAt((RectTransform)_app.Home.CoinsButton.transform));
+            Assert.AreEqual(_app.Home.PlayButton.gameObject, TopHitAt((RectTransform)_app.Home.PlayButton.transform));
+
+            Assert.IsTrue(_app.Router.Back(), "back is swallowed");
+            Assert.IsTrue(_app.Overlay.IsLocked);
+            Assert.AreSame(_app.Home, _app.Router.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator LockedGuide_PlayUnlocksAndStartsGame()
+        {
+            SeedReturningPlayer(claimedToday: false);
+            yield return Launch();
+            _app.Daily.ClaimButton.onClick.Invoke();
+
+            _app.Home.PlayButton.onClick.Invoke();
+            yield return null;
+
+            Assert.IsFalse(_app.Overlay.IsLocked);
+            Assert.IsTrue(_app.Game.IsVisible);
+        }
+
+        [UnityTest]
+        public IEnumerator SecondDay_PulseInsteadOfLock()
+        {
+            SeedReturningPlayer(claimedToday: true); // first claim happened yesterday
+            _clock.Advance(TimeSpan.FromDays(1));
+            yield return Launch();
+            Assert.AreSame(_app.Daily, _app.Router.TopPopup);
+
+            _app.Daily.ClaimButton.onClick.Invoke();
+
+            Assert.AreEqual(30, _app.Profile.State.Coins - 20);
+            Assert.IsFalse(_app.Overlay.IsLocked);
+            Assert.IsTrue(_app.Home.PlayButton.GetComponent<Pulse>().IsPlaying);
         }
     }
 }

@@ -42,17 +42,22 @@ namespace BlockLeague.UI
                 new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(720, 220));
             _playLabel = PlayButton.GetComponentInChildren<TMP_Text>();
             _playLabel.fontSize = UiTheme.TitleSize;
+            PlayButton.gameObject.AddComponent<Pulse>();
 
             var bottom = new Vector2(0.5f, 0f);
             ShopButton = UiFactory.At(UiFactory.Button(Content, "Shop", "SHOP", null, UiTheme.PanelLight), bottom, new Vector2(-230, 260), new Vector2(400, 160));
-            DailyButton = UiFactory.At(UiFactory.Button(Content, "Daily", "DAILY", null, UiTheme.PanelLight), bottom, new Vector2(230, 260), new Vector2(400, 160));
+            DailyButton = UiFactory.At(UiFactory.Button(Content, "Daily", "DAILY", () => App.OpenDaily(), UiTheme.PanelLight), bottom, new Vector2(230, 260), new Vector2(400, 160));
             ShopDot = Dot(ShopButton.transform);
             DailyDot = Dot(DailyButton.transform);
 
             App.Profile.Wallet.Changed += _ => { if (isActiveAndEnabled) Refresh(); };
         }
 
-        public override void OnShow() => Refresh();
+        public override void OnShow()
+        {
+            Refresh();
+            App.OnHomeShown();
+        }
 
         public void Refresh()
         {

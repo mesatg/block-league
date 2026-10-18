@@ -49,6 +49,8 @@ namespace BlockLeague.UI
 
         public HomeScreen Home { get; private set; }
         public SettingsScreen Settings { get; private set; }
+        public DailyRewardScreen Daily { get; private set; }
+        public TutorialOverlay Overlay { get; private set; }
 
         private void Awake()
         {
@@ -89,6 +91,23 @@ namespace BlockLeague.UI
         }
 
         public void OpenSettings() => Router.ShowPopup(Settings);
+
+        public void OpenDaily() => Router.ShowPopup(Daily);
+
+        /// <summary>Called by Home every time it shows: opens the daily reward when it can be claimed.</summary>
+        public void OnHomeShown()
+        {
+            if (Overlay.IsLocked) return;
+            if (Flow.OnHomeShown() == HomeStep.DailyReward) OpenDaily();
+        }
+
+        public void OnDailyClaimed(AfterDailyClaim next)
+        {
+            if (next == AfterDailyClaim.LockedPlayGuide)
+                Overlay.Lock((RectTransform)Home.PlayButton.transform, "Let's play!");
+            else
+                Home.PlayButton.GetComponent<Pulse>().Play(3f);
+        }
 
         public void RequestConsent()
         {
@@ -133,7 +152,7 @@ namespace BlockLeague.UI
         }
 
         /// <summary>Hook for overlays that must swallow Android back (the locked PLAY guide).</summary>
-        private bool InterceptBack() => false;
+        private bool InterceptBack() => Overlay != null && Overlay.IsLocked;
 
         private void BuildUi()
         {
@@ -153,6 +172,8 @@ namespace BlockLeague.UI
 
             Home = Create<HomeScreen>("Home");
             Settings = Create<SettingsScreen>("Settings");
+            Daily = Create<DailyRewardScreen>("Daily");
+            Overlay = TutorialOverlay.Create(_canvas);
             Router.SetHome(Home);
         }
 
