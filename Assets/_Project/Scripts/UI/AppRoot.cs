@@ -182,7 +182,7 @@ namespace BlockLeague.UI
         /// <summary>Settings → Manage privacy choices: asks again and remembers the answer.</summary>
         public void RequestConsent()
         {
-            RequestConsentOnce(personalized =>
+            Consent.RequestConsent(personalized =>
             {
                 SaveConsent(personalized);
                 Analytics.SetConsent(personalized);
@@ -233,31 +233,39 @@ namespace BlockLeague.UI
             Profile.Save();
         }
 
-        /// <summary>Asks for consent; <paramref name="done"/> runs exactly once, with false if the service takes too long.</summary>
-        private void RequestConsentOnce(Action<bool> done)
+        /// <summary>
+        /// Launch-only consent request: the launch continues exactly once, with false if the service takes longer than
+        /// <see cref="ConsentTimeoutSeconds"/>. A real answer arriving after the timeout is still saved for the next session.
+        /// </summary>
+        private void RequestLaunchConsent(Action<bool> continueLaunch)
         {
             bool resolved = false;
             void Resolve(bool personalized)
             {
-                if (resolved) return;
+                if (resolved)
+                {
+                    SaveConsent(personalized); // late answer: next session uses it
+                    Analytics.SetConsent(personalized);
+                    return;
+                }
                 resolved = true;
-                done(personalized);
+                continueLaunch(personalized);
             }
             Consent.RequestConsent(Resolve);
-            if (!resolved) StartCoroutine(ConsentTimeout(Resolve));
+            if (!resolved) StartCoroutine(ConsentTimeout(Resolve, () => resolved));
         }
 
-        private IEnumerator ConsentTimeout(Action<bool> resolve)
+        private IEnumerator ConsentTimeout(Action<bool> resolve, Func<bool> alreadyResolved)
         {
             yield return new WaitForSecondsRealtime(ConsentTimeoutSeconds);
-            resolve(false);
+            if (!alreadyResolved()) resolve(false);
         }
 
         private void RunLaunch()
         {
             if (Flow.NextAfterSplash() == LaunchStep.Consent)
             {
-                RequestConsentOnce(personalized =>
+                RequestLaunchConsent(personalized =>
                 {
                     SaveConsent(personalized);
                     StartNetworks(personalized);

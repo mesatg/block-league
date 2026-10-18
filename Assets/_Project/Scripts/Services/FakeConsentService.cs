@@ -12,6 +12,11 @@ namespace BlockLeague.Services
         /// <summary>Never calls back, like a hung consent form; the app's timeout must resolve it.</summary>
         public bool NeverAnswer;
 
+        /// <summary>Keeps the callback until <see cref="Release"/>, like a user who takes a while with the form.</summary>
+        public bool Withhold;
+
+        private Action<bool> _held;
+
         public bool CanShowPrivacyOptions { get; set; }
         public int PrivacyOptionsShown { get; private set; }
 
@@ -20,7 +25,19 @@ namespace BlockLeague.Services
         public void RequestConsent(Action<bool> done)
         {
             if (NeverAnswer) return;
+            if (Withhold)
+            {
+                _held = done;
+                return;
+            }
             done?.Invoke(Personalized);
+        }
+
+        public void Release(bool personalized)
+        {
+            var done = _held;
+            _held = null;
+            done?.Invoke(personalized);
         }
 
         public void ShowPrivacyOptions(Action done)

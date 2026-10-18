@@ -16,14 +16,14 @@ namespace BlockLeague.Core
         public const string OfferShown = "offer_shown";
 
         public const string Score = "score";
-        public const string DurationSeconds = "duration_seconds";
+        public const string DurationSeconds = "seconds";
         public const string Moves = "moves";
-        public const string HelpLevel = "help_level";
+        public const string HelpLevel = "assist";
         public const string Step = "step";
         public const string Placement = "placement";
-        public const string ProductId = "product_id";
-        public const string ItemId = "item_id";
+        public const string ProductId = "product";
+        public const string ItemId = "item";
         public const string Offer = "offer";
-        public const string Streak = "streak";
+        public const string Day = "day";
     }
 }

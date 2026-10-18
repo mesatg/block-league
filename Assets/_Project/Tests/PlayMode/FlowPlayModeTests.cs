@@ -953,13 +953,55 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator Consent_AnsweredThenLate_ContinuesOnlyOnce()
+        public IEnumerator Consent_AnswerBeforeTimeout_ContinuesOnce()
+        {
+            AppRoot.ConsentTimeoutSeconds = 0.3f;
+            _consent.Withhold = true;
+            yield return Launch();
+            _consent.Release(false);
+            yield return new WaitForSecondsRealtime(0.6f);
+
+            Assert.IsNotNull(_app.Game.Session);
+            Assert.AreEqual(1, _ads.InitializeCount);
+            Assert.AreEqual(false, _ads.InitializedPersonalized);
+            Assert.IsFalse(new PlayerProfile(_clock).State.Consent.AdsPersonalized);
+            Assert.IsTrue(new PlayerProfile(_clock).State.Consent.Completed);
+        }
+
+        [UnityTest]
+        public IEnumerator Consent_AnswerAfterTimeout_ContinuesOnceAndSavesLateAnswer()
         {
             AppRoot.ConsentTimeoutSeconds = 0.2f;
+            _consent.Withhold = true;
             yield return Launch();
-            yield return new WaitForSecondsRealtime(0.4f);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.IsNotNull(_app.Game.Session, "the timeout continued the launch");
             Assert.AreEqual(1, _ads.InitializeCount);
-            Assert.AreEqual(true, _ads.InitializedPersonalized);
+            Assert.AreEqual(false, _ads.InitializedPersonalized);
+
+            var session = _app.Game.Session;
+            _consent.Release(true);
+            Assert.AreSame(session, _app.Game.Session, "the launch does not run twice");
+            Assert.AreEqual(1, _ads.InitializeCount);
+            Assert.IsTrue(new PlayerProfile(_clock).State.Consent.AdsPersonalized, "late answer saved for the next session");
+            Assert.AreEqual(true, _analytics.ConsentGranted);
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsPrivacy_SlowAnswer_IsNotTimedOutAndIsSaved()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            AppRoot.ConsentTimeoutSeconds = 0.1f;
+            _consent.Withhold = true;
+            _app.RequestConsent();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.IsFalse(new PlayerProfile(_clock).State.Consent.AdsPersonalized, "nothing saved before the answer");
+            Assert.AreNotEqual(true, _analytics.ConsentGranted);
+
+            _consent.Release(true);
+            Assert.IsTrue(new PlayerProfile(_clock).State.Consent.AdsPersonalized);
+            Assert.AreEqual(true, _analytics.ConsentGranted);
         }
 
         [UnityTest]

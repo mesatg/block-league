@@ -24,15 +24,15 @@ namespace BlockLeague.Core.Tests
         public void AnalyticsEvents_ParameterKeysMatchSpec()
         {
             Assert.AreEqual("score", AnalyticsEvents.Score);
-            Assert.AreEqual("duration_seconds", AnalyticsEvents.DurationSeconds);
+            Assert.AreEqual("seconds", AnalyticsEvents.DurationSeconds);
             Assert.AreEqual("moves", AnalyticsEvents.Moves);
-            Assert.AreEqual("help_level", AnalyticsEvents.HelpLevel);
+            Assert.AreEqual("assist", AnalyticsEvents.HelpLevel);
             Assert.AreEqual("step", AnalyticsEvents.Step);
             Assert.AreEqual("placement", AnalyticsEvents.Placement);
-            Assert.AreEqual("product_id", AnalyticsEvents.ProductId);
-            Assert.AreEqual("item_id", AnalyticsEvents.ItemId);
+            Assert.AreEqual("product", AnalyticsEvents.ProductId);
+            Assert.AreEqual("item", AnalyticsEvents.ItemId);
             Assert.AreEqual("offer", AnalyticsEvents.Offer);
-            Assert.AreEqual("streak", AnalyticsEvents.Streak);
+            Assert.AreEqual("day", AnalyticsEvents.Day);
         }
     }
 }
