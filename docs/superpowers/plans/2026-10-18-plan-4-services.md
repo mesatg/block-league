@@ -41,10 +41,10 @@
 
 **Interfaces:** none (infrastructure). Produces pinned package versions recorded in `docs/platform-setup.md`.
 
-- [ ] **Step 1:** Install Android Build Support (+ OpenJDK, SDK & NDK tools) for 6000.3.26f1 with the Unity Hub CLI (`"Unity Hub.exe" -- --headless install-modules --version 6000.3.26f1 -m android android-sdk-ndk-tools android-open-jdk`); if the CLI refuses, ask the user to add the module in Unity Hub.
+- [ ] **Step 1:** Install Android Build Support (+ OpenJDK, SDK & NDK tools) **and iOS Build Support** for 6000.3.26f1 with the Unity Hub CLI (`"Unity Hub.exe" -- --headless install-modules --version 6000.3.26f1 -m android android-sdk-ndk-tools android-open-jdk ios`); if the CLI refuses, ask the user to add the modules in Unity Hub. (iOS Build Support on Windows exports an Xcode project, which compiles all `UNITY_IOS` C# code here; only Objective-C and signing wait for the cloud Mac in Plan 6.)
 - [ ] **Step 2:** Ask the user for permission to download the Firebase Unity SDK packages and to add OpenUPM as a scoped registry; then add `com.unity.services.levelplay` (9.5.x), `com.unity.purchasing` (5.4.x), `com.unity.ads.ios-support`, `com.google.ads.mobile`, `com.google.external-dependency-manager`, Firebase App + Analytics.
 - [ ] **Step 3:** Run the EditMode suite headless — Expected: packages resolve, project compiles, `Passed: 229 Failed: 0` (no behaviour change yet).
-- [ ] **Step 4:** Android build smoke: `-executeMethod BlockLeague.Editor.BuildTools.AndroidDevApk` (create `Assets/_Project/Scripts/Editor/BuildTools.cs`: builds `Builds/Android/BlockLeague-dev.apk`, development build, scenes from Build Settings, exits non-zero on failure). Expected: APK exists; EDM resolution has no duplicate-class errors (record the resolved Google Mobile Ads / UMP versions; if the LevelPlay AdMob adapter and the GMA plugin disagree, pin the GMA plugin to the adapter's required SDK version and note it).
+- [ ] **Step 4:** Android build smoke: `-executeMethod BlockLeague.Editor.BuildTools.AndroidDevApk` (create `Assets/_Project/Scripts/Editor/BuildTools.cs`: builds `Builds/Android/BlockLeague-dev.apk`, development build, scenes from Build Settings, exits non-zero on failure). Also `-executeMethod BlockLeague.Editor.BuildTools.IosXcodeProject` (exports `Builds/iOS/` Xcode project, exits non-zero on failure). Expected: APK exists and the Xcode project exports with no C# compile errors; EDM resolution has no duplicate-class errors (record the resolved Google Mobile Ads / UMP versions; if the LevelPlay AdMob adapter and the GMA plugin disagree, pin the GMA plugin to the adapter's required SDK version and note it).
 - [ ] **Step 5: Commit** `chore(platform): add ads, IAP, consent, analytics SDK packages and Android build`.
 
 ---
@@ -126,7 +126,7 @@
   - `LevelPlayAdsService : IAdsService` — `Initialize(personalized)` calls `LevelPlay.Init(appKey)` (consent itself is read by LevelPlay from UMP/TCF); `LevelPlayRewardedAd` and `LevelPlayInterstitialAd` objects created from the config's ad unit ids; `IsRewardedReady` = `IsAdReady()`; `ShowRewarded` maps `OnAdRewarded` → `Completed`, `OnAdClosed` without reward → `Skipped`, `OnAdDisplayFailed` / not ready → `Failed`, 8 s timeout → `Failed`; reloads after every show/failure with exponential backoff (2, 4, 8 … 64 s); `ShowInterstitial` always calls `done`. `LevelPlay.SetMetaData("is_test_suite", "enable")` only in development builds.
 
 - [ ] **Step 1: Write failing tests** `MainThreadOnce_ForwardsOnceOnMainThread` (post from a `Task.Run` thread twice, tick on main → target called once with the first value), `MainThreadOnce_TimesOut`, `MainThreadOnce_PostAfterTimeout_Ignored`.
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement** `MainThreadOnce` and the adapter (the adapter itself is exercised on a device in Task 9; it compiles in the Editor). **Step 4: Run** — PASS; Android APK builds.
+- [ ] **Step 2: Run** — FAIL. **Step 3: Implement** `MainThreadOnce` and the adapter (the adapter itself is exercised on a device in Task 9; it compiles in the Editor). **Step 4: Run** — PASS; Android APK builds and the iOS Xcode project exports.
 - [ ] **Step 5: Commit** `feat(platform): add LevelPlay ads adapter`.
 
 ---
@@ -143,7 +143,7 @@
   - `UnityIapService : IIapService` — `UnityIAPServices.StoreController()`; `Initialize` connects and fetches products and purchases (`FetchPurchases` on every launch so pending/interrupted orders replay); `OnPurchasePending` → `PurchaseCompleted(productId, transactionId)`; app calls `ConfirmPurchase(tx)` after saving → `StoreController.ConfirmPurchase(order)`; `Purchase` answers through the same pending path (`Success` only after the order is pending-confirmed) or `Cancelled`/`Failed` from `OnPurchaseFailed`, and `Pending` for deferred orders; `LocalizedPrice` = product `metadata.localizedPriceString`, falling back to the spec's USD prices before products load; `RestorePurchases` → `RestoreTransactions` (iOS) / `FetchPurchases` (Android), answering the owned non-consumable ids.
 
 - [ ] **Step 1: Write failing tests** `Catalog_HasSpecProductsAndKinds`, `Catalog_IdsMatchIapRewards` (every id is known to `IapRewards`).
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS; APK builds.
+- [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS; APK builds and the iOS Xcode project exports.
 - [ ] **Step 5: Commit** `feat(platform): add Unity IAP 5 adapter`.
 
 ---
@@ -158,7 +158,7 @@
 - Produces: `UmpAttConsentService : IConsentService` — `NeedsConsent` true until the first answer this install; `RequestConsent`: `ConsentInformation.Update(new ConsentRequestParameters(), err => …)` → `ConsentForm.LoadAndShowConsentFormIfRequired(err => …)` → on iOS, if ATT status is `NOT_DETERMINED`, `ATTrackingStatusBinding.RequestAuthorizationTracking()` and poll the status for up to 5 s → `done(personalized)` where personalized = `ConsentInformation.CanRequestAds()` and (iOS) ATT authorized; every error path calls `done(false)` exactly once (via `MainThreadOnce<bool>`). `ShowPrivacyOptions` → `ConsentForm.ShowPrivacyOptionsForm`. LevelPlay reads the UMP/TCF consent itself (LevelPlay ≥ 7.7); AdMob Additional Consent for ironSource/Unity/Vungle/AppLovin/Chartboost is configured on the AdMob side (documented in `docs/platform-setup.md`).
 - iOS: add `NSUserTrackingUsageDescription` ("Your data is used to show you more relevant ads.") through a post-build step in `BuildTools` (iOS only).
 
-- [ ] **Step 1:** Implement; **Step 2:** EditMode + PlayMode suites still green; APK builds. **Step 3: Commit** `feat(platform): add UMP and ATT consent adapter`.
+- [ ] **Step 1:** Implement; **Step 2:** EditMode + PlayMode suites still green; APK builds and the iOS Xcode project exports. **Step 3: Commit** `feat(platform): add UMP and ATT consent adapter`.
 
 ---
 
@@ -177,7 +177,7 @@
   - `ServiceFactory` registration for both.
 
 - [ ] **Step 1: Write failing tests** `ParamMapper_IntsLongsDoublesStrings`, `ParamMapper_OtherTypesBecomeStrings`, `Analytics_NoConfig_FallsBackToNull` (adapter constructed with a dependency checker stub that fails → `Log` does not throw and queues nothing).
-- [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS; APK builds.
+- [ ] **Step 2: Run** — FAIL. **Step 3: Implement.** **Step 4: Run** — PASS; APK builds and the iOS Xcode project exports.
 - [ ] **Step 5: Commit** `feat(platform): add Firebase analytics and native haptics adapters`.
 
 ---
@@ -188,6 +188,6 @@
 - Modify: `docs/platform-setup.md` — step-by-step for the user: create the Unity Cloud project and LevelPlay app (Android + iOS) → copy app keys and ad unit ids into `PlatformConfig.asset`; create the Firebase project and download `google-services.json` / `GoogleService-Info.plist` into `Assets/`; create the AdMob account, link it in LevelPlay, publish the UMP GDPR message with Additional Consent vendors; later (Plan 6) create the store products with the ids from `IapCatalog`.
 - Test: `ServiceFactoryTests` additions; manual device check list.
 
-- [ ] **Step 1:** Build the development APK; if the user has an Android phone with USB debugging, install it (`adb install`) — with empty keys the app must run on fakes: ads "not available", purchases fake, no crash on launch, consent skipped. Record what was checked (or that no device was available) in the ledger.
+- [ ] **Step 1:** Export the iOS Xcode project and check the generated project contains `BlockLeagueHaptics.mm`, the ATT usage description in `Info.plist`, and the Firebase/UMP/LevelPlay pods in the `Podfile` (Objective-C compilation itself waits for Plan 6's cloud Mac). Build the development APK; if the user has an Android phone with USB debugging, install it (`adb install`) — with empty keys the app must run on fakes: ads "not available", purchases fake, no crash on launch, consent skipped. Record what was checked (or that no device was available) in the ledger.
 - [ ] **Step 2:** Run all suites (EditMode, PlayMode, dotnet) — all green.
 - [ ] **Step 3: Commit** `docs(platform): add platform setup guide and device check`.
