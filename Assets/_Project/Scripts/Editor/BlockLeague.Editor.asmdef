@@ -1,9 +1,13 @@
-{
+﻿{
     "name": "BlockLeague.Editor",
     "rootNamespace": "BlockLeague.Editor",
     "references": [
         "BlockLeague.Core",
-        "BlockLeague.Data"
+        "BlockLeague.Data",
+        "BlockLeague.Game",
+        "UnityEngine.UI",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Universal.2D.Runtime"
     ],
     "includePlatforms": [
         "Editor"

@@ -171,8 +171,8 @@ PlayerSettings:
   androidMinAspectRatio: 1
   applicationIdentifier:
     Android: com.dreamninja.blockleague
-    iPhone: com.dreamninja.blockleague
     Standalone: com.dreamninja.blockleague
+    iPhone: com.dreamninja.blockleague
   buildNumber:
     Standalone: 0
     VisionOS: 0
