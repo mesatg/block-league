@@ -21,6 +21,7 @@ namespace BlockLeague.Data
         public float[] assistCurveByGame = { 1.0f, 0.8f, 0.6f, 0.4f, 0.2f };
         public float assistBaseLevel = 0.1f;
         public int assistCandidates = 8;
+        public int reviveCandidates = 12;
         [Range(0f, 1f)] public float mercyFillThreshold = 0.7f;
         [Range(0f, 1f)] public float mercyLevel = 0.5f;
 
@@ -41,6 +42,7 @@ namespace BlockLeague.Data
             CurveByGame = (float[])assistCurveByGame.Clone(),
             BaseLevel = assistBaseLevel,
             Candidates = assistCandidates,
+            ReviveCandidates = reviveCandidates,
             MercyFillThreshold = mercyFillThreshold,
             MercyLevel = mercyLevel,
         };

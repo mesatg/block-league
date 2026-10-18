@@ -7,6 +7,9 @@ namespace BlockLeague.Core
         public float[] CurveByGame = { 1.0f, 0.8f, 0.6f, 0.4f, 0.2f };
         public float BaseLevel = 0.1f;
         public int Candidates = 8;
+
+        /// <summary>Fitting trays compared when picking a revive tray: the most useful one is handed out.</summary>
+        public int ReviveCandidates = 12;
         public float MercyFillThreshold = 0.7f;
         public float MercyLevel = 0.5f;
 

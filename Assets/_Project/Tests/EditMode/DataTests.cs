@@ -32,6 +32,7 @@ namespace BlockLeague.Core.Tests
             CollectionAssert.AreEqual(expectedAssist.CurveByGame, assist.CurveByGame);
             Assert.AreEqual(expectedAssist.BaseLevel, assist.BaseLevel);
             Assert.AreEqual(expectedAssist.Candidates, assist.Candidates);
+            Assert.AreEqual(expectedAssist.ReviveCandidates, assist.ReviveCandidates);
             Assert.AreEqual(expectedAssist.MercyFillThreshold, assist.MercyFillThreshold);
             Assert.AreEqual(expectedAssist.MercyLevel, assist.MercyLevel);
 

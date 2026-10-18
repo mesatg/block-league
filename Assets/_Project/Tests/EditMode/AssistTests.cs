@@ -116,6 +116,43 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void ReviveTray_IsBestOfGuaranteedFitCandidates()
+        {
+            var board = CrowdedBoard();
+            var cfg = new AssistConfig();
+            var chosen = Source(31, 0.1f, cfg).NextTray(board, true);
+
+            var mirror = new PieceGenerator(PieceShapeLibrary.Standard, 5, new XorShiftRandom(31));
+            var candidates = Enumerable.Range(0, cfg.ReviveCandidates).Select(_ => mirror.NextTray(board, true)).ToList();
+            float best = candidates.Max(t => AssistEvaluator.Evaluate(board, t, _scoring).Score);
+
+            Assert.AreEqual(12, cfg.ReviveCandidates);
+            Assert.AreEqual(best, AssistEvaluator.Evaluate(board, chosen, _scoring).Score, 1e-6);
+            Assert.IsTrue(AssistEvaluator.Evaluate(board, chosen, _scoring).AllFit);
+        }
+
+        [Test]
+        public void ReviveTray_ClearsLinesMoreOftenThanPlainFittingTray()
+        {
+            // A board with two nearly complete rows: a useful revive tray should finish them.
+            var cells = Enumerable.Repeat(Board.Empty, 64).ToArray();
+            for (int x = 0; x < 6; x++) { cells[0 * 8 + x] = 1; cells[1 * 8 + x] = 2; }
+            for (int y = 2; y < 8; y++) cells[y * 8 + (y % 8)] = 3;
+            var board = Board.FromArray(8, 8, cells);
+
+            int assistedClears = 0, plainClears = 0;
+            for (uint seed = 1; seed <= 40; seed++)
+            {
+                if (AssistEvaluator.Evaluate(board, Source(seed, 0.1f).NextTray(board, true), _scoring).LinesCleared > 0) assistedClears++;
+                var plain = new PieceGenerator(PieceShapeLibrary.Standard, 5, new XorShiftRandom(seed)).NextTray(board, true);
+                if (AssistEvaluator.Evaluate(board, plain, _scoring).LinesCleared > 0) plainClears++;
+            }
+
+            Assert.Greater(assistedClears, plainClears);
+            Assert.GreaterOrEqual(assistedClears, 36, "nearly every revive tray clears a line here");
+        }
+
+        [Test]
         public void Evaluate_EightCandidates_Under50ms()
         {
             var board = CrowdedBoard();
