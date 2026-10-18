@@ -27,7 +27,8 @@ namespace BlockLeague.UI
                 // Days 1-4 on the first row, 5-7 on the second, day 7 wider.
                 bool firstRow = i < 4;
                 float width = i == 6 ? 420 : 200;
-                float x = firstRow ? -330 + i * 220 : -220 + (i - 4) * 220 + (i == 6 ? 110 : 0);
+                // Row two is 200 + 200 + 420 wide with 20 gaps (860), centred: days 5 and 6 at -330/-110, day 7 at 220.
+                float x = firstRow ? -330 + i * 220 : (i == 6 ? 220 : -330 + (i - 4) * 220);
                 float y = firstRow ? -380 : -660;
 
                 var box = UiFactory.Panel(panel, $"Day{i + 1}", UiTheme.PanelLight);

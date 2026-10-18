@@ -33,7 +33,8 @@ namespace BlockLeague.UI
             go.transform.SetParent(parent, false);
             var tmp = go.GetComponent<TextMeshProUGUI>();
             tmp.text = text;
-            tmp.fontSize = size;
+            tmp.enableAutoSizing = true; // shrink rather than overflow on long labels and narrow screens
+            tmp.SetSize(size);
             tmp.alignment = align;
             tmp.color = UiTheme.Text;
             tmp.fontStyle = FontStyles.Bold;
@@ -63,6 +64,14 @@ namespace BlockLeague.UI
             image.sprite = sprite;
             image.preserveAspect = sprite != null;
             return image;
+        }
+
+        /// <summary>Sets the size of an auto-sizing text (the largest it may grow to; it can shrink to half).</summary>
+        public static void SetSize(this TMP_Text text, float size)
+        {
+            text.fontSizeMax = size;
+            text.fontSizeMin = Mathf.Max(18f, size * 0.5f);
+            text.fontSize = size;
         }
 
         public static void Stretch(RectTransform rt) => Anchor(rt, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);

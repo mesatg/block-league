@@ -19,8 +19,8 @@ namespace BlockLeague.UI
     /// </summary>
     public sealed class ShopScreen : UiScreen
     {
-        private const float RowHeight = 150f;
-        private const float RowGap = 18f;
+        private const float RowHeight = 140f;
+        private const float RowGap = 14f;
 
         private readonly Dictionary<string, Button> _itemButtons = new Dictionary<string, Button>();
         private readonly Dictionary<string, Button> _productButtons = new Dictionary<string, Button>();
@@ -119,12 +119,14 @@ namespace BlockLeague.UI
         {
             var card = Row(item.Id, row, 1.3f);
             Swatch(card, item);
-            UiFactory.At(UiFactory.Text(card, "Name", item.DisplayName, UiTheme.BodySize, TextAlignmentOptions.Left),
-                new Vector2(0f, 0.5f), new Vector2(560, 0), new Vector2(460, 90));
+            var name = UiFactory.At(UiFactory.Text(card, "Name", item.DisplayName, 46, TextAlignmentOptions.Left),
+                new Vector2(0f, 0.5f), new Vector2(480, 0), new Vector2(280, 90));
+            name.enableWordWrapping = false;
 
             var button = UiFactory.At(UiFactory.Button(card, "Action", string.Empty, () => OnItem(item)),
-                new Vector2(1f, 0.5f), new Vector2(-190, 0), new Vector2(320, 130));
+                new Vector2(1f, 0.5f), new Vector2(-180, 0), new Vector2(300, 130));
             var label = button.GetComponentInChildren<TMP_Text>();
+            label.SetSize(44);
             switch (App.Profile.Shop.ButtonFor(item.Id))
             {
                 case ShopButton.Buy:
@@ -179,7 +181,7 @@ namespace BlockLeague.UI
         {
             if (item.Category == CosmeticCategory.Fields)
             {
-                UiFactory.At(UiFactory.Panel(card, "Swatch", FieldColor(item.Id)), new Vector2(0f, 0.5f), new Vector2(170, 0), new Vector2(260, 150))
+                UiFactory.At(UiFactory.Panel(card, "Swatch", FieldColor(item.Id)), new Vector2(0f, 0.5f), new Vector2(150, 0), new Vector2(220, 140))
                     .GetComponent<Image>().raycastTarget = false;
                 return;
             }
@@ -187,7 +189,7 @@ namespace BlockLeague.UI
             for (int i = 0; i < colors.Count; i++)
             {
                 var c = SkinTint(item.Id, colors[i]);
-                UiFactory.At(UiFactory.Panel(card, $"Swatch{i}", c), new Vector2(0f, 0.5f), new Vector2(70 + i * 52, 0), new Vector2(46, 46))
+                UiFactory.At(UiFactory.Panel(card, $"Swatch{i}", c), new Vector2(0f, 0.5f), new Vector2(60 + i * 46, 0), new Vector2(40, 40))
                     .GetComponent<Image>().raycastTarget = false;
             }
         }
@@ -221,14 +223,14 @@ namespace BlockLeague.UI
             var profile = App.Profile;
             if (profile.Offers.StarterPackAvailable)
             {
-                var card = ProductRow(IapRewards.StarterPackId, "STARTER PACK  -80%", "Remove Ads + 1,000 coins + Neon", row++, UiTheme.Accent);
-                _starterTimer = UiFactory.At(UiFactory.Text(card, "Timer", string.Empty, 34, TextAlignmentOptions.Left),
-                    new Vector2(0f, 0f), new Vector2(330, 26), new Vector2(560, 50));
+                var card = ProductRow(IapRewards.StarterPackId, "STARTER PACK  -80%", "Remove Ads + 1,000 coins + Neon", row++, UiTheme.Accent, 1.45f);
+                _starterTimer = UiFactory.At(UiFactory.Text(card, "Timer", string.Empty, 32, TextAlignmentOptions.Left),
+                    new Vector2(0f, 0.5f), new Vector2(330, -62), new Vector2(600, 46));
                 _starterTimer.color = UiTheme.Text;
-                UiFactory.At(UiFactory.Text(card, "BestValue", "BEST VALUE", 32), new Vector2(1f, 1f), new Vector2(-190, -12), new Vector2(320, 44))
+                UiFactory.At(UiFactory.Text(card, "BestValue", "BEST VALUE", 32), new Vector2(1f, 1f), new Vector2(-190, -28), new Vector2(320, 44))
                     .color = UiTheme.Gold;
             }
-            ProductRow(IapRewards.ChampionPackId, "CHAMPION PACK", "Remove Ads + 4,000 coins + Neon + Gold", row++, UiTheme.Panel);
+            ProductRow(IapRewards.ChampionPackId, "CHAMPION PACK", "Remove Ads + 4,000 coins + 2 skins", row++, UiTheme.Panel);
             ProductRow(IapRewards.RemoveAdsId, "REMOVE ADS", "No more ads between games", row++, UiTheme.Panel);
             foreach (var pack in CoinPacks.All)
                 ProductRow(pack.Id, $"{UiFormat.Number(pack.Coins)} COINS", string.Empty, row++, pack.Id == HighlightedPackId ? UiTheme.Gold : UiTheme.Panel);
@@ -245,18 +247,20 @@ namespace BlockLeague.UI
             UiFactory.Stretch((RectTransform)RestoreButton.transform);
         }
 
-        private RectTransform ProductRow(string productId, string title, string subtitle, int row, Color color)
+        private RectTransform ProductRow(string productId, string title, string subtitle, int row, Color color, float heightScale = 1f)
         {
-            var card = Row(productId, row, 1f, color);
-            UiFactory.At(UiFactory.Text(card, "Title", title, UiTheme.SmallSize, TextAlignmentOptions.Left),
-                new Vector2(0f, 0.5f), new Vector2(330, string.IsNullOrEmpty(subtitle) ? 0 : 22), new Vector2(600, 60));
+            var card = Row(productId, row, heightScale, color);
+            bool highlighted = color == UiTheme.Gold;
+            var titleText = UiFactory.At(UiFactory.Text(card, "Title", title, UiTheme.SmallSize, TextAlignmentOptions.Left),
+                new Vector2(0f, 0.5f), new Vector2(330, string.IsNullOrEmpty(subtitle) ? 0 : 26), new Vector2(600, 60));
+            if (highlighted) titleText.color = UiTheme.Background;
             if (!string.IsNullOrEmpty(subtitle))
-                UiFactory.At(UiFactory.Text(card, "Subtitle", subtitle, 30, TextAlignmentOptions.Left), new Vector2(0f, 0.5f), new Vector2(330, -26), new Vector2(600, 46))
-                    .color = UiTheme.Text;
+                UiFactory.At(UiFactory.Text(card, "Subtitle", subtitle, 30, TextAlignmentOptions.Left), new Vector2(0f, 0.5f), new Vector2(330, -20), new Vector2(600, 46))
+                    .color = highlighted ? UiTheme.Background : UiTheme.Text;
 
             bool owned = App.Profile.Iap.IsOwnedNonConsumable(productId);
             var button = UiFactory.At(UiFactory.Button(card, "Buy", owned ? "OWNED" : App.Iap.LocalizedPrice(productId), () => Purchase(productId), UiTheme.Positive),
-                new Vector2(1f, 0.5f), new Vector2(-190, 0), new Vector2(320, 110));
+                new Vector2(1f, 0.5f), new Vector2(-190, heightScale > 1f ? -24 : 0), new Vector2(320, 110));
             button.interactable = !owned;
             _productButtons[productId] = button;
             return card;

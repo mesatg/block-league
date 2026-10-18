@@ -39,8 +39,9 @@ namespace BlockLeague.UI
         {
             FromScreen = fromScreen;
             ToScreen = toScreen;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_space, fromScreen, null, out _fromLocal);
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(_space, toScreen, null, out _toLocal);
+            var cam = UiCamera(_space);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_space, fromScreen, cam, out _fromLocal);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_space, toScreen, cam, out _toLocal);
             _t = 0f;
             _hand.gameObject.SetActive(true);
             _hand.SetAsLastSibling();
@@ -48,6 +49,13 @@ namespace BlockLeague.UI
         }
 
         public void Hide() => _hand.gameObject.SetActive(false);
+
+        /// <summary>The camera a canvas is rendered with, or null for screen-space overlay canvases.</summary>
+        internal static Camera UiCamera(Component inCanvas)
+        {
+            var canvas = inCanvas.GetComponentInParent<Canvas>();
+            return canvas == null || canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        }
 
         private void Update()
         {

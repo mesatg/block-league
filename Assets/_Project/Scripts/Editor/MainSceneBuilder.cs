@@ -9,13 +9,13 @@ using UnityEngine.UI;
 
 namespace BlockLeague.Editor
 {
-    /// <summary>Generates the prototype Main scene from code so it stays reproducible and reviewable.</summary>
-    public static class PrototypeSceneBuilder
+    /// <summary>Generates the Main scene from code so it stays reproducible and reviewable.</summary>
+    public static class MainSceneBuilder
     {
         public const string ScenePath = "Assets/_Project/Scenes/Main.unity";
         private const int GlobalLightType = 4; // Light2D.LightType.Global
 
-        [MenuItem("Block League/Build Prototype Scene")]
+        [MenuItem("Block League/Build Main Scene")]
         public static void Build()
         {
             var mode = AssetDatabase.LoadAssetAtPath<ModeDefinition>("Assets/_Project/Data/Modes/AllStar.asset");
@@ -66,6 +66,7 @@ namespace BlockLeague.Editor
 
             var app = new GameObject("App").AddComponent<BlockLeague.UI.AppRoot>();
             app.game = game;
+            app.wordmark = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Brand/dreamninja-wordmark-light-1024.png");
 
             drag.worldCamera = camera;
             drag.game = game;
@@ -78,7 +79,7 @@ namespace BlockLeague.Editor
             scenes.Insert(0, new EditorBuildSettingsScene(ScenePath, true));
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
-            Debug.Log("Block League prototype scene built.");
+            Debug.Log("Block League main scene built.");
         }
     }
 }

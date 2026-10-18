@@ -32,7 +32,7 @@ namespace BlockLeague.UI
 
             WatchButton = UiFactory.At(UiFactory.Button(panel, "Watch", "WATCH AD TO CONTINUE", Watch, UiTheme.Positive),
                 top, new Vector2(0, -600), new Vector2(760, 160));
-            WatchButton.GetComponentInChildren<TMP_Text>().fontSize = 46;
+            WatchButton.GetComponentInChildren<TMP_Text>().SetSize(46);
             NoThanksButton = UiFactory.At(UiFactory.Button(panel, "NoThanks", "No thanks", Decline, UiTheme.PanelLight),
                 top, new Vector2(0, -810), new Vector2(460, 120));
         }

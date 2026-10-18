@@ -59,7 +59,7 @@ namespace BlockLeague.UI
 
         /// <summary>Whether a tap at this screen point would reach something (only the target while locked).</summary>
         public bool AllowsClickAt(Vector2 screenPoint) =>
-            !IsLocked || RectTransformUtility.RectangleContainsScreenPoint(_target, screenPoint, null);
+            !IsLocked || RectTransformUtility.RectangleContainsScreenPoint(_target, screenPoint, HandHint.UiCamera(_target));
 
         private void LateUpdate()
         {
@@ -84,7 +84,7 @@ namespace BlockLeague.UI
 
             float centerX = (min.x + max.x) / 2f;
             Place(_pointer, new Vector2(centerX - 110, max.y + 40), new Vector2(centerX + 110, max.y + 140));
-            Place((RectTransform)_message.transform, new Vector2(area.xMin + 40, max.y + 180), new Vector2(area.xMax - 40, max.y + 340));
+            Place((RectTransform)_message.transform, new Vector2(area.xMin + 40, min.y - 200), new Vector2(area.xMax - 40, min.y - 40));
         }
 
         private static void Place(RectTransform rt, Vector2 min, Vector2 max)

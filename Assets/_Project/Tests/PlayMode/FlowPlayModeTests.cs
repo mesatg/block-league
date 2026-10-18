@@ -603,5 +603,63 @@ namespace BlockLeague.Game.Tests
             drag.EndDrag(1, drag.ScreenPointForTraySlot(0)); // dropped back on the tray: missed
             Assert.IsTrue(_app.Hud.Hint.IsShowing, "the hint comes back after a missed drop");
         }
+
+        // ---- Task 9: splash and the end-to-end first launch ----
+
+        [UnityTest]
+        public IEnumerator Splash_EndsAfterAbout2_5s()
+        {
+            AppRoot.SkipSplash = false;
+            SeedReturningPlayer();
+            yield return Launch();
+            Assert.AreSame(_app.Splash, _app.Router.Current);
+
+            Time.timeScale = 5f;
+            yield return new WaitForSecondsRealtime(0.3f); // ~1.5 s of game time
+            Assert.AreSame(_app.Splash, _app.Router.Current, "still playing before 2.5 s");
+            yield return new WaitForSecondsRealtime(0.6f); // ~4.5 s in total
+            Assert.AreSame(_app.Home, _app.Router.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Splash_TapSkips()
+        {
+            AppRoot.SkipSplash = false;
+            SeedReturningPlayer();
+            yield return Launch();
+            _app.Splash.Skip();
+            Assert.AreSame(_app.Home, _app.Router.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator FullFirstLaunch_Splash_Consent_TutorialGame_Results_Home_Daily_LockedGuide()
+        {
+            AppRoot.SkipSplash = false;
+            yield return Launch();
+            Assert.AreSame(_app.Splash, _app.Router.Current);
+            Assert.IsFalse(_app.Profile.State.Consent.Completed, "consent waits for the splash");
+
+            _app.Splash.Skip();
+            Assert.IsTrue(_app.Profile.State.Consent.Completed);
+            Assert.AreSame(_app.Hud, _app.Router.Current);
+            Assert.IsTrue(_app.Game.Handle.IsTutorial);
+            Assert.IsTrue(_app.Hud.Hint.IsShowing);
+
+            PlayUntilResults();
+            _app.Results.HomeButton.onClick.Invoke();
+            Assert.AreSame(_app.StarterPopup, _app.Router.TopPopup);
+            _app.StarterPopup.NoThanksButton.onClick.Invoke();
+
+            Assert.AreSame(_app.Home, _app.Router.Current);
+            Assert.AreSame(_app.Daily, _app.Router.TopPopup);
+            _app.Daily.ClaimButton.onClick.Invoke();
+            Assert.IsTrue(_app.Overlay.IsLocked);
+
+            _app.Home.PlayButton.onClick.Invoke();
+            yield return null;
+            Assert.IsFalse(_app.Overlay.IsLocked);
+            Assert.AreSame(_app.Hud, _app.Router.Current);
+            Assert.IsFalse(_app.Game.Handle.IsTutorial, "the second game is a normal one");
+        }
     }
 }

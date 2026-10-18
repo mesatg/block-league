@@ -21,6 +21,7 @@ namespace BlockLeague.Game.Tests
         {
             _saveDir = Path.Combine(Path.GetTempPath(), "bl-playmode-" + Guid.NewGuid().ToString("N"));
             PlayerProfile.SaveDirectoryOverride = _saveDir;
+            BlockLeague.UI.AppRoot.SkipSplash = true; // these tests start at the first game
             yield return LoadScene();
         }
 
@@ -28,6 +29,7 @@ namespace BlockLeague.Game.Tests
         public void DeleteSave()
         {
             PlayerProfile.SaveDirectoryOverride = null;
+            BlockLeague.UI.AppRoot.SkipSplash = false;
             if (Directory.Exists(_saveDir)) Directory.Delete(_saveDir, true);
         }
 

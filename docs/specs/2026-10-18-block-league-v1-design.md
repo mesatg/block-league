@@ -181,8 +181,7 @@ Home ─ PLAY → Game → No space left → Revive teklifi → Results → Home
 - **Bootstrap:** Boot sahnesindeki bir composition root bütün servisleri kurar. DI framework kullanılmaz.
 
 ### 6.2 Sahneler
-- **`Boot`:** Splash animasyonu, servislerin başlatılması, onay pencereleri.
-- **`Main`:** Bütün ekranlar. Ekran geçişlerinde sahne yüklenmez.
+- **Tek sahne, `Main`:** Splash animasyonu bu sahnenin ilk ekranıdır; servisler, onay pencereleri ve bütün ekranlar da buradadır. Ekran geçişlerinde ve splash'ten Home'a geçerken sahne yüklenmez. (Plan 3'te ayrı bir `Boot` sahnesi yerine bu yapı seçildi.)
 
 ### 6.3 Görseller ve sesler
 - Bir Editor aracı top ikonlarını, blokları, skin varyantlarını ve saha desenlerini koddan üretip sprite atlas'a kaydeder. Stil flat ve vektöreldir.

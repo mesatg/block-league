@@ -30,7 +30,8 @@ namespace BlockLeague.Game.Tests
         {
             var text = UiFactory.Text(_canvas.transform, "Title", "BLOCK LEAGUE", UiTheme.TitleSize);
             Assert.IsInstanceOf<TextMeshProUGUI>(text);
-            Assert.AreEqual(UiTheme.TitleSize, text.fontSize);
+            Assert.AreEqual(UiTheme.TitleSize, text.fontSizeMax);
+            Assert.IsTrue(text.enableAutoSizing, "long labels shrink instead of overflowing");
             Assert.IsNotNull(text.font, "TMP essentials must provide a default font");
         }
 

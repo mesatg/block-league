@@ -36,6 +36,8 @@ namespace BlockLeague.UI
         public static bool SkipSplash;
 
         public GameController game;
+        [Tooltip("Dream Ninja wordmark for the splash (light version, for dark backgrounds).")]
+        public Sprite wordmark;
 
         private RectTransform _canvas;
 
@@ -47,6 +49,7 @@ namespace BlockLeague.UI
         public ScreenRouter Router { get; private set; }
         public GameController Game => game;
 
+        public SplashScreen Splash { get; private set; }
         public HomeScreen Home { get; private set; }
         public SettingsScreen Settings { get; private set; }
         public DailyRewardScreen Daily { get; private set; }
@@ -77,7 +80,11 @@ namespace BlockLeague.UI
             game.GameFinished += ShowResults;
         }
 
-        private void Start() => RunLaunch();
+        private void Start()
+        {
+            if (SkipSplash) RunLaunch();
+            else Splash.Play(RunLaunch);
+        }
 
         private void Update()
         {
@@ -209,6 +216,7 @@ namespace BlockLeague.UI
             scaler.matchWidthOrHeight = 0.5f;
             _canvas = (RectTransform)canvasGo.transform;
 
+            Splash = Create<SplashScreen>("Splash");
             Home = Create<HomeScreen>("Home");
             Settings = Create<SettingsScreen>("Settings");
             Daily = Create<DailyRewardScreen>("Daily");

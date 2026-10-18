@@ -26,11 +26,11 @@ namespace BlockLeague.UI
             CoinsButton = UiFactory.At(UiFactory.Button(Content, "Coins", "0 coins", () => App.OpenShop(ShopTab.Coins), UiTheme.PanelLight),
                 new Vector2(0f, 1f), new Vector2(230, -110), new Vector2(380, 110));
             _coins = CoinsButton.GetComponentInChildren<TMP_Text>();
-            _coins.fontSize = UiTheme.SmallSize;
+            _coins.SetSize(UiTheme.SmallSize);
 
             SettingsButton = UiFactory.At(UiFactory.Button(Content, "Settings", "Settings", () => App.OpenSettings(), UiTheme.PanelLight),
                 new Vector2(1f, 1f), new Vector2(-230, -110), new Vector2(380, 110));
-            SettingsButton.GetComponentInChildren<TMP_Text>().fontSize = UiTheme.SmallSize;
+            SettingsButton.GetComponentInChildren<TMP_Text>().SetSize(UiTheme.SmallSize);
 
             UiFactory.At(UiFactory.Text(Content, "Title", "BLOCK LEAGUE", UiTheme.TitleSize), top, new Vector2(0, -480), new Vector2(1000, 160));
             UiFactory.At(UiFactory.Text(Content, "Subtitle", "SPORTS PUZZLE", UiTheme.SmallSize), top, new Vector2(0, -580), new Vector2(1000, 70))
@@ -41,7 +41,7 @@ namespace BlockLeague.UI
             PlayButton = UiFactory.At(UiFactory.Button(Content, "Play", "PLAY", () => App.Play()),
                 new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(720, 220));
             _playLabel = PlayButton.GetComponentInChildren<TMP_Text>();
-            _playLabel.fontSize = UiTheme.TitleSize;
+            _playLabel.SetSize(UiTheme.TitleSize);
             PlayButton.gameObject.AddComponent<Pulse>();
 
             var bottom = new Vector2(0.5f, 0f);
