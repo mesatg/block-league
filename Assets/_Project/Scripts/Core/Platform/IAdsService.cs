@@ -12,6 +12,12 @@ namespace BlockLeague.Core
     /// <summary>Ad network facade (LevelPlay in Plan 4). Callbacks always arrive, even on failure.</summary>
     public interface IAdsService
     {
+        /// <summary>
+        /// Starts the network. Called once by the app right after consent resolves (answer or timeout); before that
+        /// <see cref="IsRewardedReady"/> and <see cref="IsInterstitialReady"/> are false.
+        /// </summary>
+        void Initialize(bool personalized);
+
         bool IsRewardedReady { get; }
         bool IsInterstitialReady { get; }
         void ShowRewarded(string placement, Action<AdResult> done);

@@ -56,10 +56,9 @@ namespace BlockLeague.UI
         {
             if (_buying) return;
             _buying = true;
-            App.Iap.Purchase(IapRewards.StarterPackId, (outcome, transactionId) =>
+            App.Purchase(IapRewards.StarterPackId, outcome =>
             {
                 _buying = false;
-                if (outcome == PurchaseOutcome.Success) App.Profile.ApplyPurchase(IapRewards.StarterPackId, transactionId);
                 if (outcome != PurchaseOutcome.Cancelled && gameObject.activeSelf) Finish();
             });
         }

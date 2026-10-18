@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using BlockLeague.Core;
 using BlockLeague.Game;
 using BlockLeague.Services;
@@ -15,6 +17,8 @@ namespace BlockLeague.UI
         public IAdsService Ads;
         public IIapService Iap;
         public IConsentService Consent;
+        public IAnalyticsService Analytics;
+        public IHapticsService Haptics;
         public IClock Clock;
 
         public static AppServices Default() => new AppServices
@@ -22,6 +26,8 @@ namespace BlockLeague.UI
             Ads = new FakeAdsService(),
             Iap = new FakeIapService(),
             Consent = new FakeConsentService(),
+            Analytics = new NullAnalyticsService(),
+            Haptics = new FakeHapticsService(),
             Clock = new SystemClock(),
         };
     }
@@ -35,18 +41,24 @@ namespace BlockLeague.UI
         /// <summary>Tests skip the splash animation.</summary>
         public static bool SkipSplash;
 
+        /// <summary>How long the consent request may take before the app moves on with non-personalized ads. Tests shorten it.</summary>
+        public static float ConsentTimeoutSeconds = 10f;
+
         public GameController game;
         [Tooltip("Dream Ninja wordmark for the splash (light version, for dark backgrounds).")]
         public Sprite wordmark;
 
         private RectTransform _canvas;
         private bool _launching = true;
+        private bool _networksStarted;
 
         public PlayerProfile Profile { get; private set; }
         public AppFlow Flow { get; private set; }
         public IAdsService Ads { get; private set; }
         public IIapService Iap { get; private set; }
         public IConsentService Consent { get; private set; }
+        public IAnalyticsService Analytics { get; private set; }
+        public IHapticsService Haptics { get; private set; }
         public ScreenRouter Router { get; private set; }
         public GameController Game => game;
 
@@ -69,6 +81,8 @@ namespace BlockLeague.UI
             Ads = services.Ads;
             Iap = services.Iap;
             Consent = services.Consent;
+            Analytics = services.Analytics ?? new NullAnalyticsService();
+            Haptics = services.Haptics ?? new FakeHapticsService();
 
             Profile = new PlayerProfile(services.Clock);
             Flow = new AppFlow(Profile.State, Profile.Daily, Profile.Offers, Profile.Ads, Consent);
@@ -80,6 +94,9 @@ namespace BlockLeague.UI
 
             game.ReviveOffered += () => Router.ShowPopup(Revive);
             game.GameFinished += ShowResults;
+
+            Iap.PurchaseCompleted += GrantPurchase;
+            Iap.Initialize(_ => { });
         }
 
         private void Start()
@@ -157,13 +174,18 @@ namespace BlockLeague.UI
                 Home.PlayButton.GetComponent<Pulse>().Play(3f);
         }
 
+        private void OnDestroy()
+        {
+            if (Iap != null) Iap.PurchaseCompleted -= GrantPurchase;
+        }
+
+        /// <summary>Settings → Manage privacy choices: asks again and remembers the answer.</summary>
         public void RequestConsent()
         {
-            Consent.RequestConsent(personalized =>
+            RequestConsentOnce(personalized =>
             {
-                Profile.State.Consent.Completed = true;
-                Profile.State.Consent.AdsPersonalized = personalized;
-                Profile.Save();
+                SaveConsent(personalized);
+                Analytics.SetConsent(personalized);
             });
         }
 
@@ -173,22 +195,80 @@ namespace BlockLeague.UI
             {
                 foreach (var id in ids) Profile.Iap.Restore(id);
                 Profile.Save();
+                RefreshShop();
             });
+        }
+
+        /// <summary>
+        /// Starts a store purchase. A Success answer is granted here (the only place besides <see cref="GrantPurchase"/>
+        /// that grants), then <paramref name="done"/> runs so the screen can refresh. Pending grants nothing; the purchase
+        /// arrives later through the store's PurchaseCompleted event.
+        /// </summary>
+        public void Purchase(string productId, Action<PurchaseOutcome> done)
+        {
+            Iap.Purchase(productId, (outcome, transactionId) =>
+            {
+                if (outcome == PurchaseOutcome.Success) GrantPurchase(productId, transactionId);
+                done?.Invoke(outcome);
+            });
+        }
+
+        /// <summary>Grant → save (ApplyPurchase saves) → confirm to the store → refresh the Shop if it is showing.</summary>
+        private void GrantPurchase(string productId, string transactionId)
+        {
+            Profile.ApplyPurchase(productId, transactionId);
+            Iap.ConfirmPurchase(transactionId);
+            RefreshShop();
+        }
+
+        private void RefreshShop()
+        {
+            if (Shop != null && Shop.isActiveAndEnabled) Shop.Open(Shop.Tab);
+        }
+
+        private void SaveConsent(bool personalized)
+        {
+            Profile.State.Consent.Completed = true;
+            Profile.State.Consent.AdsPersonalized = personalized;
+            Profile.Save();
+        }
+
+        /// <summary>Asks for consent; <paramref name="done"/> runs exactly once, with false if the service takes too long.</summary>
+        private void RequestConsentOnce(Action<bool> done)
+        {
+            bool resolved = false;
+            void Resolve(bool personalized)
+            {
+                if (resolved) return;
+                resolved = true;
+                done(personalized);
+            }
+            Consent.RequestConsent(Resolve);
+            if (!resolved) StartCoroutine(ConsentTimeout(Resolve));
+        }
+
+        private IEnumerator ConsentTimeout(Action<bool> resolve)
+        {
+            yield return new WaitForSecondsRealtime(ConsentTimeoutSeconds);
+            resolve(false);
         }
 
         private void RunLaunch()
         {
+            if (Flow.NextAfterSplash() == LaunchStep.Consent)
+            {
+                RequestConsentOnce(personalized =>
+                {
+                    SaveConsent(personalized);
+                    StartNetworks(personalized);
+                    RunLaunch();
+                });
+                return;
+            }
+            if (!_networksStarted) StartNetworks(Profile.State.Consent.AdsPersonalized);
+
             switch (Flow.NextAfterSplash())
             {
-                case LaunchStep.Consent:
-                    Consent.RequestConsent(personalized =>
-                    {
-                        Profile.State.Consent.Completed = true;
-                        Profile.State.Consent.AdsPersonalized = personalized;
-                        Profile.Save();
-                        RunLaunch();
-                    });
-                    break;
                 case LaunchStep.FirstGame:
                     _launching = false;
                     Router.Show(Hud);
@@ -201,7 +281,15 @@ namespace BlockLeague.UI
             }
         }
 
-        /// <summary>Hook for overlays that must swallow Android back (the locked PLAY guide).</summary>
+        /// <summary>Once consent is resolved (answered, timed out or not needed) the ad network and analytics may start.</summary>
+        private void StartNetworks(bool personalized)
+        {
+            if (_networksStarted) return;
+            _networksStarted = true;
+            Ads.Initialize(personalized);
+            Analytics.SetConsent(personalized);
+        }
+
         /// <summary>Back is swallowed while the launch flow (splash, consent) runs and while the PLAY guide is locked.</summary>
         private bool InterceptBack() => _launching || (Overlay != null && Overlay.IsLocked);
 

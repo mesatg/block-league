@@ -245,7 +245,7 @@ namespace BlockLeague.UI
             RefreshWatchAd();
 
             var restore = Row("restore", row++, 0.8f);
-            RestoreButton = UiFactory.Button(restore, "Restore", "Restore Purchases", () => { App.RestorePurchases(); Open(Tab); }, UiTheme.PanelLight);
+            RestoreButton = UiFactory.Button(restore, "Restore", "Restore Purchases", () => App.RestorePurchases(), UiTheme.PanelLight);
             UiFactory.Stretch((RectTransform)RestoreButton.transform);
         }
 
@@ -273,10 +273,9 @@ namespace BlockLeague.UI
         {
             if (_purchasing) return;
             _purchasing = true;
-            App.Iap.Purchase(productId, (outcome, transactionId) =>
+            App.Purchase(productId, outcome =>
             {
                 _purchasing = false;
-                if (outcome == PurchaseOutcome.Success) App.Profile.ApplyPurchase(productId, transactionId);
                 if (isActiveAndEnabled) Open(Tab, keepShortfall: outcome != PurchaseOutcome.Success);
             });
         }

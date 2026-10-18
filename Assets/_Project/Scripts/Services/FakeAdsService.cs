@@ -12,6 +12,8 @@ namespace BlockLeague.Services
         public AdResult NextResult = AdResult.Completed;
         public bool Ready = true;
         public bool Withhold;
+        public bool? InitializedPersonalized { get; private set; }
+        public int InitializeCount { get; private set; }
         public int RewardedCount { get; private set; }
         public int InterstitialCount { get; private set; }
 
@@ -20,6 +22,12 @@ namespace BlockLeague.Services
 
         public bool IsRewardedReady => Ready;
         public bool IsInterstitialReady => Ready;
+
+        public void Initialize(bool personalized)
+        {
+            InitializeCount++;
+            InitializedPersonalized = personalized;
+        }
 
         public void ShowRewarded(string placement, Action<AdResult> done)
         {

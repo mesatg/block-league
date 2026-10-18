@@ -29,6 +29,8 @@ namespace BlockLeague.Game.Tests
         private FakeAdsService _ads;
         private FakeIapService _iap;
         private FakeConsentService _consent;
+        private FakeAnalyticsService _analytics;
+        private FakeHapticsService _haptics;
         private TestClock _clock;
         private AppRoot _app;
 
@@ -40,8 +42,10 @@ namespace BlockLeague.Game.Tests
             _ads = new FakeAdsService();
             _iap = new FakeIapService();
             _consent = new FakeConsentService();
+            _analytics = new FakeAnalyticsService();
+            _haptics = new FakeHapticsService();
             _clock = new TestClock();
-            AppRoot.ServicesOverride = new AppServices { Ads = _ads, Iap = _iap, Consent = _consent, Clock = _clock };
+            AppRoot.ServicesOverride = new AppServices { Ads = _ads, Iap = _iap, Consent = _consent, Analytics = _analytics, Haptics = _haptics, Clock = _clock };
             AppRoot.SkipSplash = true;
         }
 
@@ -50,6 +54,7 @@ namespace BlockLeague.Game.Tests
         {
             AppRoot.ServicesOverride = null;
             AppRoot.SkipSplash = false;
+            AppRoot.ConsentTimeoutSeconds = 10f;
             PlayerProfile.SaveDirectoryOverride = null;
             Time.timeScale = 1f;
             if (Directory.Exists(_saveDir)) Directory.Delete(_saveDir, true);
@@ -865,6 +870,114 @@ namespace BlockLeague.Game.Tests
 
             Assert.DoesNotThrow(() => _ads.ReleaseRewarded(AdResult.Completed));
             Assert.AreEqual(25, _app.Profile.State.Coins);
+        }
+
+        // ---- Plan 4 Task 2: store, consent and analytics contracts ----
+
+        [UnityTest]
+        public IEnumerator UnsolicitedPurchase_IsGrantedAndSavedBeforeConfirm()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            int savedCoinsAtConfirm = -1;
+            _iap.OnConfirm = _ => savedCoinsAtConfirm = new PlayerProfile(_clock).State.Coins;
+
+            string tx = _iap.DeliverLater("coins_5000");
+
+            Assert.AreEqual(5000, _app.Profile.State.Coins);
+            Assert.AreEqual(5000, new PlayerProfile(_clock).State.Coins, "the grant is saved");
+            Assert.AreEqual(5000, savedCoinsAtConfirm, "saved before the store was told to confirm");
+            CollectionAssert.Contains(_iap.Confirmed, tx);
+        }
+
+        [UnityTest]
+        public IEnumerator PendingPurchase_GrantsOnlyWhenDelivered()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            _iap.NextOutcome = PurchaseOutcome.Pending;
+            _app.Shop.ProductButton("coins_500").onClick.Invoke();
+
+            Assert.AreEqual(0, _app.Profile.State.Coins);
+            CollectionAssert.IsEmpty(_iap.Confirmed);
+            Assert.AreSame(_app.Shop, _app.Router.Current);
+            Assert.IsTrue(_app.Shop.ProductButton("coins_500").interactable, "the shop stays usable while pending");
+
+            _iap.DeliverLater("coins_500");
+            Assert.AreEqual(500, _app.Profile.State.Coins);
+        }
+
+        [UnityTest]
+        public IEnumerator SuccessfulPurchase_IsConfirmed()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            _app.Shop.ProductButton("coins_500").onClick.Invoke();
+
+            Assert.AreEqual(500, _app.Profile.State.Coins);
+            Assert.AreEqual(1, _iap.Confirmed.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator UnsolicitedPurchase_WhileShopShowing_RefreshesIt()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            _iap.DeliverLater(IapRewards.RemoveAdsId);
+            Assert.AreEqual("OWNED", Label(_app.Shop.ProductButton("remove_ads")));
+        }
+
+        [UnityTest]
+        public IEnumerator Restore_RefreshesShopAfterCallback()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            _iap.Owned.Add(IapRewards.RemoveAdsId);
+            _iap.DeferRestore = true;
+            _app.Shop.RestoreButton.onClick.Invoke();
+            Assert.AreNotEqual("OWNED", Label(_app.Shop.ProductButton("remove_ads")));
+
+            _iap.ReleaseRestore();
+            Assert.AreEqual("OWNED", Label(_app.Shop.ProductButton("remove_ads")));
+        }
+
+        [UnityTest]
+        public IEnumerator Consent_NoAnswer_TimesOutNonPersonalized()
+        {
+            AppRoot.ConsentTimeoutSeconds = 0.2f;
+            _consent.NeverAnswer = true;
+            yield return Launch();
+            Assert.IsFalse(_app.Profile.State.Consent.Completed, "still waiting");
+
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.IsNotNull(_app.Game.Session, "the first game starts");
+            Assert.IsTrue(_app.Profile.State.Consent.Completed);
+            Assert.IsFalse(_app.Profile.State.Consent.AdsPersonalized);
+            Assert.AreEqual(false, _ads.InitializedPersonalized);
+        }
+
+        [UnityTest]
+        public IEnumerator Consent_AnsweredThenLate_ContinuesOnlyOnce()
+        {
+            AppRoot.ConsentTimeoutSeconds = 0.2f;
+            yield return Launch();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.AreEqual(1, _ads.InitializeCount);
+            Assert.AreEqual(true, _ads.InitializedPersonalized);
+        }
+
+        [UnityTest]
+        public IEnumerator Ads_InitializedAfterConsent_WithItsAnswer()
+        {
+            _consent.Personalized = false;
+            yield return Launch();
+            Assert.AreEqual(1, _ads.InitializeCount);
+            Assert.AreEqual(false, _ads.InitializedPersonalized);
+            Assert.AreEqual(false, _analytics.ConsentGranted);
+        }
+
+        [UnityTest]
+        public IEnumerator Ads_ReturningPlayer_InitializedWithSavedAnswer()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            Assert.AreEqual(1, _ads.InitializeCount);
         }
     }
 }

@@ -10,6 +10,8 @@ namespace BlockLeague.Core.Tests
             public bool Needs = true;
             public bool NeedsConsent => Needs;
             public void RequestConsent(Action<bool> done) => done(true);
+            public bool CanShowPrivacyOptions => false;
+            public void ShowPrivacyOptions(Action done) => done();
         }
 
         private FakeClock _clock;
