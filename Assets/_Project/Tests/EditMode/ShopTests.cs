@@ -44,6 +44,19 @@ namespace BlockLeague.Core.Tests
             }
         }
 
+        [TestCase("blocks_classic", "Classic")]
+        [TestCase("blocks_neon", "Neon")]
+        [TestCase("blocks_retro", "Retro Pixel")]
+        [TestCase("blocks_gold", "Gold Trophy")]
+        [TestCase("field_grass", "Grass Pitch")]
+        [TestCase("field_hardwood", "Hardwood Court")]
+        [TestCase("field_clay", "Clay Court")]
+        [TestCase("field_night", "Night Stadium")]
+        public void Catalog_HasDisplayNames(string id, string name)
+        {
+            Assert.AreEqual(name, CosmeticCatalog.ById(id).DisplayName);
+        }
+
         [Test]
         public void ButtonFor_NotOwned_Buy() => Assert.AreEqual(ShopButton.Buy, _shop.ButtonFor("blocks_neon"));
 

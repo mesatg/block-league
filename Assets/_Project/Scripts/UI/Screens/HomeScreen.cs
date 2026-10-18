@@ -23,7 +23,7 @@ namespace BlockLeague.UI
         protected override void Build()
         {
             var top = new Vector2(0.5f, 1f);
-            CoinsButton = UiFactory.At(UiFactory.Button(Content, "Coins", "0 coins", null, UiTheme.PanelLight),
+            CoinsButton = UiFactory.At(UiFactory.Button(Content, "Coins", "0 coins", () => App.OpenShop(ShopTab.Coins), UiTheme.PanelLight),
                 new Vector2(0f, 1f), new Vector2(230, -110), new Vector2(380, 110));
             _coins = CoinsButton.GetComponentInChildren<TMP_Text>();
             _coins.fontSize = UiTheme.SmallSize;
@@ -45,7 +45,7 @@ namespace BlockLeague.UI
             PlayButton.gameObject.AddComponent<Pulse>();
 
             var bottom = new Vector2(0.5f, 0f);
-            ShopButton = UiFactory.At(UiFactory.Button(Content, "Shop", "SHOP", null, UiTheme.PanelLight), bottom, new Vector2(-230, 260), new Vector2(400, 160));
+            ShopButton = UiFactory.At(UiFactory.Button(Content, "Shop", "SHOP", () => App.OpenShop(ShopTab.Blocks), UiTheme.PanelLight), bottom, new Vector2(-230, 260), new Vector2(400, 160));
             DailyButton = UiFactory.At(UiFactory.Button(Content, "Daily", "DAILY", () => App.OpenDaily(), UiTheme.PanelLight), bottom, new Vector2(230, 260), new Vector2(400, 160));
             ShopDot = Dot(ShopButton.transform);
             DailyDot = Dot(DailyButton.transform);
@@ -62,8 +62,8 @@ namespace BlockLeague.UI
         public void Refresh()
         {
             var state = App.Profile.State;
-            _coins.text = $"{state.Coins:N0} coins";
-            _best.text = $"BEST {state.BestScore:N0}";
+            _coins.text = $"{UiFormat.Number(state.Coins)} coins";
+            _best.text = $"BEST {UiFormat.Number(state.BestScore)}";
             _playLabel.text = App.Flow.HomePlayResumes ? "CONTINUE" : "PLAY";
             DailyDot.SetActive(App.Profile.Daily.CanClaim);
             ShopDot.SetActive(App.Profile.Offers.StarterPackAvailable);

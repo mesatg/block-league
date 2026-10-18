@@ -50,6 +50,8 @@ namespace BlockLeague.UI
         public HomeScreen Home { get; private set; }
         public SettingsScreen Settings { get; private set; }
         public DailyRewardScreen Daily { get; private set; }
+        public ShopScreen Shop { get; private set; }
+        public ConfirmDialog Confirm { get; private set; }
         public TutorialOverlay Overlay { get; private set; }
 
         private void Awake()
@@ -93,6 +95,13 @@ namespace BlockLeague.UI
         public void OpenSettings() => Router.ShowPopup(Settings);
 
         public void OpenDaily() => Router.ShowPopup(Daily);
+
+        public void OpenShop(ShopTab tab)
+        {
+            game.SetVisible(false);
+            Router.Show(Shop);
+            Shop.Open(tab);
+        }
 
         /// <summary>Called by Home every time it shows: opens the daily reward when it can be claimed.</summary>
         public void OnHomeShown()
@@ -173,6 +182,8 @@ namespace BlockLeague.UI
             Home = Create<HomeScreen>("Home");
             Settings = Create<SettingsScreen>("Settings");
             Daily = Create<DailyRewardScreen>("Daily");
+            Shop = Create<ShopScreen>("Shop");
+            Confirm = Create<ConfirmDialog>("Confirm");
             Overlay = TutorialOverlay.Create(_canvas);
             Router.SetHome(Home);
         }

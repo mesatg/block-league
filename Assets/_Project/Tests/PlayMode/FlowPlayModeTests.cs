@@ -70,6 +70,7 @@ namespace BlockLeague.Game.Tests
             profile.State.Consent.Completed = true;
             profile.State.GamesPlayed = gamesPlayed;
             if (claimedToday) profile.Daily.Claim();
+            profile.State.Coins = 0; // start every test from an empty wallet
             profile.Save();
         }
 
@@ -233,9 +234,142 @@ namespace BlockLeague.Game.Tests
 
             _app.Daily.ClaimButton.onClick.Invoke();
 
-            Assert.AreEqual(30, _app.Profile.State.Coins - 20);
+            Assert.AreEqual(30, _app.Profile.State.Coins, "day 2 pays 30");
             Assert.IsFalse(_app.Overlay.IsLocked);
             Assert.IsTrue(_app.Home.PlayButton.GetComponent<Pulse>().IsPlaying);
+        }
+
+        // ---- Task 6: shop ----
+
+        private IEnumerator OpenShopAsReturningPlayer(ShopTab tab, int coins = 0)
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            if (coins > 0) _app.Profile.Wallet.Add(coins);
+            _app.OpenShop(tab);
+        }
+
+        [UnityTest]
+        public IEnumerator Home_CoinsChip_OpensShopCoinsTab()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            _app.Home.CoinsButton.onClick.Invoke();
+            Assert.AreSame(_app.Shop, _app.Router.Current);
+            Assert.AreEqual(ShopTab.Coins, _app.Shop.Tab);
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_NotOwned_ShowsBuyPrice()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Blocks);
+            Assert.AreEqual("BUY 1,500", Label(_app.Shop.ItemButton("blocks_neon")));
+            Assert.AreEqual("EQUIPPED", Label(_app.Shop.ItemButton("blocks_classic")));
+            Assert.IsFalse(_app.Shop.ItemButton("blocks_classic").interactable);
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_Affordable_ConfirmThenEquipped()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Blocks, coins: 2000);
+            _app.Shop.ItemButton("blocks_neon").onClick.Invoke();
+
+            Assert.AreSame(_app.Confirm, _app.Router.TopPopup);
+            StringAssert.Contains("Buy Neon for 1,500 coins?", _app.Confirm.Question.text);
+            _app.Confirm.YesButton.onClick.Invoke();
+
+            Assert.AreEqual(500, _app.Profile.State.Coins);
+            Assert.AreEqual("blocks_neon", _app.Profile.State.EquippedBlocks);
+            Assert.AreEqual("EQUIPPED", Label(_app.Shop.ItemButton("blocks_neon")));
+            Assert.AreEqual("EQUIP", Label(_app.Shop.ItemButton("blocks_classic")));
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_ConfirmNo_NothingChanges()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Blocks, coins: 2000);
+            _app.Shop.ItemButton("blocks_neon").onClick.Invoke();
+            _app.Confirm.NoButton.onClick.Invoke();
+
+            Assert.AreEqual(2000, _app.Profile.State.Coins);
+            Assert.IsFalse(_app.Profile.Inventory.Owns("blocks_neon"));
+            Assert.IsNull(_app.Router.TopPopup);
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_Short_SwitchesToCoinsWithShortfall()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Blocks, coins: 800);
+            _app.Shop.ItemButton("blocks_neon").onClick.Invoke();
+
+            Assert.AreEqual(ShopTab.Coins, _app.Shop.Tab);
+            StringAssert.Contains("700", _app.Shop.ShortfallText.text);
+            Assert.AreEqual("coins_1500", _app.Shop.HighlightedPackId);
+            Assert.IsNull(_app.Router.TopPopup, "no confirmation when the player cannot afford it");
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_OwnedItem_EquipButton()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Fields);
+            _app.Profile.Inventory.Grant("field_clay");
+            _app.Shop.Open(ShopTab.Fields);
+
+            Assert.AreEqual("EQUIP", Label(_app.Shop.ItemButton("field_clay")));
+            _app.Shop.ItemButton("field_clay").onClick.Invoke();
+            Assert.AreEqual("field_clay", _app.Profile.State.EquippedField);
+            Assert.AreEqual("field_clay", new PlayerProfile(_clock).State.EquippedField, "equip is saved");
+        }
+
+        [UnityTest]
+        public IEnumerator IapPurchase_Success_GrantsCoins()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            Assert.AreEqual("$0.99", Label(_app.Shop.ProductButton("coins_500")));
+            _app.Shop.ProductButton("coins_500").onClick.Invoke();
+            Assert.AreEqual(500, _app.Profile.State.Coins);
+        }
+
+        [UnityTest]
+        public IEnumerator IapPurchase_Cancelled_GrantsNothing()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            _iap.NextOutcome = PurchaseOutcome.Cancelled;
+            _app.Shop.ProductButton("coins_5000").onClick.Invoke();
+            Assert.AreEqual(0, _app.Profile.State.Coins);
+            Assert.AreSame(_app.Shop, _app.Router.Current);
+            Assert.IsTrue(_app.Shop.ProductButton("coins_5000").interactable);
+        }
+
+        [UnityTest]
+        public IEnumerator StarterCard_HiddenAfterPurchase()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            Assert.IsTrue(_app.Shop.HasCard("starter_pack"));
+            _app.Shop.ProductButton("starter_pack").onClick.Invoke();
+
+            Assert.IsFalse(_app.Shop.HasCard("starter_pack"));
+            Assert.IsTrue(_app.Profile.State.RemoveAds);
+            Assert.AreEqual("OWNED", Label(_app.Shop.ProductButton("remove_ads")));
+        }
+
+        [UnityTest]
+        public IEnumerator WatchAdForCoins_AddsAndCountsDown()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            _app.Shop.WatchAdButton.onClick.Invoke();
+            Assert.AreEqual(25, _app.Profile.State.Coins);
+            StringAssert.Contains("4 left today", _app.Shop.WatchAdInfo.text);
+        }
+
+        [UnityTest]
+        public IEnumerator Restore_GrantsOwnedEntitlements()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            _iap.Owned.Add("remove_ads");
+            _app.Shop.RestoreButton.onClick.Invoke();
+            Assert.IsTrue(_app.Profile.State.RemoveAds);
+            Assert.AreEqual(0, _app.Profile.State.Coins);
         }
     }
 }

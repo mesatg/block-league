@@ -1,0 +1,316 @@
+using System.Collections.Generic;
+using BlockLeague.Core;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BlockLeague.UI
+{
+    public enum ShopTab
+    {
+        Blocks,
+        Fields,
+        Coins,
+    }
+
+    /// <summary>
+    /// Shop (spec §4.2–4.3, §5): cosmetics for coins on two tabs, real-money products on the Coins tab.
+    /// Not owned → Buy (confirm if affordable, else jump to coin packs with the shortfall); owned → Equip.
+    /// </summary>
+    public sealed class ShopScreen : UiScreen
+    {
+        private const float RowHeight = 150f;
+        private const float RowGap = 18f;
+
+        private readonly Dictionary<string, Button> _itemButtons = new Dictionary<string, Button>();
+        private readonly Dictionary<string, Button> _productButtons = new Dictionary<string, Button>();
+        private readonly HashSet<string> _cards = new HashSet<string>();
+        private readonly Dictionary<ShopTab, Button> _tabButtons = new Dictionary<ShopTab, Button>();
+        private RectTransform _list;
+        private TMP_Text _coins;
+        private TMP_Text _starterTimer;
+
+        public override bool IsPopup => false;
+        public ShopTab Tab { get; private set; }
+        public string HighlightedPackId { get; private set; }
+        public TMP_Text ShortfallText { get; private set; }
+        public Button WatchAdButton { get; private set; }
+        public TMP_Text WatchAdInfo { get; private set; }
+        public Button RestoreButton { get; private set; }
+
+        public Button ItemButton(string id) => _itemButtons[id];
+        public Button ProductButton(string productId) => _productButtons[productId];
+        public bool HasCard(string id) => _cards.Contains(id);
+
+        protected override void Build()
+        {
+            var top = new Vector2(0.5f, 1f);
+            UiFactory.At(UiFactory.Button(Content, "Back", "< BACK", () => App.GoHome(), UiTheme.PanelLight), new Vector2(0f, 1f), new Vector2(190, -100), new Vector2(300, 110));
+            UiFactory.At(UiFactory.Text(Content, "Title", "SHOP", UiTheme.TitleSize), top, new Vector2(0, -100), new Vector2(400, 130));
+            _coins = UiFactory.At(UiFactory.Text(Content, "Coins", "0 coins", UiTheme.SmallSize, TextAlignmentOptions.Right), new Vector2(1f, 1f), new Vector2(-200, -100), new Vector2(340, 80));
+            _coins.color = UiTheme.Gold;
+
+            float x = -340;
+            foreach (ShopTab tab in new[] { ShopTab.Blocks, ShopTab.Fields, ShopTab.Coins })
+            {
+                var t = tab;
+                _tabButtons[tab] = UiFactory.At(UiFactory.Button(Content, $"Tab{tab}", tab.ToString().ToUpperInvariant(), () => Open(t), UiTheme.PanelLight),
+                    top, new Vector2(x, -250), new Vector2(320, 120));
+                x += 340;
+            }
+
+            ShortfallText = UiFactory.At(UiFactory.Text(Content, "Shortfall", string.Empty, UiTheme.SmallSize), top, new Vector2(0, -360), new Vector2(1000, 70));
+            ShortfallText.color = UiTheme.Accent;
+
+            _list = UiFactory.Group(Content, "List");
+            UiFactory.Anchor(_list, new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(40, 40), new Vector2(-40, -410));
+
+            App.Profile.Wallet.Changed += _ => { if (isActiveAndEnabled) _coins.text = $"{UiFormat.Number(App.Profile.Wallet.Coins)} coins"; };
+        }
+
+        public override void OnShow() => Open(Tab, keepShortfall: false);
+
+        public void Open(ShopTab tab) => Open(tab, keepShortfall: false);
+
+        private void Open(ShopTab tab, bool keepShortfall)
+        {
+            Tab = tab;
+            if (!keepShortfall)
+            {
+                ShortfallText.text = string.Empty;
+                HighlightedPackId = null;
+            }
+            foreach (var pair in _tabButtons)
+                pair.Value.GetComponent<Image>().color = pair.Key == tab ? UiTheme.Accent : UiTheme.PanelLight;
+            _coins.text = $"{UiFormat.Number(App.Profile.Wallet.Coins)} coins";
+            Rebuild();
+        }
+
+        private void Update()
+        {
+            if (_starterTimer != null && App.Profile.Offers.StarterPackAvailable)
+                _starterTimer.text = "Ends in " + UiFormat.Countdown(App.Profile.Offers.StarterTimeLeft);
+        }
+
+        private void Rebuild()
+        {
+            foreach (Transform child in _list) Destroy(child.gameObject);
+            _itemButtons.Clear();
+            _productButtons.Clear();
+            _cards.Clear();
+            _starterTimer = null;
+            WatchAdButton = null;
+            WatchAdInfo = null;
+            RestoreButton = null;
+
+            int row = 0;
+            if (Tab == ShopTab.Coins) BuildCoinsTab(ref row);
+            else
+            {
+                var category = Tab == ShopTab.Blocks ? CosmeticCategory.Blocks : CosmeticCategory.Fields;
+                foreach (var item in CosmeticCatalog.All)
+                    if (item.Category == category) BuildItemRow(item, row++);
+            }
+        }
+
+        // ---- cosmetics ----
+
+        private void BuildItemRow(CosmeticItem item, int row)
+        {
+            var card = Row(item.Id, row, 1.3f);
+            Swatch(card, item);
+            UiFactory.At(UiFactory.Text(card, "Name", item.DisplayName, UiTheme.BodySize, TextAlignmentOptions.Left),
+                new Vector2(0f, 0.5f), new Vector2(560, 0), new Vector2(460, 90));
+
+            var button = UiFactory.At(UiFactory.Button(card, "Action", string.Empty, () => OnItem(item)),
+                new Vector2(1f, 0.5f), new Vector2(-190, 0), new Vector2(320, 130));
+            var label = button.GetComponentInChildren<TMP_Text>();
+            switch (App.Profile.Shop.ButtonFor(item.Id))
+            {
+                case ShopButton.Buy:
+                    label.text = $"BUY {UiFormat.Number(item.Price)}";
+                    break;
+                case ShopButton.Equip:
+                    label.text = "EQUIP";
+                    button.GetComponent<Image>().color = UiTheme.Positive;
+                    break;
+                default:
+                    label.text = "EQUIPPED";
+                    button.interactable = false;
+                    button.GetComponent<Image>().color = UiTheme.PanelLight;
+                    break;
+            }
+            _itemButtons[item.Id] = button;
+        }
+
+        private void OnItem(CosmeticItem item)
+        {
+            var profile = App.Profile;
+            switch (profile.Shop.ButtonFor(item.Id))
+            {
+                case ShopButton.Buy:
+                    var check = profile.Shop.CheckBuy(item.Id);
+                    if (check.CanAfford)
+                    {
+                        App.Confirm.Ask($"Buy {item.DisplayName} for {UiFormat.Number(check.Price)} coins?", () =>
+                        {
+                            profile.Shop.ConfirmBuy(item.Id);
+                            profile.Save();
+                            Open(Tab);
+                        });
+                    }
+                    else
+                    {
+                        ShortfallText.text = $"You need {UiFormat.Number(check.Shortfall)} more coins";
+                        HighlightedPackId = CoinPacks.SmallestCovering(check.Shortfall);
+                        Open(ShopTab.Coins, keepShortfall: true);
+                    }
+                    break;
+                case ShopButton.Equip:
+                    profile.Inventory.Equip(item.Id);
+                    profile.Save();
+                    Open(Tab);
+                    break;
+            }
+        }
+
+        /// <summary>Placeholder preview until Plan 5's art: five sport colours (blocks) or the pitch colour (fields).</summary>
+        private void Swatch(RectTransform card, CosmeticItem item)
+        {
+            if (item.Category == CosmeticCategory.Fields)
+            {
+                UiFactory.At(UiFactory.Panel(card, "Swatch", FieldColor(item.Id)), new Vector2(0f, 0.5f), new Vector2(170, 0), new Vector2(260, 150))
+                    .GetComponent<Image>().raycastTarget = false;
+                return;
+            }
+            var colors = App.Game.SportColors;
+            for (int i = 0; i < colors.Count; i++)
+            {
+                var c = SkinTint(item.Id, colors[i]);
+                UiFactory.At(UiFactory.Panel(card, $"Swatch{i}", c), new Vector2(0f, 0.5f), new Vector2(70 + i * 52, 0), new Vector2(46, 46))
+                    .GetComponent<Image>().raycastTarget = false;
+            }
+        }
+
+        private static Color SkinTint(string id, Color c)
+        {
+            switch (id)
+            {
+                case "blocks_neon": return Color.Lerp(c, Color.white, 0.35f);
+                case "blocks_retro": return Color.Lerp(c, new Color(0.45f, 0.42f, 0.38f), 0.45f);
+                case "blocks_gold": return Color.Lerp(c, UiTheme.Gold, 0.6f);
+                default: return c;
+            }
+        }
+
+        private static Color FieldColor(string id)
+        {
+            switch (id)
+            {
+                case "field_hardwood": return new Color32(0xB9, 0x7A, 0x45, 0xFF);
+                case "field_clay": return new Color32(0xC8, 0x5A, 0x32, 0xFF);
+                case "field_night": return new Color32(0x1D, 0x27, 0x4A, 0xFF);
+                default: return new Color32(0x2F, 0x7D, 0x3A, 0xFF);
+            }
+        }
+
+        // ---- coins tab ----
+
+        private void BuildCoinsTab(ref int row)
+        {
+            var profile = App.Profile;
+            if (profile.Offers.StarterPackAvailable)
+            {
+                var card = ProductRow(IapRewards.StarterPackId, "STARTER PACK  -80%", "Remove Ads + 1,000 coins + Neon", row++, UiTheme.Accent);
+                _starterTimer = UiFactory.At(UiFactory.Text(card, "Timer", string.Empty, 34, TextAlignmentOptions.Left),
+                    new Vector2(0f, 0f), new Vector2(330, 26), new Vector2(560, 50));
+                _starterTimer.color = UiTheme.Text;
+                UiFactory.At(UiFactory.Text(card, "BestValue", "BEST VALUE", 32), new Vector2(1f, 1f), new Vector2(-190, -12), new Vector2(320, 44))
+                    .color = UiTheme.Gold;
+            }
+            ProductRow(IapRewards.ChampionPackId, "CHAMPION PACK", "Remove Ads + 4,000 coins + Neon + Gold", row++, UiTheme.Panel);
+            ProductRow(IapRewards.RemoveAdsId, "REMOVE ADS", "No more ads between games", row++, UiTheme.Panel);
+            foreach (var pack in CoinPacks.All)
+                ProductRow(pack.Id, $"{UiFormat.Number(pack.Coins)} COINS", string.Empty, row++, pack.Id == HighlightedPackId ? UiTheme.Gold : UiTheme.Panel);
+
+            var ad = Row("watch_ad", row++, 1f);
+            UiFactory.At(UiFactory.Text(ad, "Name", "Watch ad: +25 coins", UiTheme.SmallSize, TextAlignmentOptions.Left), new Vector2(0f, 0.5f), new Vector2(330, 18), new Vector2(600, 60));
+            WatchAdInfo = UiFactory.At(UiFactory.Text(ad, "Left", string.Empty, 32, TextAlignmentOptions.Left), new Vector2(0f, 0.5f), new Vector2(330, -36), new Vector2(600, 50));
+            WatchAdInfo.color = UiTheme.Muted;
+            WatchAdButton = UiFactory.At(UiFactory.Button(ad, "Watch", "WATCH", WatchAdForCoins, UiTheme.Positive), new Vector2(1f, 0.5f), new Vector2(-190, 0), new Vector2(320, 110));
+            RefreshWatchAd();
+
+            var restore = Row("restore", row++, 0.8f);
+            RestoreButton = UiFactory.Button(restore, "Restore", "Restore Purchases", () => { App.RestorePurchases(); Open(Tab); }, UiTheme.PanelLight);
+            UiFactory.Stretch((RectTransform)RestoreButton.transform);
+        }
+
+        private RectTransform ProductRow(string productId, string title, string subtitle, int row, Color color)
+        {
+            var card = Row(productId, row, 1f, color);
+            UiFactory.At(UiFactory.Text(card, "Title", title, UiTheme.SmallSize, TextAlignmentOptions.Left),
+                new Vector2(0f, 0.5f), new Vector2(330, string.IsNullOrEmpty(subtitle) ? 0 : 22), new Vector2(600, 60));
+            if (!string.IsNullOrEmpty(subtitle))
+                UiFactory.At(UiFactory.Text(card, "Subtitle", subtitle, 30, TextAlignmentOptions.Left), new Vector2(0f, 0.5f), new Vector2(330, -26), new Vector2(600, 46))
+                    .color = UiTheme.Text;
+
+            bool owned = App.Profile.Iap.IsOwnedNonConsumable(productId);
+            var button = UiFactory.At(UiFactory.Button(card, "Buy", owned ? "OWNED" : App.Iap.LocalizedPrice(productId), () => Purchase(productId), UiTheme.Positive),
+                new Vector2(1f, 0.5f), new Vector2(-190, 0), new Vector2(320, 110));
+            button.interactable = !owned;
+            _productButtons[productId] = button;
+            return card;
+        }
+
+        private void Purchase(string productId)
+        {
+            App.Iap.Purchase(productId, (outcome, transactionId) =>
+            {
+                if (outcome == PurchaseOutcome.Success) App.Profile.ApplyPurchase(productId, transactionId);
+                Open(Tab);
+            });
+        }
+
+        private void WatchAdForCoins()
+        {
+            if (!App.Profile.Ads.CanWatchForCoins) return;
+            App.Ads.ShowRewarded(AdPlacements.ShopCoins, result =>
+            {
+                if (result == AdResult.Completed && App.Profile.Ads.CanWatchForCoins) App.Profile.Ads.GrantRewardedCoins();
+                RefreshWatchAd();
+            });
+        }
+
+        private void RefreshWatchAd()
+        {
+            int left = App.Profile.Ads.RewardedCoinsLeftToday;
+            WatchAdInfo.text = $"{left} left today";
+            WatchAdButton.interactable = left > 0;
+        }
+
+        private RectTransform Row(string id, int row, float heightScale, Color? color = null)
+        {
+            _cards.Add(id);
+            float height = RowHeight * heightScale;
+            var card = UiFactory.Panel(_list, id, color ?? UiTheme.Panel);
+            card.GetComponent<Image>().raycastTarget = false;
+            card.anchorMin = new Vector2(0f, 1f);
+            card.anchorMax = new Vector2(1f, 1f);
+            card.pivot = new Vector2(0.5f, 1f);
+            card.sizeDelta = new Vector2(0f, height);
+            card.anchoredPosition = new Vector2(0f, -RowOffset(row, heightScale));
+            return card;
+        }
+
+        private float _lastBottom;
+
+        /// <summary>Stacks rows top-down; rows can have different heights.</summary>
+        private float RowOffset(int row, float heightScale)
+        {
+            if (row == 0) _lastBottom = 0f;
+            float offset = _lastBottom + (row == 0 ? 0f : RowGap);
+            _lastBottom = offset + RowHeight * heightScale;
+            return offset;
+        }
+    }
+}
