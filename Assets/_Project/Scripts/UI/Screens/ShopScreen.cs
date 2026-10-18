@@ -29,6 +29,8 @@ namespace BlockLeague.UI
         private RectTransform _list;
         private TMP_Text _coins;
         private TMP_Text _starterTimer;
+        private bool _purchasing;
+        private bool _watching;
 
         public override bool IsPopup => false;
         public ShopTab Tab { get; private set; }
@@ -266,30 +268,39 @@ namespace BlockLeague.UI
             return card;
         }
 
+        /// <summary>One store purchase at a time; the shop refreshes when the store answers.</summary>
         private void Purchase(string productId)
         {
+            if (_purchasing) return;
+            _purchasing = true;
             App.Iap.Purchase(productId, (outcome, transactionId) =>
             {
+                _purchasing = false;
                 if (outcome == PurchaseOutcome.Success) App.Profile.ApplyPurchase(productId, transactionId);
-                Open(Tab);
+                if (isActiveAndEnabled) Open(Tab, keepShortfall: outcome != PurchaseOutcome.Success);
             });
         }
 
         private void WatchAdForCoins()
         {
-            if (!App.Profile.Ads.CanWatchForCoins) return;
+            if (_watching || !App.Profile.Ads.CanWatchForCoins || !App.Ads.IsRewardedReady) return;
+            _watching = true;
+            WatchAdButton.interactable = false;
             App.Ads.ShowRewarded(AdPlacements.ShopCoins, result =>
             {
+                _watching = false;
                 if (result == AdResult.Completed && App.Profile.Ads.CanWatchForCoins) App.Profile.Ads.GrantRewardedCoins();
-                RefreshWatchAd();
+                RefreshWatchAd(failed: result != AdResult.Completed);
             });
         }
 
-        private void RefreshWatchAd()
+        private void RefreshWatchAd(bool failed = false)
         {
+            if (WatchAdInfo == null || WatchAdButton == null) return; // another tab is showing now
             int left = App.Profile.Ads.RewardedCoinsLeftToday;
-            WatchAdInfo.text = $"{left} left today";
-            WatchAdButton.interactable = left > 0;
+            bool available = App.Ads.IsRewardedReady && !failed;
+            WatchAdInfo.text = available ? $"{left} left today" : "Ad not available";
+            WatchAdButton.interactable = available && left > 0 && !_watching;
         }
 
         private RectTransform Row(string id, int row, float heightScale, Color? color = null)

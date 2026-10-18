@@ -661,5 +661,171 @@ namespace BlockLeague.Game.Tests
             Assert.AreSame(_app.Hud, _app.Router.Current);
             Assert.IsFalse(_app.Game.Handle.IsTutorial, "the second game is a normal one");
         }
+
+        // ---- Final review fixes ----
+
+        [UnityTest]
+        public IEnumerator Pause_BlocksDragging()
+        {
+            yield return Launch();
+            var drag = _app.Game.DragController;
+            _app.Hud.PauseButton.onClick.Invoke();
+
+            drag.BeginDrag(1, drag.ScreenPointForTraySlot(0));
+
+            Assert.IsFalse(drag.IsDragging, "pieces cannot be picked up behind the pause menu");
+            _app.Pause.ResumeButton.onClick.Invoke();
+            drag.BeginDrag(1, drag.ScreenPointForTraySlot(0));
+            Assert.IsTrue(drag.IsDragging, "input comes back after resuming");
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_CancelsDragInProgress()
+        {
+            yield return Launch();
+            var drag = _app.Game.DragController;
+            drag.BeginDrag(1, drag.ScreenPointForTraySlot(0));
+            Assert.IsTrue(_app.Router.Back());
+            Assert.IsFalse(drag.IsDragging);
+            Assert.IsTrue(_app.Game.Session.Tray[0].HasValue);
+        }
+
+        [UnityTest]
+        public IEnumerator Back_OnSplash_IsSwallowed()
+        {
+            AppRoot.SkipSplash = false;
+            yield return Launch();
+            Assert.IsTrue(_app.Router.Back());
+            Assert.AreSame(_app.Splash, _app.Router.Current);
+            Assert.IsTrue(_app.Splash.IsPlaying);
+
+            _app.Splash.Skip();
+            Assert.IsTrue(_app.Profile.State.Consent.Completed, "the launch flow still runs");
+            Assert.IsTrue(_app.Game.Handle.IsTutorial);
+        }
+
+        [UnityTest]
+        public IEnumerator Back_FromShop_GoesHome()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            _app.OpenShop(ShopTab.Coins);
+            Assert.IsTrue(_app.Router.Back());
+            Assert.AreSame(_app.Home, _app.Router.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Back_OnRevive_DeclinesToResults_ThenHome()
+        {
+            yield return Launch();
+            PlayUntilReviveOffer();
+            Assert.IsTrue(_app.Router.Back());
+            Assert.AreSame(_app.Results, _app.Router.Current);
+            Assert.IsTrue(_app.Router.Back());
+            bool leftResults = _app.Router.Current == _app.Home || _app.Router.TopPopup == _app.StarterPopup;
+            Assert.IsTrue(leftResults, "back leaves Results (through the Starter Pack offer after the first game)");
+        }
+
+        [UnityTest]
+        public IEnumerator Back_OnDaily_Closes()
+        {
+            SeedReturningPlayer(claimedToday: false);
+            yield return Launch();
+            Assert.AreSame(_app.Daily, _app.Router.TopPopup);
+            Assert.IsTrue(_app.Router.Back());
+            Assert.IsNull(_app.Router.TopPopup);
+            Assert.AreSame(_app.Home, _app.Router.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Revive_AdNeverAnswers_TimesOutAndCountdownEnds()
+        {
+            yield return Launch();
+            PlayUntilReviveOffer();
+            _ads.Withhold = true;
+            _app.Revive.AdTimeoutSeconds = 0.2f;
+            _app.Revive.WatchButton.onClick.Invoke();
+            Assert.IsFalse(_app.Revive.WatchButton.interactable, "no second tap while the ad is pending");
+
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual("Ad not available", Label(_app.Revive.WatchButton));
+
+            Time.timeScale = 10f;
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.AreSame(_app.Results, _app.Router.Current);
+
+            _ads.ReleaseRewarded(AdResult.Completed); // a very late answer must not revive the finished game
+            Assert.AreEqual(SessionState.Ended, _app.Game.Session.State);
+        }
+
+        [UnityTest]
+        public IEnumerator ResultsExit_DoubleTapDuringInterstitial_ContinuesOnce()
+        {
+            var profile = new PlayerProfile(_clock);
+            profile.State.Consent.Completed = true;
+            profile.State.GamesPlayed = 4;
+            profile.State.Ads.GamesSinceInterstitial = 5;
+            profile.State.Offers.StarterPopupShown = true;
+            profile.Daily.Claim();
+            profile.Save();
+            yield return Launch();
+            _app.Home.PlayButton.onClick.Invoke();
+            PlayUntilResults();
+            int gamesBefore = _app.Profile.State.GamesPlayed;
+
+            _ads.Withhold = true;
+            _app.Results.PlayAgainButton.onClick.Invoke();
+            _app.Results.HomeButton.onClick.Invoke();
+            Assert.AreEqual(1, _ads.InterstitialCount);
+
+            _ads.ReleaseInterstitial();
+            Assert.AreSame(_app.Hud, _app.Router.Current, "the first choice (play again) wins");
+            Assert.AreEqual(0, _app.Game.Session.MovesMade);
+            Assert.AreEqual(gamesBefore, _app.Profile.State.GamesPlayed);
+        }
+
+        [UnityTest]
+        public IEnumerator DoubleCoins_DoubleTapWhilePending_OneAd()
+        {
+            yield return Launch();
+            PlayUntilResults();
+            int coins = _app.Profile.State.Coins;
+            _ads.Withhold = true;
+            _app.Results.DoubleButton.onClick.Invoke();
+            _app.Results.DoubleButton.onClick.Invoke();
+            Assert.AreEqual(1, _ads.RewardedCount);
+
+            _ads.ReleaseRewarded(AdResult.Completed);
+            Assert.AreEqual(coins * 2, _app.Profile.State.Coins);
+        }
+
+        [UnityTest]
+        public IEnumerator NoAdFill_ShopWatchAndDoubleCoinsSayNotAvailable()
+        {
+            yield return Launch();
+            PlayUntilResults();
+            _ads.Ready = false;
+            _app.Results.Show(new GameResult(500, 5, false));
+            Assert.IsFalse(_app.Results.DoubleButton.interactable);
+            Assert.AreEqual("Ad not available", Label(_app.Results.DoubleButton));
+
+            _app.OpenShop(ShopTab.Coins);
+            Assert.IsFalse(_app.Shop.WatchAdButton.interactable);
+            Assert.AreEqual("Ad not available", _app.Shop.WatchAdInfo.text);
+        }
+
+        [UnityTest]
+        public IEnumerator ShopWatchAd_AnswerAfterTabSwitch_DoesNotThrow()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            _app.OpenShop(ShopTab.Coins);
+            _ads.Withhold = true;
+            _app.Shop.WatchAdButton.onClick.Invoke();
+            _app.Shop.Open(ShopTab.Blocks);
+
+            Assert.DoesNotThrow(() => _ads.ReleaseRewarded(AdResult.Completed));
+            Assert.AreEqual(25, _app.Profile.State.Coins);
+        }
     }
 }

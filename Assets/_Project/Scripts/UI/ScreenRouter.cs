@@ -15,6 +15,9 @@ namespace BlockLeague.UI
         private UiScreen _home;
 
         public UiScreen Current { get; private set; }
+
+        /// <summary>Raised after any screen or popup change.</summary>
+        public event Action Changed;
         public UiScreen TopPopup => _popups.Count > 0 ? _popups[_popups.Count - 1] : null;
 
         /// <param name="backInterceptor">Returns true when something (e.g. a locked guide) swallows Back.</param>
@@ -31,10 +34,13 @@ namespace BlockLeague.UI
             CloseAllPopups();
             if (Current != null && Current != screen) Current.gameObject.SetActive(false);
             Current = screen;
-            if (screen == null) return;
-            screen.gameObject.SetActive(true);
-            screen.transform.SetAsLastSibling();
-            screen.OnShow();
+            if (screen != null)
+            {
+                screen.gameObject.SetActive(true);
+                screen.transform.SetAsLastSibling();
+                screen.OnShow();
+            }
+            Changed?.Invoke();
         }
 
         /// <summary>Hides every screen so the game board is visible.</summary>
@@ -47,6 +53,7 @@ namespace BlockLeague.UI
             popup.gameObject.SetActive(true);
             popup.transform.SetAsLastSibling();
             popup.OnShow();
+            Changed?.Invoke();
         }
 
         public void ClosePopup()
@@ -55,12 +62,14 @@ namespace BlockLeague.UI
             if (top == null) return;
             _popups.RemoveAt(_popups.Count - 1);
             top.gameObject.SetActive(false);
+            Changed?.Invoke();
         }
 
         public void Close(UiScreen popup)
         {
             if (!_popups.Remove(popup)) return;
             popup.gameObject.SetActive(false);
+            Changed?.Invoke();
         }
 
         public void CloseAllPopups()

@@ -40,6 +40,7 @@ namespace BlockLeague.UI
         public Sprite wordmark;
 
         private RectTransform _canvas;
+        private bool _launching = true;
 
         public PlayerProfile Profile { get; private set; }
         public AppFlow Flow { get; private set; }
@@ -74,6 +75,7 @@ namespace BlockLeague.UI
             game.Init(Profile);
 
             Router = new ScreenRouter(GoHome, InterceptBack);
+            Router.Changed += () => game.SetInputAllowed(Router.TopPopup == null);
             BuildUi();
 
             game.ReviveOffered += () => Router.ShowPopup(Revive);
@@ -188,17 +190,20 @@ namespace BlockLeague.UI
                     });
                     break;
                 case LaunchStep.FirstGame:
+                    _launching = false;
                     Router.Show(Hud);
                     game.StartNew();
                     break;
                 default:
+                    _launching = false;
                     GoHome();
                     break;
             }
         }
 
         /// <summary>Hook for overlays that must swallow Android back (the locked PLAY guide).</summary>
-        private bool InterceptBack() => Overlay != null && Overlay.IsLocked;
+        /// <summary>Back is swallowed while the launch flow (splash, consent) runs and while the PLAY guide is locked.</summary>
+        private bool InterceptBack() => _launching || (Overlay != null && Overlay.IsLocked);
 
         private void BuildUi()
         {

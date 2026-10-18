@@ -48,6 +48,9 @@ namespace BlockLeague.UI
             UiFactory.At(_logo, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(860, 300));
         }
 
+        /// <summary>Back never skips the splash: the launch flow (consent, first game) must run.</summary>
+        public override bool OnBack() => true;
+
         public void Play(Action done)
         {
             _done = done;

@@ -80,7 +80,7 @@ namespace BlockLeague.Game
 
         public void BeginDrag(int pointerId, Vector2 screen)
         {
-            if (IsDragging || game.Session == null || game.Session.State != SessionState.Playing) return;
+            if (!isActiveAndEnabled || IsDragging || game.Session == null || game.Session.State != SessionState.Playing) return;
 
             int slot = trayView.SlotAt(ScreenToWorld(screen));
             if (slot < 0 || !game.Session.Tray[slot].HasValue) return;

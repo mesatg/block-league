@@ -13,6 +13,8 @@ namespace BlockLeague.UI
     public sealed class ResultsScreen : UiScreen
     {
         private GameResult _result;
+        private bool _leaving;
+        private bool _doubling;
         private TMP_Text _score;
         private TMP_Text _newBest;
 
@@ -44,8 +46,11 @@ namespace BlockLeague.UI
             _score.text = UiFormat.Number(result.Score);
             _newBest.gameObject.SetActive(result.NewBest);
             CoinsText.text = $"+{UiFormat.Number(result.Coins)} coins";
-            DoubleButton.interactable = result.Coins > 0;
-            DoubleButton.GetComponentInChildren<TMP_Text>().text = "2X COINS";
+            _leaving = false;
+            _doubling = false;
+            bool adReady = App.Ads.IsRewardedReady;
+            DoubleButton.interactable = result.Coins > 0 && adReady;
+            DoubleButton.GetComponentInChildren<TMP_Text>().text = result.Coins > 0 && !adReady ? "Ad not available" : "2X COINS";
         }
 
         public override bool OnBack()
@@ -56,22 +61,30 @@ namespace BlockLeague.UI
 
         private void DoubleCoins()
         {
-            if (_result == null || _result.Doubled || _result.Coins <= 0) return;
+            var result = _result; // the answer may arrive after the next game's results are showing
+            if (_doubling || result == null || result.Doubled || result.Coins <= 0) return;
+            _doubling = true;
+            DoubleButton.interactable = false;
             App.Ads.ShowRewarded(AdPlacements.DoubleCoins, outcome =>
             {
-                if (outcome == AdResult.Completed && App.Profile.Progress.TryDoubleCoins(_result))
+                bool current = result == _result;
+                if (current) _doubling = false;
+                if (outcome == AdResult.Completed && App.Profile.Progress.TryDoubleCoins(result))
                 {
-                    CoinsText.text = $"+{UiFormat.Number(_result.Coins * 2)} coins";
-                    DoubleButton.interactable = false;
+                    if (current) CoinsText.text = $"+{UiFormat.Number(result.Coins * 2)} coins";
                     return;
                 }
+                if (!current) return;
                 DoubleButton.interactable = false;
                 DoubleButton.GetComponentInChildren<TMP_Text>().text = "Ad not available";
             });
         }
 
+        /// <summary>Leaves once per result: a second tap (or Back) while an interstitial is on its way is ignored.</summary>
         private void Leave(Action next)
         {
+            if (_leaving) return;
+            _leaving = true;
             switch (App.Flow.OnResultsExit())
             {
                 case AfterResults.StarterPackPopup:

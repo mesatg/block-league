@@ -37,6 +37,8 @@ namespace BlockLeague.Game
         public IReadOnlyList<Color> SportColors => _colors;
         public bool IsVisible { get; private set; }
 
+        private bool _inputAllowed = true;
+
         /// <summary>Raised when the board is stuck and a revive could be offered. Without listeners it is declined.</summary>
         public event Action ReviveOffered;
 
@@ -95,8 +97,21 @@ namespace BlockLeague.Game
             IsVisible = visible;
             boardView.gameObject.SetActive(visible);
             trayView.gameObject.SetActive(visible);
-            dragController.enabled = visible;
-            if (!visible) dragController.CancelDrag();
+            ApplyInput();
+        }
+
+        /// <summary>Popups over the board (Pause, Revive, Confirm) switch drag input off while they are open.</summary>
+        public void SetInputAllowed(bool allowed)
+        {
+            _inputAllowed = allowed;
+            ApplyInput();
+        }
+
+        private void ApplyInput()
+        {
+            bool on = IsVisible && _inputAllowed;
+            if (!on) dragController.CancelDrag();
+            dragController.enabled = on;
         }
 
         private void Bind(GameHandle handle)

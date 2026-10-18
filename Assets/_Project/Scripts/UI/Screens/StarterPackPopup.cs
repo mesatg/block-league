@@ -10,6 +10,7 @@ namespace BlockLeague.UI
     public sealed class StarterPackPopup : UiScreen
     {
         private Action _then;
+        private bool _buying;
         private TMP_Text _timer;
 
         public override bool IsPopup => true;
@@ -36,6 +37,7 @@ namespace BlockLeague.UI
         public void Offer(Action then)
         {
             _then = then;
+            _buying = false;
             App.Profile.Offers.MarkStarterPopupShown();
             App.Profile.Save();
             BuyButton.GetComponentInChildren<TMP_Text>().text = App.Iap.LocalizedPrice(IapRewards.StarterPackId);
@@ -52,10 +54,13 @@ namespace BlockLeague.UI
 
         private void Buy()
         {
+            if (_buying) return;
+            _buying = true;
             App.Iap.Purchase(IapRewards.StarterPackId, (outcome, transactionId) =>
             {
+                _buying = false;
                 if (outcome == PurchaseOutcome.Success) App.Profile.ApplyPurchase(IapRewards.StarterPackId, transactionId);
-                if (outcome != PurchaseOutcome.Cancelled) Finish();
+                if (outcome != PurchaseOutcome.Cancelled && gameObject.activeSelf) Finish();
             });
         }
 

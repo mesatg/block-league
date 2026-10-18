@@ -16,6 +16,11 @@ namespace BlockLeague.UI
         private TMP_Text _countdown;
         private float _left;
         private bool _waitingForAd;
+        private float _adStartedAt;
+        private int _adToken;
+
+        /// <summary>How long to wait for the ad network before treating the ad as failed.</summary>
+        public float AdTimeoutSeconds { get; set; } = 8f;
 
         public override bool IsPopup => true;
         public Button WatchButton { get; private set; }
@@ -41,6 +46,7 @@ namespace BlockLeague.UI
         {
             _left = CountdownSeconds;
             _waitingForAd = false;
+            _adToken++;
             WatchButton.interactable = App.Ads.IsRewardedReady;
             WatchButton.GetComponentInChildren<TMP_Text>().text = App.Ads.IsRewardedReady ? "WATCH AD TO CONTINUE" : "Ad not available";
             _countdown.text = Mathf.CeilToInt(_left).ToString();
@@ -54,7 +60,14 @@ namespace BlockLeague.UI
 
         private void Update()
         {
-            if (_waitingForAd) return; // the countdown pauses while an ad is on screen
+            if (_waitingForAd)
+            {
+                // The countdown pauses while an ad is on screen, but an ad that never answers counts as failed.
+                if (Time.unscaledTime - _adStartedAt < AdTimeoutSeconds) return;
+                _adToken++;
+                _waitingForAd = false;
+                MarkUnavailable();
+            }
             _left -= Time.deltaTime;
             _countdown.text = Mathf.Max(0, Mathf.CeilToInt(_left)).ToString();
             if (_left <= 0f) Decline();
@@ -62,24 +75,37 @@ namespace BlockLeague.UI
 
         private void Watch()
         {
+            if (_waitingForAd) return;
             _waitingForAd = true;
+            _adStartedAt = Time.unscaledTime;
+            WatchButton.interactable = false;
+            int token = ++_adToken;
             App.Ads.ShowRewarded(AdPlacements.Revive, result =>
             {
+                if (token != _adToken) return; // answered after a timeout or after the offer closed
                 _waitingForAd = false;
                 if (result == AdResult.Completed)
                 {
+                    _adToken++;
                     App.Router.Close(this);
                     App.Game.Session.Revive();
                     return;
                 }
-                WatchButton.interactable = false;
-                WatchButton.GetComponentInChildren<TMP_Text>().text = "Ad not available";
+                MarkUnavailable();
             });
+        }
+
+        private void MarkUnavailable()
+        {
+            WatchButton.interactable = false;
+            WatchButton.GetComponentInChildren<TMP_Text>().text = "Ad not available";
         }
 
         private void Decline()
         {
             if (!gameObject.activeSelf) return;
+            _adToken++;
+            _waitingForAd = false;
             App.Router.Close(this);
             App.Game.Session.DeclineRevive();
         }
