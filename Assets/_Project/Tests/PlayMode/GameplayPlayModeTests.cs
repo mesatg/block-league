@@ -41,10 +41,16 @@ namespace BlockLeague.Game.Tests
         }
 
         /// <summary>Plays first-fit moves until the game ends (revive is auto-declined in the prototype).</summary>
+        /// <summary>Plays first-fit moves until the game ends, declining the revive offer.</summary>
         private void PlayUntilEnded()
         {
-            for (int move = 0; move < 5000 && _game.Session.State == SessionState.Playing; move++)
+            for (int move = 0; move < 5000 && _game.Session.State != SessionState.Ended; move++)
             {
+                if (_game.Session.State == SessionState.AwaitingRevive)
+                {
+                    _game.Session.DeclineRevive();
+                    continue;
+                }
                 var session = _game.Session;
                 int slot = Enumerable.Range(0, 3).First(i => session.Tray[i].HasValue && session.Board.CanPlaceAnywhere(session.Tray[i].Value.Shape));
                 Assert.IsTrue(_game.TryPlaceFromTray(slot, session.Board.ValidOrigins(session.Tray[slot].Value.Shape).First()));

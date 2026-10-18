@@ -57,25 +57,12 @@ namespace BlockLeague.Editor
             var drag = gameGo.AddComponent<DragController>();
             var game = gameGo.AddComponent<GameController>();
 
-            var canvasGo = new GameObject("HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            canvasGo.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasGo.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080, 1920);
-            scaler.matchWidthOrHeight = 0.5f;
-
             game.mode = mode;
             game.config = config;
             game.worldCamera = camera;
             game.boardView = boardView;
             game.trayView = trayView;
             game.dragController = drag;
-            game.scoreText = NewText(canvasGo.transform, "Score", new Vector2(0.5f, 1f), new Vector2(0f, -140f), 96);
-            game.comboText = NewText(canvasGo.transform, "Combo", new Vector2(0.5f, 1f), new Vector2(0f, -250f), 56);
-            game.coinsText = NewText(canvasGo.transform, "Coins", new Vector2(0f, 1f), new Vector2(260f, -60f), 44);
-            game.coinsText.rectTransform.sizeDelta = new Vector2(440f, 120f);
-            game.coinsText.alignment = TextAnchor.MiddleLeft;
-            game.celebrationText = NewText(canvasGo.transform, "Celebration", new Vector2(0.5f, 0.5f), new Vector2(0f, 300f), 120);
 
             var app = new GameObject("App").AddComponent<BlockLeague.UI.AppRoot>();
             app.game = game;
@@ -92,27 +79,6 @@ namespace BlockLeague.Editor
             EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
             Debug.Log("Block League prototype scene built.");
-        }
-
-        private static Text NewText(Transform parent, string name, Vector2 anchor, Vector2 position, int size)
-        {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(parent, false);
-            var rect = go.GetComponent<RectTransform>();
-            rect.anchorMin = rect.anchorMax = anchor;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = position;
-            rect.sizeDelta = new Vector2(1000f, size * 2.6f);
-
-            var text = go.GetComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = size;
-            text.fontStyle = FontStyle.Bold;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.white;
-            text.raycastTarget = false;
-            text.text = string.Empty;
-            return text;
         }
     }
 }

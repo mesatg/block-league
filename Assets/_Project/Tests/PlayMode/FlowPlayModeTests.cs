@@ -5,6 +5,7 @@ using BlockLeague.Core;
 using BlockLeague.Services;
 using BlockLeague.UI;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
@@ -370,6 +371,179 @@ namespace BlockLeague.Game.Tests
             _app.Shop.RestoreButton.onClick.Invoke();
             Assert.IsTrue(_app.Profile.State.RemoveAds);
             Assert.AreEqual(0, _app.Profile.State.Coins);
+        }
+
+        // ---- Task 7: HUD, pause, revive, results, starter popup ----
+
+        /// <summary>Plays first-fit moves until the revive offer appears.</summary>
+        private void PlayUntilReviveOffer()
+        {
+            var game = _app.Game;
+            for (int move = 0; move < 5000 && game.Session.State == SessionState.Playing; move++)
+            {
+                var s = game.Session;
+                int slot = Enumerable.Range(0, 3).First(i => s.Tray[i].HasValue && s.Board.CanPlaceAnywhere(s.Tray[i].Value.Shape));
+                Assert.IsTrue(game.TryPlaceFromTray(slot, s.Board.ValidOrigins(s.Tray[slot].Value.Shape).First()));
+            }
+            Assert.AreEqual(SessionState.AwaitingRevive, game.Session.State);
+            Assert.AreSame(_app.Revive, _app.Router.TopPopup);
+        }
+
+        private void PlayUntilResults()
+        {
+            PlayUntilReviveOffer();
+            _app.Revive.NoThanksButton.onClick.Invoke();
+            Assert.AreSame(_app.Results, _app.Router.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Back_InGame_OpensPause()
+        {
+            yield return Launch();
+            Assert.AreSame(_app.Hud, _app.Router.Current);
+            Assert.IsTrue(_app.Router.Back());
+            Assert.AreSame(_app.Pause, _app.Router.TopPopup);
+        }
+
+        [UnityTest]
+        public IEnumerator Hud_ShowsScoreAfterMove()
+        {
+            yield return Launch();
+            _app.Game.TryPlaceFromTray(0, new CellPos(6, 0));
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(UiFormat.Number(_app.Game.Session.Score), _app.Hud.ScoreText.text);
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_Home_KeepsGameForContinue()
+        {
+            yield return Launch();
+            _app.Game.TryPlaceFromTray(0, new CellPos(6, 0));
+            _app.Hud.PauseButton.onClick.Invoke();
+            _app.Pause.HomeButton.onClick.Invoke();
+
+            Assert.AreSame(_app.Home, _app.Router.Current);
+            Assert.IsFalse(_app.Game.IsVisible);
+            Assert.AreEqual("CONTINUE", Label(_app.Home.PlayButton));
+        }
+
+        [UnityTest]
+        public IEnumerator Pause_Restart_ConfirmStartsNewGame()
+        {
+            yield return Launch();
+            _app.Game.TryPlaceFromTray(0, new CellPos(6, 0));
+            _app.Hud.PauseButton.onClick.Invoke();
+            _app.Pause.RestartButton.onClick.Invoke();
+            Assert.AreSame(_app.Confirm, _app.Router.TopPopup);
+            _app.Confirm.YesButton.onClick.Invoke();
+
+            Assert.AreEqual(0, _app.Game.Session.MovesMade);
+            Assert.AreSame(_app.Hud, _app.Router.Current);
+            Assert.IsNull(_app.Router.TopPopup);
+        }
+
+        [UnityTest]
+        public IEnumerator Revive_Watch_Completed_Resumes()
+        {
+            yield return Launch();
+            PlayUntilReviveOffer();
+            _app.Revive.WatchButton.onClick.Invoke();
+
+            Assert.IsTrue(_app.Game.Session.ReviveUsed);
+            Assert.AreNotEqual(SessionState.AwaitingRevive, _app.Game.Session.State);
+            Assert.AreNotSame(_app.Revive, _app.Router.TopPopup);
+        }
+
+        [UnityTest]
+        public IEnumerator Revive_AdFails_DisablesAndCountdownStillDeclines()
+        {
+            yield return Launch();
+            PlayUntilReviveOffer();
+            _ads.NextResult = AdResult.Failed;
+            _app.Revive.WatchButton.onClick.Invoke();
+
+            Assert.IsFalse(_app.Revive.WatchButton.interactable);
+            Assert.AreEqual("Ad not available", Label(_app.Revive.WatchButton));
+            Assert.AreSame(_app.Revive, _app.Router.TopPopup);
+
+            Time.timeScale = 10f;
+            yield return new WaitForSecondsRealtime(1.5f);
+            Assert.AreSame(_app.Results, _app.Router.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Revive_NoThanks_ShowsResults()
+        {
+            yield return Launch();
+            PlayUntilResults();
+            Assert.AreEqual(SessionState.Ended, _app.Game.Session.State);
+        }
+
+        [UnityTest]
+        public IEnumerator Results_ShowsCoins_AndDoubleCoinsOnce()
+        {
+            yield return Launch();
+            PlayUntilResults();
+            int coins = _app.Profile.State.Coins;
+            Assume.That(coins, Is.GreaterThan(0), "first-fit play should score at least 100");
+            StringAssert.Contains($"+{UiFormat.Number(coins)} coins", _app.Results.CoinsText.text);
+
+            _app.Results.DoubleButton.onClick.Invoke();
+            Assert.AreEqual(coins * 2, _app.Profile.State.Coins);
+            Assert.IsFalse(_app.Results.DoubleButton.interactable);
+            _app.Results.DoubleButton.onClick.Invoke();
+            Assert.AreEqual(coins * 2, _app.Profile.State.Coins);
+        }
+
+        [UnityTest]
+        public IEnumerator DoubleCoins_AdFails_NoCoins()
+        {
+            yield return Launch();
+            PlayUntilResults();
+            int coins = _app.Profile.State.Coins;
+            _ads.NextResult = AdResult.Failed;
+            _app.Results.DoubleButton.onClick.Invoke();
+            Assert.AreEqual(coins, _app.Profile.State.Coins);
+            Assert.AreEqual("Ad not available", Label(_app.Results.DoubleButton));
+        }
+
+        [UnityTest]
+        public IEnumerator ResultsExit_FirstGame_ShowsStarterPopupOnce()
+        {
+            yield return Launch();
+            PlayUntilResults();
+            _app.Results.HomeButton.onClick.Invoke();
+            Assert.AreSame(_app.StarterPopup, _app.Router.TopPopup);
+            _app.StarterPopup.NoThanksButton.onClick.Invoke();
+            Assert.AreSame(_app.Home, _app.Router.Current);
+
+            _app.Router.CloseAllPopups(); // the daily reward may auto-open on Home
+            _app.Home.PlayButton.onClick.Invoke();
+            PlayUntilResults();
+            _app.Results.HomeButton.onClick.Invoke();
+            Assert.AreNotSame(_app.StarterPopup, _app.Router.TopPopup);
+        }
+
+        [UnityTest]
+        public IEnumerator ResultsExit_InterstitialCalledWhenPolicySays()
+        {
+            var profile = new PlayerProfile(_clock);
+            profile.State.Consent.Completed = true;
+            profile.State.GamesPlayed = 4;
+            profile.State.Ads.GamesSinceInterstitial = 5;
+            profile.State.Offers.StarterPopupShown = true;
+            profile.Daily.Claim();
+            profile.Save();
+            yield return Launch();
+
+            _app.Home.PlayButton.onClick.Invoke();
+            PlayUntilResults();
+            Assert.AreEqual(0, _ads.InterstitialCount);
+            _app.Results.HomeButton.onClick.Invoke();
+
+            Assert.AreEqual(1, _ads.InterstitialCount);
+            Assert.AreEqual(0, _app.Profile.State.Ads.GamesSinceInterstitial);
+            Assert.AreSame(_app.Home, _app.Router.Current);
         }
     }
 }

@@ -52,6 +52,11 @@ namespace BlockLeague.UI
         public DailyRewardScreen Daily { get; private set; }
         public ShopScreen Shop { get; private set; }
         public ConfirmDialog Confirm { get; private set; }
+        public GameHud Hud { get; private set; }
+        public PauseMenu Pause { get; private set; }
+        public ReviveOffer Revive { get; private set; }
+        public ResultsScreen Results { get; private set; }
+        public StarterPackPopup StarterPopup { get; private set; }
         public TutorialOverlay Overlay { get; private set; }
 
         private void Awake()
@@ -64,10 +69,12 @@ namespace BlockLeague.UI
             Profile = new PlayerProfile(services.Clock);
             Flow = new AppFlow(Profile.State, Profile.Daily, Profile.Offers, Profile.Ads, Consent);
             game.Init(Profile);
-            game.GameFinished += _ => GoHome();
 
             Router = new ScreenRouter(GoHome, InterceptBack);
             BuildUi();
+
+            game.ReviveOffered += () => Router.ShowPopup(Revive);
+            game.GameFinished += ShowResults;
         }
 
         private void Start() => RunLaunch();
@@ -87,9 +94,32 @@ namespace BlockLeague.UI
         /// <summary>PLAY on Home: continues a saved game, otherwise starts a new one.</summary>
         public void Play()
         {
-            Router.ShowGame();
+            Router.Show(Hud);
             if (Flow.HomePlayResumes) game.ResumeSaved();
             else game.StartNew();
+        }
+
+        /// <summary>A fresh game straight from Results.</summary>
+        public void PlayAgain()
+        {
+            Router.Show(Hud);
+            game.StartNew();
+        }
+
+        /// <summary>Pause → Restart (confirmed): the abandoned game is not counted.</summary>
+        public void RestartGame()
+        {
+            Router.Show(Hud);
+            game.StartNew();
+        }
+
+        public void OpenPause() => Router.ShowPopup(Pause);
+
+        private void ShowResults(GameResult result)
+        {
+            game.SetVisible(false);
+            Router.Show(Results);
+            Results.Show(result);
         }
 
         public void OpenSettings() => Router.ShowPopup(Settings);
@@ -151,7 +181,7 @@ namespace BlockLeague.UI
                     });
                     break;
                 case LaunchStep.FirstGame:
-                    Router.ShowGame();
+                    Router.Show(Hud);
                     game.StartNew();
                     break;
                 default:
@@ -183,6 +213,11 @@ namespace BlockLeague.UI
             Settings = Create<SettingsScreen>("Settings");
             Daily = Create<DailyRewardScreen>("Daily");
             Shop = Create<ShopScreen>("Shop");
+            Hud = Create<GameHud>("Hud");
+            Results = Create<ResultsScreen>("Results");
+            Pause = Create<PauseMenu>("Pause");
+            Revive = Create<ReviveOffer>("Revive");
+            StarterPopup = Create<StarterPackPopup>("StarterPopup");
             Confirm = Create<ConfirmDialog>("Confirm");
             Overlay = TutorialOverlay.Create(_canvas);
             Router.SetHome(Home);

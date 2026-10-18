@@ -17,8 +17,8 @@ namespace BlockLeague.UI
         {
             App = app;
             var background = gameObject.AddComponent<UnityEngine.UI.Image>();
-            background.color = IsPopup ? UiTheme.Dim : UiTheme.Background;
-            background.raycastTarget = true; // screens and popups block what is behind them
+            background.color = Backdrop;
+            background.raycastTarget = Backdrop.a > 0f; // screens and popups block what is behind them
             UiFactory.Stretch(Root);
 
             Content = UiFactory.Group(transform, "Content");
@@ -28,6 +28,9 @@ namespace BlockLeague.UI
             Build();
             gameObject.SetActive(false);
         }
+
+        /// <summary>Full-screen colour behind the content; transparent screens (the in-game HUD) let taps through.</summary>
+        protected virtual Color Backdrop => IsPopup ? UiTheme.Dim : UiTheme.Background;
 
         protected abstract void Build();
 

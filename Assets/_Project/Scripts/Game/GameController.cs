@@ -1,11 +1,9 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using BlockLeague.Core;
 using BlockLeague.Data;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace BlockLeague.Game
 {
@@ -21,13 +19,8 @@ namespace BlockLeague.Game
         public BoardView boardView;
         public TrayView trayView;
         public DragController dragController;
-        public Text scoreText;
-        public Text comboText;
-        public Text coinsText;
-        public Text celebrationText;
         [Tooltip("Board width as a share of the screen width.")]
         public float boardScreenShare = 0.9f;
-        public float celebrationSeconds = 1f;
 
         // World layout: HUD band above the board, board from y = 0 to its height, tray band below.
         private const float HudBand = 2.5f;
@@ -35,7 +28,6 @@ namespace BlockLeague.Game
 
         private GameFactory _factory;
         private Color[] _colors;
-        private Coroutine _celebration;
 
         public PlayerProfile Profile { get; private set; }
         public GameHandle Handle { get; private set; }
@@ -51,12 +43,20 @@ namespace BlockLeague.Game
         /// <summary>Raised once per game after coins were paid and the save updated.</summary>
         public event Action<GameResult> GameFinished;
 
+        /// <summary>Raised when a new or resumed game is bound to the board.</summary>
+        public event Action GameStarted;
+
+        /// <summary>Raised after every placement (score and combo are already updated).</summary>
+        public event Action<PlaceOutcome> MovePlayed;
+
+        /// <summary>Raised with the text to celebrate ("GOAL!", "PERFECT SWISH!").</summary>
+        public event Action<string> Celebrated;
+
         public void Init(PlayerProfile profile)
         {
             Profile = profile;
             _colors = mode.sports.Select(s => s.color).ToArray();
             _factory = new GameFactory(config.ToScoring(), config.ToAssist(), mode.width, mode.height, _colors.Length);
-            Profile.Wallet.Changed += _ => UpdateHud();
             FitCamera();
             SetVisible(false);
         }
@@ -97,8 +97,6 @@ namespace BlockLeague.Game
             trayView.gameObject.SetActive(visible);
             dragController.enabled = visible;
             if (!visible) dragController.CancelDrag();
-            foreach (var text in new[] { scoreText, comboText, coinsText, celebrationText })
-                if (text != null) text.gameObject.SetActive(visible);
         }
 
         private void Bind(GameHandle handle)
@@ -115,9 +113,8 @@ namespace BlockLeague.Game
 
             boardView.Bind(Session.Board, _colors);
             trayView.Show(Session.Tray, _colors);
-            if (celebrationText != null) celebrationText.text = string.Empty;
-            UpdateHud();
             SaveActiveGame();
+            GameStarted?.Invoke();
             OnStateChanged(Session.State);
         }
 
@@ -125,14 +122,14 @@ namespace BlockLeague.Game
         {
             boardView.Refresh();
             trayView.Show(Session.Tray, _colors);
-            UpdateHud();
             if (Session.State == SessionState.Playing) SaveActiveGame();
+            MovePlayed?.Invoke(outcome);
 
             if (outcome.Score.Bonuses.Count > 0)
             {
                 var bonus = outcome.Score.Bonuses[0];
                 string text = mode.sports[bonus.Sport].celebration;
-                Celebrate(bonus.Perfect ? $"PERFECT {text}" : text);
+                Celebrated?.Invoke(bonus.Perfect ? $"PERFECT {text}" : text);
             }
         }
 
@@ -156,7 +153,6 @@ namespace BlockLeague.Game
             Profile.State.ActiveGame = new ActiveGame();
             var result = Profile.Progress.RecordGameEnd(Session.Score);
             Profile.Save();
-            UpdateHud();
             GameFinished?.Invoke(result);
         }
 
@@ -166,28 +162,6 @@ namespace BlockLeague.Game
             Profile.State.ActiveGame = Handle.Capture();
             Profile.State.HasActiveGame = true;
             Profile.Save();
-        }
-
-        private void UpdateHud()
-        {
-            if (Handle == null) return;
-            if (scoreText != null) scoreText.text = Session.Score.ToString("N0");
-            if (comboText != null) comboText.text = Session.Combo >= 2 ? $"COMBO x{Session.Combo}" : string.Empty;
-            if (coinsText != null) coinsText.text = $"{Profile.Wallet.Coins:N0} coins";
-        }
-
-        private void Celebrate(string text)
-        {
-            if (celebrationText == null || !isActiveAndEnabled) return;
-            if (_celebration != null) StopCoroutine(_celebration);
-            _celebration = StartCoroutine(ShowCelebration(text));
-        }
-
-        private IEnumerator ShowCelebration(string text)
-        {
-            celebrationText.text = text;
-            yield return new WaitForSeconds(celebrationSeconds);
-            celebrationText.text = string.Empty;
         }
 
         private static uint NewSeed() => (uint)Environment.TickCount;
