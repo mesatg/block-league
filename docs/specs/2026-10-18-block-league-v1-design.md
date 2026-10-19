@@ -57,7 +57,7 @@ Bütün sayılar `GameConfig` dosyasında tutulur ve oynanarak ayarlanır.
 
 ### 3.3 Oyun sonu ve Revive
 - Tepside kalan parçalardan hiçbiri ızgaraya sığmıyorsa oyun biter.
-- **Revive:** Oyun başına 1 kez, ödüllü reklam karşılığında kullanılır. Önce tahtanın en dolu 3 satırı veya sütunu puan verilmeden temizlenir (yer açılır). Ardından tepsi, üçü birlikte oynanabilen 12 aday tepsinin en faydalısıyla değiştirilir (satır temizleme, combo ve spor bonusu ihtimaline göre seçilir; oyuncu ikinci şansın işe yaradığını hemen hissetmeli). Böyle bir üçlü bulunamazsa 1x1 parçalar verilir. (Kullanıcı testinden sonra eklendi: yalnızca parça değiştirmek oyuncuyu kurtarmaya yetmiyordu.)
+- **Revive:** Oyun başına 1 kez ödüllü reklamla, ayrıca en fazla 3 kez coin ile kullanılır (100, 200, 400 coin; her seferinde fiyat iki katına çıkar). Yani bir oyunda en fazla 4 kez devam edilebilir. Her devamda önce tahtanın en dolu 3 satırı veya sütunu puan verilmeden temizlenir (yer açılır). Ardından tepsi, üçü birlikte oynanabilen 12 aday tepsinin en faydalısıyla değiştirilir (satır temizleme, combo ve spor bonusu ihtimaline göre seçilir; oyuncu ikinci şansın işe yaradığını hemen hissetmeli). Böyle bir üçlü bulunamazsa 1x1 parçalar verilir. (Kullanıcı testinden sonra eklendi: yalnızca parça değiştirmek oyuncuyu kurtarmaya yetmiyordu.)
 
 ### 3.4 Parça üretimi
 - **Temel kural:** Şekiller ağırlıklı rastgele seçilir; küçük parçalar daha sık, büyük parçalar daha seyrek gelir. Sporlar eşit olasılıkla dağıtılır.
@@ -100,7 +100,7 @@ Fiyatlar USD cinsinden örnek değerlerdir. Mağazalarda yerel fiyat kademeleri 
 - **Restore Purchases:** Non-consumable ürünler geri yüklenebilir. Bu buton iOS için zorunludur.
 
 ### 4.3 Kozmetikler
-Kozmetikler yalnızca coin ile satın alınır.
+Kozmetikler yalnızca coin ile satın alınır. Coin ayrıca oyun içinde Revive için harcanabilir (§3.3).
 
 | Kategori | Ürün | Fiyat |
 |---|---|---|
@@ -148,7 +148,7 @@ Home ─ PLAY → Game → No space left → Revive teklifi → Results → Home
   - **İlk kez:** Kilitli bir PLAY rehberi açılır. Ekran kararır, PLAY butonu delikten görünür, bir el animasyonu onu işaret eder ve "Let's play!" yazısı çıkar. Bu sırada yalnızca PLAY'e dokunulabilir.
   - **Sonraki günlerde:** PLAY butonu birkaç saniye nabız gibi atar, oyuncuyu engellemez.
 - **Game:** Skor, en yüksek skor ve pause butonu; seçilen saha temasıyla 8x8 ızgara; 3 parçalık tepsi. Efektler: parçacıklar, hafif ekran sarsıntısı, "COMBO xN" yazısı, sporların kutlamaları ve haptik geri bildirim. Pause menüsünde Resume, Restart, Home ve ses ayarları bulunur.
-- **Revive teklifi:** "No space left!" yazısından sonra gösterilir. 5 saniyelik geri sayımı vardır, "No thanks" ile geçilebilir. Oyun başına bir kez çıkar.
+- **Revive teklifi:** "No space left!" yazısından sonra gösterilir. Reklam hakkı duruyorsa "Watch ad", coin hakkı duruyorsa "CONTINUE  N coins" butonu birlikte görünür; kullanılan hak kaybolur. 5 saniyelik geri sayımı vardır, "No thanks" ile geçilebilir. Hiç hak kalmadıysa teklif çıkmaz, doğrudan Results gelir. Coin yetmiyorsa butona basınca oyun bekletilir ve Shop'un Coins sekmesi açılır ("You need N more coins", eksiği karşılayan en küçük paket öne çıkar); Shop'tan geri dönünce teklif geri sayımı baştan başlayarak yeniden açılır.
 - **Results:** Skor, rekor kırıldıysa "NEW BEST!", kazanılan coin, 2x Coins butonu, Play Again ve Home. İlk oyundan sonra Starter Pack penceresi bir kez gösterilir.
 - **Shop:** Blocks, Fields ve Coins sekmeleri. Kozmetiklerin önizlemesi yapılabilir. Coins sekmesinde IAP paketleri ve "Watch ad: +25" seçeneği yer alır. Restore Purchases butonu da buradadır.
 - **Settings:** Ses, müzik ve haptik açma/kapama; gizlilik politikası; Manage privacy choices; Restore Purchases; sürüm numarası.
@@ -196,7 +196,7 @@ Home ─ PLAY → Game → No space left → Revive teklifi → Results → Home
 - Coin'i değiştiren işlemler hemen kaydedilir. Devam eden oyun her hamlede ve `OnApplicationPause` çağrısında kaydedilir.
 
 ### 6.5 Analitik olayları
-`first_open`, `tutorial_step`, `game_start`, `game_end` (skor, süre, hamle sayısı, yardım seviyesi), `revive`, `ad_shown`/`ad_failed`, `cosmetic_purchase`, `iap_purchase`, `daily_reward_claim`, `offer_shown`.
+`first_open`, `tutorial_step`, `game_start`, `game_end` (skor, süre, hamle sayısı, yardım seviyesi), `revive` (kaynak `ad`/`coins`, coin ise fiyat), `ad_shown`/`ad_failed`, `cosmetic_purchase`, `iap_purchase`, `daily_reward_claim`, `offer_shown`.
 
 ## 7. Test stratejisi
 - **EditMode testleri (TDD, Core'un tamamı):**

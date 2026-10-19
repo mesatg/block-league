@@ -6,8 +6,9 @@ using UnityEngine.UI;
 namespace BlockLeague.UI
 {
     /// <summary>
-    /// "No space left!" revive offer (spec §3.3/§5): a rewarded ad gives a fitting tray, once per game.
-    /// A 5-second countdown, "No thanks" or Android back declines; a failed ad never blocks the flow.
+    /// "No space left!" revive offer (spec §3.3/§5): a rewarded ad once per game, or coins up to three times
+    /// at rising prices. A 5-second countdown, "No thanks" or Android back declines; a failed ad never blocks
+    /// the flow. Too few coins opens the Shop's Coins tab and Back from there returns to this offer.
     /// </summary>
     public sealed class ReviveOffer : UiScreen
     {
@@ -24,22 +25,26 @@ namespace BlockLeague.UI
 
         public override bool IsPopup => true;
         public Button WatchButton { get; private set; }
+        public Button CoinButton { get; private set; }
         public Button NoThanksButton { get; private set; }
 
         protected override void Build()
         {
             var panel = UiFactory.Panel(Content, "Panel", UiTheme.Panel);
-            UiFactory.At(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 980));
+            UiFactory.At(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 1140));
             var top = new Vector2(0.5f, 1f);
             UiFactory.At(UiFactory.Text(panel, "Title", "No space left!", UiTheme.TitleSize), top, new Vector2(0, -130), new Vector2(820, 140));
-            _countdown = UiFactory.At(UiFactory.Text(panel, "Countdown", "5", 160), top, new Vector2(0, -340), new Vector2(400, 200));
+            _countdown = UiFactory.At(UiFactory.Text(panel, "Countdown", "5", 160), top, new Vector2(0, -330), new Vector2(400, 200));
             _countdown.color = UiTheme.Gold;
 
             WatchButton = UiFactory.At(UiFactory.Button(panel, "Watch", "WATCH AD TO CONTINUE", Watch, UiTheme.Positive),
-                top, new Vector2(0, -600), new Vector2(760, 160));
+                top, new Vector2(0, -560), new Vector2(760, 160));
             WatchButton.GetComponentInChildren<TMP_Text>().SetSize(46);
+            CoinButton = UiFactory.At(UiFactory.Button(panel, "Coins", "CONTINUE", PayCoins, UiTheme.Accent),
+                top, new Vector2(0, -760), new Vector2(760, 160));
+            CoinButton.GetComponentInChildren<TMP_Text>().SetSize(46);
             NoThanksButton = UiFactory.At(UiFactory.Button(panel, "NoThanks", "No thanks", Decline, UiTheme.PanelLight),
-                top, new Vector2(0, -810), new Vector2(460, 120));
+                top, new Vector2(0, -960), new Vector2(460, 120));
         }
 
         public override void OnShow()
@@ -47,8 +52,16 @@ namespace BlockLeague.UI
             _left = CountdownSeconds;
             _waitingForAd = false;
             _adToken++;
+            var session = App.Game.Session;
+
+            WatchButton.gameObject.SetActive(session.CanAdRevive);
             WatchButton.interactable = App.Ads.IsRewardedReady;
             WatchButton.GetComponentInChildren<TMP_Text>().text = App.Ads.IsRewardedReady ? "WATCH AD TO CONTINUE" : "Ad not available";
+
+            CoinButton.gameObject.SetActive(session.CanCoinRevive);
+            CoinButton.interactable = true;
+            CoinButton.GetComponentInChildren<TMP_Text>().text = $"CONTINUE  {UiFormat.Number(session.NextCoinReviveCost)} coins";
+
             _countdown.text = Mathf.CeilToInt(_left).ToString();
         }
 
@@ -66,6 +79,7 @@ namespace BlockLeague.UI
                 if (Time.unscaledTime - _adStartedAt < AdTimeoutSeconds) return;
                 _adToken++;
                 _waitingForAd = false;
+                CoinButton.interactable = true;
                 App.Analytics.Log(AnalyticsEvents.AdFailed, (AnalyticsEvents.Placement, AdPlacements.Revive));
                 MarkUnavailable();
             }
@@ -80,22 +94,50 @@ namespace BlockLeague.UI
             _waitingForAd = true;
             _adStartedAt = Time.unscaledTime;
             WatchButton.interactable = false;
+            CoinButton.interactable = false;
             int token = ++_adToken;
             App.Ads.ShowRewarded(AdPlacements.Revive, result =>
             {
                 if (token != _adToken) return; // answered after a timeout or after the offer closed
                 _waitingForAd = false;
+                CoinButton.interactable = true;
                 App.LogRewardedResult(AdPlacements.Revive, result);
                 if (result == AdResult.Completed)
                 {
-                    App.Analytics.Log(AnalyticsEvents.Revive);
-                    _adToken++;
-                    App.Router.Close(this);
-                    App.Game.Session.Revive();
+                    App.Analytics.Log(AnalyticsEvents.Revive, (AnalyticsEvents.Source, AnalyticsEvents.ReviveByAd));
+                    Resume(ReviveSource.Ad);
                     return;
                 }
                 MarkUnavailable();
             });
+        }
+
+        /// <summary>Takes the coins first, then revives; too few coins sends the player to the coin packs.</summary>
+        private void PayCoins()
+        {
+            if (_waitingForAd) return;
+            var session = App.Game.Session;
+            if (!session.CanCoinRevive) return;
+
+            int cost = session.NextCoinReviveCost;
+            var wallet = App.Profile.Wallet;
+            if (wallet.Coins < cost)
+            {
+                _adToken++;
+                App.OpenShopForRevive(cost - wallet.Coins);
+                return;
+            }
+            if (!wallet.TrySpend(cost)) return;
+
+            App.Analytics.Log(AnalyticsEvents.Revive, (AnalyticsEvents.Source, AnalyticsEvents.ReviveByCoins), (AnalyticsEvents.Cost, cost));
+            Resume(ReviveSource.Coins);
+        }
+
+        private void Resume(ReviveSource source)
+        {
+            _adToken++;
+            App.Router.Close(this);
+            App.Game.Session.Revive(source);
         }
 
         private void MarkUnavailable()

@@ -161,12 +161,12 @@ namespace BlockLeague.Core.Tests
         public void Revive_GivesFittingTrayAndResumes()
         {
             var session = Session(FullBoard(new CellPos(0, 0)), new[] { P("O2"), P("O2"), P("O2") });
-            session.Revive();
+            session.Revive(ReviveSource.Ad);
 
             Assert.AreEqual(63 - 3 * 8, session.Board.FilledCount, "revive clears the three fullest lines");
             Assert.AreEqual(SessionState.Playing, session.State);
-            Assert.IsTrue(session.ReviveUsed);
-            Assert.IsFalse(session.CanRevive);
+            Assert.IsTrue(session.AdReviveUsed);
+            Assert.IsFalse(session.CanRevive, "not awaiting a revive any more");
             Assert.IsTrue(session.Tray.All(p => p.HasValue && p.Value.Shape.Id == "1x1"));
             Assert.IsTrue(session.TryPlace(0, new CellPos(0, 0), out _));
         }
@@ -181,6 +181,7 @@ namespace BlockLeague.Core.Tests
                 cells[y * 8 + x] = y == 0 ? (x == 7 ? Board.Empty : 1) : ((x + y) % 2 == 0 ? 1 : Board.Empty);
             var snapshot = Session(Board.FromArray(8, 8, cells), Ones()).ToSnapshot();
             snapshot.ReviveUsed = true;
+            snapshot.CoinRevivesUsed = GameSession.MaxCoinRevives;
             var session = GameSession.FromSnapshot(snapshot, new QueueSource(new[] { P("O3"), P("O3"), P("O3") }), new ScoringConfig());
 
             session.TryPlace(0, new CellPos(0, 3), out _);
@@ -196,8 +197,10 @@ namespace BlockLeague.Core.Tests
         public void Revive_WhenNotAwaiting_IsIgnored()
         {
             var session = Session(new Board(8, 8), Ones());
-            session.Revive();
-            Assert.IsFalse(session.ReviveUsed);
+            session.Revive(ReviveSource.Ad);
+            session.Revive(ReviveSource.Coins);
+            Assert.IsFalse(session.AdReviveUsed);
+            Assert.AreEqual(0, session.CoinRevivesUsed);
             Assert.AreEqual(SessionState.Playing, session.State);
         }
 
@@ -216,7 +219,7 @@ namespace BlockLeague.Core.Tests
             var session = Session(FullBoard(), Ones());
             Assert.AreEqual(SessionState.AwaitingRevive, session.State);
 
-            Assert.DoesNotThrow(() => session.Revive());
+            Assert.DoesNotThrow(() => session.Revive(ReviveSource.Ad));
 
             Assert.AreEqual(64 - 24, session.Board.FilledCount);
             Assert.AreEqual(SessionState.Playing, session.State);
@@ -230,10 +233,97 @@ namespace BlockLeague.Core.Tests
             session.StateChanged += states.Add;
             int score = session.Score;
 
-            session.Revive();
+            session.Revive(ReviveSource.Coins);
 
             Assert.AreEqual(score, session.Score);
             CollectionAssert.AreEqual(new[] { SessionState.Playing }, states);
+        }
+
+        private static GameSession AwaitingRevive(bool adUsed, int coinRevivesUsed)
+        {
+            var snapshot = Session(FullBoard(new CellPos(0, 0)), new[] { P("O2"), P("O2"), P("O2") }).ToSnapshot();
+            snapshot.ReviveUsed = adUsed;
+            snapshot.CoinRevivesUsed = coinRevivesUsed;
+            return GameSession.FromSnapshot(snapshot, new QueueSource(), new ScoringConfig());
+        }
+
+        [TestCase(0, 100)]
+        [TestCase(1, 200)]
+        [TestCase(2, 400)]
+        public void CoinRevive_CostRisesEachTime(int used, int cost)
+        {
+            var session = AwaitingRevive(adUsed: false, coinRevivesUsed: used);
+            Assert.IsTrue(session.CanCoinRevive);
+            Assert.AreEqual(cost, session.NextCoinReviveCost);
+        }
+
+        [Test]
+        public void CoinRevive_AfterThree_IsGone()
+        {
+            var session = AwaitingRevive(adUsed: false, coinRevivesUsed: 3);
+            Assert.IsFalse(session.CanCoinRevive);
+            Assert.AreEqual(0, session.NextCoinReviveCost);
+            Assert.IsTrue(session.CanRevive, "the ad revive is still there");
+
+            session.Revive(ReviveSource.Coins);
+            Assert.AreEqual(SessionState.AwaitingRevive, session.State);
+            Assert.AreEqual(3, session.CoinRevivesUsed);
+        }
+
+        [Test]
+        public void CoinRevive_CountsAndResumes()
+        {
+            var session = AwaitingRevive(adUsed: false, coinRevivesUsed: 1);
+            session.Revive(ReviveSource.Coins);
+
+            Assert.AreEqual(SessionState.Playing, session.State);
+            Assert.AreEqual(2, session.CoinRevivesUsed);
+            Assert.IsFalse(session.AdReviveUsed);
+        }
+
+        [Test]
+        public void AdRevive_OnlyOnce_CoinsStillOffered()
+        {
+            var session = AwaitingRevive(adUsed: true, coinRevivesUsed: 0);
+            Assert.IsFalse(session.CanAdRevive);
+            Assert.IsTrue(session.CanCoinRevive);
+            Assert.IsTrue(session.CanRevive);
+
+            session.Revive(ReviveSource.Ad);
+            Assert.AreEqual(SessionState.AwaitingRevive, session.State, "a spent ad revive is ignored");
+
+            session.Revive(ReviveSource.Coins);
+            Assert.AreEqual(SessionState.Playing, session.State);
+        }
+
+        [Test]
+        public void GameOver_AdUsedButCoinsLeft_StillAwaitsRevive()
+        {
+            var cells = new int[64];
+            for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++)
+                cells[y * 8 + x] = y == 0 ? (x == 7 ? Board.Empty : 1) : ((x + y) % 2 == 0 ? 1 : Board.Empty);
+            var snapshot = Session(Board.FromArray(8, 8, cells), Ones()).ToSnapshot();
+            snapshot.ReviveUsed = true;
+            snapshot.CoinRevivesUsed = 2;
+            var session = GameSession.FromSnapshot(snapshot, new QueueSource(new[] { P("O3"), P("O3"), P("O3") }), new ScoringConfig());
+
+            session.TryPlace(0, new CellPos(0, 3), out _);
+            session.TryPlace(1, new CellPos(2, 3), out _);
+            session.TryPlace(2, new CellPos(7, 0), out var outcome);
+
+            Assert.IsTrue(outcome.GameOver);
+            Assert.AreEqual(SessionState.AwaitingRevive, session.State);
+            Assert.AreEqual(400, session.NextCoinReviveCost);
+        }
+
+        [Test]
+        public void Snapshot_KeepsReviveCounters()
+        {
+            var session = AwaitingRevive(adUsed: true, coinRevivesUsed: 2);
+            var restored = GameSession.FromSnapshot(session.ToSnapshot(), new QueueSource(), new ScoringConfig());
+            Assert.IsTrue(restored.AdReviveUsed);
+            Assert.AreEqual(2, restored.CoinRevivesUsed);
         }
 
         [Test]

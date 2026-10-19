@@ -28,5 +28,11 @@ namespace BlockLeague.Core
         public const string ItemId = "item";
         public const string Offer = "offer";
         public const string Day = "day";
+        public const string Source = "source";
+        public const string Cost = "cost";
+
+        /// <summary>Values of the source parameter on the revive event.</summary>
+        public const string ReviveByAd = "ad";
+        public const string ReviveByCoins = "coins";
     }
 }

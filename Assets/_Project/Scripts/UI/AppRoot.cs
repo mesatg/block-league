@@ -81,6 +81,7 @@ namespace BlockLeague.UI
         public GameHud Hud { get; private set; }
         public PauseMenu Pause { get; private set; }
         public ReviveOffer Revive { get; private set; }
+        private bool _shopReturnsToRevive;
         public ResultsScreen Results { get; private set; }
         public StarterPackPopup StarterPopup { get; private set; }
         public TutorialOverlay Overlay { get; private set; }
@@ -191,9 +192,37 @@ namespace BlockLeague.UI
 
         public void OpenShop(ShopTab tab)
         {
+            _shopReturnsToRevive = false;
             game.SetVisible(false);
             Router.Show(Shop);
             Shop.Open(tab);
+        }
+
+        /// <summary>
+        /// Revive offer with too few coins: the game waits in AwaitingRevive while the Coins tab shows the shortfall.
+        /// Leaving the Shop brings the board and the offer back.
+        /// </summary>
+        public void OpenShopForRevive(int shortfall)
+        {
+            game.SetVisible(false);
+            Router.Show(Shop);
+            Shop.OpenWithShortfall(shortfall);
+            _shopReturnsToRevive = true;
+        }
+
+        /// <summary>Shop's Back: returns to a waiting revive offer, otherwise Home.</summary>
+        public void LeaveShop()
+        {
+            bool toRevive = _shopReturnsToRevive && game.Session != null && game.Session.State == SessionState.AwaitingRevive;
+            _shopReturnsToRevive = false;
+            if (!toRevive)
+            {
+                GoHome();
+                return;
+            }
+            Router.Show(Hud);
+            game.SetVisible(true);
+            Router.ShowPopup(Revive);
         }
 
         /// <summary>Called by Home every time it shows: opens the daily reward when it can be claimed.</summary>

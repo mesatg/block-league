@@ -4,12 +4,19 @@ using System.Collections.Generic;
 namespace BlockLeague.Core
 {
     /// <summary>
-    /// One game of the All-Star rules: place → clear → score → refill → game-over check, with a single revive.
+    /// One game of the All-Star rules: place → clear → score → refill → game-over check, with revives:
+    /// one paid by a rewarded ad and up to <see cref="MaxCoinRevives"/> paid with rising coin costs.
     /// </summary>
     public sealed class GameSession
     {
         /// <summary>Lines a revive empties before handing out a fresh tray (spec §3.3).</summary>
         public const int ReviveClearedLines = 3;
+
+        /// <summary>Coin revives allowed per game, on top of the single ad revive.</summary>
+        public const int MaxCoinRevives = 3;
+
+        /// <summary>Price of the 1st, 2nd and 3rd coin revive in a game.</summary>
+        public static readonly int[] CoinReviveCosts = { 100, 200, 400 };
 
         private readonly ITraySource _source;
         private readonly ScoringConfig _scoring;
@@ -21,9 +28,17 @@ namespace BlockLeague.Core
         public int Score { get; private set; }
         public int Combo => _combo.Combo;
         public SessionState State { get; private set; }
-        public bool ReviveUsed { get; private set; }
+        public bool AdReviveUsed { get; private set; }
+        public int CoinRevivesUsed { get; private set; }
         public int MovesMade { get; private set; }
-        public bool CanRevive => State == SessionState.AwaitingRevive && !ReviveUsed;
+        public bool CanAdRevive => State == SessionState.AwaitingRevive && !AdReviveUsed;
+        public bool CanCoinRevive => State == SessionState.AwaitingRevive && CoinRevivesUsed < MaxCoinRevives;
+        public bool CanRevive => CanAdRevive || CanCoinRevive;
+
+        /// <summary>Coins the next coin revive costs, or 0 once all of them are spent.</summary>
+        public int NextCoinReviveCost => CoinRevivesUsed < MaxCoinRevives ? CoinReviveCosts[CoinRevivesUsed] : 0;
+
+        private bool HasRevivesLeft => !AdReviveUsed || CoinRevivesUsed < MaxCoinRevives;
 
         public event Action<PlaceOutcome> Placed;
         public event Action<SessionState> StateChanged;
@@ -77,10 +92,20 @@ namespace BlockLeague.Core
             return true;
         }
 
-        public void Revive()
+        /// <summary>Spends one revive of the given kind. The caller has already shown the ad or taken the coins.</summary>
+        public void Revive(ReviveSource source)
         {
-            if (!CanRevive) return;
-            ReviveUsed = true;
+            if (source == ReviveSource.Ad)
+            {
+                if (!CanAdRevive) return;
+                AdReviveUsed = true;
+            }
+            else
+            {
+                if (!CanCoinRevive) return;
+                CoinRevivesUsed++;
+            }
+
             Board.ClearFullestLines(ReviveClearedLines); // open up the board, no points for it
             Fill(_source.NextTray(Board, true));
             SetState(SessionState.Playing);
@@ -112,7 +137,8 @@ namespace BlockLeague.Core
                 Score = Score,
                 Combo = _combo.Combo,
                 MovesSinceClear = _combo.MovesSinceClear,
-                ReviveUsed = ReviveUsed,
+                ReviveUsed = AdReviveUsed,
+                CoinRevivesUsed = CoinRevivesUsed,
                 MovesMade = MovesMade,
                 RngState = _source.RngState,
                 State = State,
@@ -130,7 +156,8 @@ namespace BlockLeague.Core
 
             session.Score = s.Score;
             session._combo.Restore(s.Combo, s.MovesSinceClear);
-            session.ReviveUsed = s.ReviveUsed;
+            session.AdReviveUsed = s.ReviveUsed;
+            session.CoinRevivesUsed = Math.Max(0, Math.Min(MaxCoinRevives, s.CoinRevivesUsed));
             session.MovesMade = s.MovesMade;
             session.State = s.State;
             source.RngState = s.RngState;
@@ -142,13 +169,13 @@ namespace BlockLeague.Core
             for (int i = 0; i < _tray.Length; i++) _tray[i] = i < pieces.Length ? pieces[i] : (Piece?)null;
         }
 
-        /// <summary>Moves to AwaitingRevive (or Ended once the revive is spent) when no tray piece fits.</summary>
+        /// <summary>Moves to AwaitingRevive (or Ended once every revive is spent) when no tray piece fits.</summary>
         private bool CheckGameOver()
         {
             foreach (var piece in _tray)
                 if (piece.HasValue && Board.CanPlaceAnywhere(piece.Value.Shape)) return false;
 
-            SetState(ReviveUsed ? SessionState.Ended : SessionState.AwaitingRevive);
+            SetState(HasRevivesLeft ? SessionState.AwaitingRevive : SessionState.Ended);
             return true;
         }
 

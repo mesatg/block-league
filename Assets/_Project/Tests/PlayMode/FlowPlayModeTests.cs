@@ -471,7 +471,7 @@ namespace BlockLeague.Game.Tests
             _app.Revive.WatchButton.onClick.Invoke();
 
             var session = _app.Game.Session;
-            Assert.IsTrue(session.ReviveUsed);
+            Assert.IsTrue(session.AdReviveUsed);
             Assert.AreEqual(SessionState.Playing, session.State, "a revive always leaves room to play");
             Assert.Less(session.Board.FilledCount, filledBefore, "the board was opened up");
             Assert.AreNotSame(_app.Revive, _app.Router.TopPopup);
@@ -514,6 +514,75 @@ namespace BlockLeague.Game.Tests
             Time.timeScale = 10f;
             yield return new WaitForSecondsRealtime(1.5f);
             Assert.AreSame(_app.Results, _app.Router.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Revive_OffersAdAndCoinsTogether()
+        {
+            yield return Launch();
+            PlayUntilReviveOffer();
+            Assert.IsTrue(_app.Revive.WatchButton.gameObject.activeSelf);
+            Assert.IsTrue(_app.Revive.CoinButton.gameObject.activeSelf);
+            Assert.AreEqual("CONTINUE  100 coins", Label(_app.Revive.CoinButton));
+        }
+
+        [UnityTest]
+        public IEnumerator Revive_Coins_Affordable_SpendsAndResumes()
+        {
+            yield return Launch();
+            _app.Profile.Wallet.Add(150 - _app.Profile.Wallet.Coins);
+            PlayUntilReviveOffer();
+            _app.Revive.CoinButton.onClick.Invoke();
+
+            var session = _app.Game.Session;
+            Assert.AreEqual(50, _app.Profile.Wallet.Coins);
+            Assert.AreEqual(1, session.CoinRevivesUsed);
+            Assert.IsFalse(session.AdReviveUsed);
+            Assert.AreEqual(SessionState.Playing, session.State);
+            Assert.AreNotSame(_app.Revive, _app.Router.TopPopup);
+            var revive = _analytics.Events.Last(e => e.name == AnalyticsEvents.Revive);
+            Assert.AreEqual(AnalyticsEvents.ReviveByCoins, revive.p[AnalyticsEvents.Source]);
+            Assert.AreEqual(100, revive.p[AnalyticsEvents.Cost]);
+        }
+
+        [UnityTest]
+        public IEnumerator Revive_AfterAdRevive_OnlyCoinsWithNextPrice()
+        {
+            yield return Launch();
+            _app.Profile.Wallet.Add(1000);
+            PlayUntilReviveOffer();
+            _app.Revive.WatchButton.onClick.Invoke();
+            PlayUntilReviveOffer();
+            Assert.IsFalse(_app.Revive.WatchButton.gameObject.activeSelf, "the ad revive is once per game");
+            _app.Revive.CoinButton.onClick.Invoke();
+            PlayUntilReviveOffer();
+            Assert.AreEqual("CONTINUE  200 coins", Label(_app.Revive.CoinButton));
+        }
+
+        [UnityTest]
+        public IEnumerator Revive_CoinsShort_ShopRoundTripReturnsToOffer()
+        {
+            yield return Launch();
+            int coins = _app.Profile.Wallet.Coins;
+            if (coins > 0) Assert.IsTrue(_app.Profile.Wallet.TrySpend(coins));
+            PlayUntilReviveOffer();
+            _app.Revive.CoinButton.onClick.Invoke();
+
+            Assert.AreSame(_app.Shop, _app.Router.Current);
+            Assert.AreEqual(ShopTab.Coins, _app.Shop.Tab);
+            StringAssert.Contains("100", _app.Shop.ShortfallText.text);
+            Assert.AreEqual("coins_500", _app.Shop.HighlightedPackId);
+            Assert.AreEqual(SessionState.AwaitingRevive, _app.Game.Session.State, "the game waits while the player shops");
+
+            Assert.IsTrue(_app.Router.Back());
+            Assert.AreSame(_app.Hud, _app.Router.Current);
+            Assert.AreSame(_app.Revive, _app.Router.TopPopup);
+            Assert.IsTrue(_app.Game.IsVisible);
+
+            _app.Profile.Wallet.Add(100);
+            _app.Revive.CoinButton.onClick.Invoke();
+            Assert.AreEqual(SessionState.Playing, _app.Game.Session.State);
+            Assert.AreEqual(0, _app.Profile.Wallet.Coins);
         }
 
         [UnityTest]

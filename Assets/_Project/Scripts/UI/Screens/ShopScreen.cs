@@ -47,7 +47,7 @@ namespace BlockLeague.UI
         protected override void Build()
         {
             var top = new Vector2(0.5f, 1f);
-            UiFactory.At(UiFactory.Button(Content, "Back", "< BACK", () => App.GoHome(), UiTheme.PanelLight), new Vector2(0f, 1f), new Vector2(190, -100), new Vector2(300, 110));
+            UiFactory.At(UiFactory.Button(Content, "Back", "< BACK", () => App.LeaveShop(), UiTheme.PanelLight), new Vector2(0f, 1f), new Vector2(190, -100), new Vector2(300, 110));
             UiFactory.At(UiFactory.Text(Content, "Title", "SHOP", UiTheme.TitleSize), top, new Vector2(0, -100), new Vector2(400, 130));
             _coins = UiFactory.At(UiFactory.Text(Content, "Coins", "0 coins", UiTheme.SmallSize, TextAlignmentOptions.Right), new Vector2(1f, 1f), new Vector2(-200, -100), new Vector2(340, 80));
             _coins.color = UiTheme.Gold;
@@ -73,6 +73,25 @@ namespace BlockLeague.UI
         public override void OnShow() => Open(Tab, keepShortfall: false);
 
         public void Open(ShopTab tab) => Open(tab, keepShortfall: false);
+
+        /// <summary>Coins tab with "You need N more coins" and the smallest pack that covers it highlighted.</summary>
+        public void OpenWithShortfall(int shortfall)
+        {
+            ShowShortfall(shortfall);
+            Open(ShopTab.Coins, keepShortfall: true);
+        }
+
+        public override bool OnBack()
+        {
+            App.LeaveShop();
+            return true;
+        }
+
+        private void ShowShortfall(int shortfall)
+        {
+            ShortfallText.text = $"You need {UiFormat.Number(shortfall)} more coins";
+            HighlightedPackId = CoinPacks.SmallestCovering(shortfall);
+        }
 
         private void Open(ShopTab tab, bool keepShortfall)
         {
@@ -165,8 +184,7 @@ namespace BlockLeague.UI
                     }
                     else
                     {
-                        ShortfallText.text = $"You need {UiFormat.Number(check.Shortfall)} more coins";
-                        HighlightedPackId = CoinPacks.SmallestCovering(check.Shortfall);
+                        ShowShortfall(check.Shortfall);
                         Open(ShopTab.Coins, keepShortfall: true);
                     }
                     break;

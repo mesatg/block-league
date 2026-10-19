@@ -17,7 +17,10 @@ namespace BlockLeague.Core
         public int Score;
         public int Combo;
         public int MovesSinceClear;
+        /// <summary>The ad revive is spent. Kept under its old name so earlier saves load unchanged.</summary>
         public bool ReviveUsed;
+        /// <summary>Coin revives spent this game; 0 in saves made before coin revives existed.</summary>
+        public int CoinRevivesUsed;
         public int MovesMade;
         public uint RngState;
         public SessionState State;
