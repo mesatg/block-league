@@ -3,6 +3,7 @@ using BlockLeague.Data;
 using BlockLeague.Services;
 using BlockLeague.UI;
 using NUnit.Framework;
+using UnityEngine.TestTools;
 using UnityEngine;
 
 namespace BlockLeague.Core.Tests
@@ -111,6 +112,57 @@ namespace BlockLeague.Core.Tests
             var s = ServiceFactory.Create(_keyed, RuntimePlatform.Android, false);
             Assert.IsInstanceOf<FakeIapService>(s.Iap);
             Assert.IsTrue(s.Ads.IsRewardedReady);
+        }
+
+        [Test]
+        public void Factory_ThrowingHook_FallsBackToFakeWithOneWarning()
+        {
+            ServiceFactory.RegisterIap(_ => throw new System.Exception("boom"));
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Iap"));
+            var s = ServiceFactory.Create(_keyed, RuntimePlatform.Android, false);
+            Assert.IsInstanceOf<FakeIapService>(s.Iap);
+        }
+
+        [Test]
+        public void Factory_NullReturningHook_FallsBackToFakeWithOneWarning()
+        {
+            ServiceFactory.RegisterHaptics(_ => null);
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Haptics"));
+            var s = ServiceFactory.Create(_keyed, RuntimePlatform.Android, false);
+            Assert.IsInstanceOf<FakeHapticsService>(s.Haptics);
+        }
+
+        [Test]
+        public void Factory_ThrowingAdsHook_FallsBackToNoFillFake()
+        {
+            ServiceFactory.RegisterConsent(_ => new FakeConsentService());
+            ServiceFactory.RegisterAds(_ => throw new System.Exception("boom"));
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Ads"));
+            var s = ServiceFactory.Create(_keyed, RuntimePlatform.Android, false);
+            Assert.IsInstanceOf<FakeAdsService>(s.Ads);
+            Assert.IsFalse(s.Ads.IsRewardedReady);
+        }
+
+        [Test]
+        public void Factory_RealAdsWithoutConsentHook_FallsBackToNoFillFake()
+        {
+            var ads = new FakeAdsService();
+            ServiceFactory.RegisterAds(_ => ads);
+            var s = ServiceFactory.Create(_keyed, RuntimePlatform.Android, false);
+            Assert.AreNotSame(ads, s.Ads);
+            Assert.IsFalse(s.Ads.IsRewardedReady);
+        }
+
+        [Test]
+        public void Factory_RealAdsWithFailedConsentHook_FallsBackToNoFillFake()
+        {
+            var ads = new FakeAdsService();
+            ServiceFactory.RegisterAds(_ => ads);
+            ServiceFactory.RegisterConsent(_ => throw new System.Exception("boom"));
+            LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("Consent"));
+            var s = ServiceFactory.Create(_keyed, RuntimePlatform.Android, false);
+            Assert.AreNotSame(ads, s.Ads);
+            Assert.IsFalse(s.Ads.IsRewardedReady);
         }
     }
 }

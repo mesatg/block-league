@@ -1,0 +1,24 @@
+{
+    "name": "BlockLeague.Platform.Ads",
+    "rootNamespace": "BlockLeague.Platform.Ads",
+    "references": [
+        "BlockLeague.Core",
+        "BlockLeague.Data",
+        "BlockLeague.Services",
+        "BlockLeague.UI",
+        "Unity.LevelPlay"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor",
+        "iOS"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

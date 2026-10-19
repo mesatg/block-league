@@ -43,15 +43,19 @@ namespace BlockLeague.UI
             {
                 if (isEditor || config.forceFakesOnDevice) return Fakes();
 
+                var consent = Safe("Consent", _consent, config, () => new FakeConsentService { Needs = false }, out bool realConsent);
+                // Real ads only run together with real consent: never show ads without a consent adapter in place.
+                var ads = config.HasAdKeys(platform) && realConsent
+                    ? Safe("Ads", _ads, config, () => new FakeAdsService { Ready = false }, out _)
+                    : new FakeAdsService { Ready = false };
+
                 return new AppServices
                 {
-                    Ads = config.HasAdKeys(platform) && _ads != null
-                        ? _ads(config)
-                        : new FakeAdsService { Ready = false },
-                    Iap = _iap != null ? _iap(config) : new FakeIapService(),
-                    Consent = _consent != null ? _consent(config) : new FakeConsentService { Needs = false },
-                    Analytics = _analytics != null ? _analytics(config) : new NullAnalyticsService(),
-                    Haptics = _haptics != null ? _haptics(config) : new FakeHapticsService(),
+                    Ads = ads,
+                    Iap = Safe("Iap", _iap, config, () => new FakeIapService(), out _),
+                    Consent = consent,
+                    Analytics = Safe("Analytics", _analytics, config, () => new NullAnalyticsService(), out _),
+                    Haptics = Safe("Haptics", _haptics, config, () => new FakeHapticsService(), out _),
                     Clock = new SystemClock(),
                 };
             }
@@ -59,6 +63,32 @@ namespace BlockLeague.UI
             {
                 if (owned) UnityEngine.Object.DestroyImmediate(config);
             }
+        }
+
+        /// <summary>
+        /// Runs a registered hook. No hook: the fallback, silently. A hook that throws or returns null: the fallback
+        /// plus one warning, so a broken adapter degrades to a fake instead of breaking startup.
+        /// </summary>
+        private static T Safe<T>(string name, Func<PlatformConfig, T> create, PlatformConfig config, Func<T> fallback, out bool real)
+            where T : class
+        {
+            real = false;
+            if (create == null) return fallback();
+            try
+            {
+                var service = create(config);
+                if (service != null)
+                {
+                    real = true;
+                    return service;
+                }
+                Debug.LogWarning($"{name} adapter returned null; using the fake.");
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"{name} adapter failed ({e.GetType().Name}: {e.Message}); using the fake.");
+            }
+            return fallback();
         }
 
         private static AppServices Fakes() => new AppServices
