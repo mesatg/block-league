@@ -14,13 +14,11 @@ namespace BlockLeague.Platform.Ads
     /// <see cref="Initialize"/> only has to run after the consent flow. Every SDK callback may arrive on a background
     /// thread, so callbacks only set flags; all SDK calls and game callbacks happen on the main thread through
     /// <see cref="MainThreadPump"/>. A show always ends in exactly one game callback: a full-screen ad that has not
-    /// started within <see cref="StartTimeoutSeconds"/> counts as failed, and <see cref="StuckTimeoutSeconds"/> is
+    /// started within <see cref="AdShowState.StartTimeoutSeconds"/> counts as failed, and <see cref="AdShowState.StuckTimeoutSeconds"/> is
     /// the last-resort net for an ad that started but never reported closing.
     /// </summary>
     public sealed class LevelPlayAdsService : IAdsService, IMainThreadTickable
     {
-        public const float StartTimeoutSeconds = 8f;
-        public const float StuckTimeoutSeconds = 180f;
         private const int MaxBackoffSeconds = 64;
 
         private readonly string _appKey;
@@ -36,8 +34,8 @@ namespace BlockLeague.Platform.Ads
         private bool _adsCreated;
         private LevelPlayRewardedAd _rewarded;
         private LevelPlayInterstitialAd _interstitial;
-        private volatile Attempt _rewardedShow;
-        private volatile Attempt _interstitialShow;
+        private volatile AdShowState _rewardedShow;
+        private volatile AdShowState _interstitialShow;
 
         public LevelPlayAdsService(string appKey, string rewardedUnit, string interstitialUnit)
         {
@@ -98,17 +96,17 @@ namespace BlockLeague.Platform.Ads
             _rewarded = new LevelPlayRewardedAd(_rewardedUnit);
             _rewarded.OnAdLoaded += _ => _rewardedLoad.Succeeded();
             _rewarded.OnAdLoadFailed += _ => _rewardedLoad.Failed();
-            _rewarded.OnAdDisplayed += _ => { var a = _rewardedShow; if (a != null) a.Displayed = true; };
-            _rewarded.OnAdRewarded += (_, _) => { var a = _rewardedShow; if (a != null) a.Rewarded = true; };
-            _rewarded.OnAdClosed += _ => { var a = _rewardedShow; a?.Result.Post(a.Rewarded ? AdResult.Completed : AdResult.Skipped); };
-            _rewarded.OnAdDisplayFailed += (_, _) => _rewardedShow?.Result.Post(AdResult.Failed);
+            _rewarded.OnAdDisplayed += _ => { var a = _rewardedShow; if (a != null) a.Displayed(); };
+            _rewarded.OnAdRewarded += (_, _) => { var a = _rewardedShow; if (a != null) a.Rewarded(); };
+            _rewarded.OnAdClosed += _ => { var a = _rewardedShow; a?.Closed(); };
+            _rewarded.OnAdDisplayFailed += (_, _) => _rewardedShow?.DisplayFailed();
 
             _interstitial = new LevelPlayInterstitialAd(_interstitialUnit);
             _interstitial.OnAdLoaded += _ => _interstitialLoad.Succeeded();
             _interstitial.OnAdLoadFailed += _ => _interstitialLoad.Failed();
-            _interstitial.OnAdDisplayed += _ => { var a = _interstitialShow; if (a != null) a.Displayed = true; };
-            _interstitial.OnAdClosed += _ => _interstitialShow?.Result.Post(AdResult.Completed);
-            _interstitial.OnAdDisplayFailed += (_, _) => _interstitialShow?.Result.Post(AdResult.Failed);
+            _interstitial.OnAdDisplayed += _ => { var a = _interstitialShow; if (a != null) a.Displayed(); };
+            _interstitial.OnAdClosed += _ => _interstitialShow?.Closed();
+            _interstitial.OnAdDisplayFailed += (_, _) => _interstitialShow?.DisplayFailed();
 
             _rewarded.LoadAd();
             _interstitial.LoadAd();
@@ -121,14 +119,13 @@ namespace BlockLeague.Platform.Ads
                 done?.Invoke(AdResult.Failed);
                 return;
             }
-            _rewardedShow = new Attempt(result =>
+            _rewardedShow = new AdShowState(result =>
             {
                 _rewardedShow = null;
                 _rewardedLoad.Reload();
                 done?.Invoke(result);
-            });
-            MainThreadPump.Register(_rewardedShow.Result);
-            MainThreadPump.Register(_rewardedShow.StartGuard);
+            }, true);
+            MainThreadPump.Register(_rewardedShow);
             _rewarded.ShowAd(placement);
         }
 
@@ -139,30 +136,14 @@ namespace BlockLeague.Platform.Ads
                 done?.Invoke();
                 return;
             }
-            _interstitialShow = new Attempt(_ =>
+            _interstitialShow = new AdShowState(_ =>
             {
                 _interstitialShow = null;
                 _interstitialLoad.Reload();
                 done?.Invoke();
-            });
-            MainThreadPump.Register(_interstitialShow.Result);
-            MainThreadPump.Register(_interstitialShow.StartGuard);
+            }, false);
+            MainThreadPump.Register(_interstitialShow);
             _interstitial.ShowAd(placement);
-        }
-
-        /// <summary>One show: the exactly-once result plus the guard that fails an ad that never starts.</summary>
-        private sealed class Attempt
-        {
-            public volatile bool Displayed;
-            public volatile bool Rewarded;
-            public readonly MainThreadOnce<AdResult> Result;
-            public readonly MainThreadOnce<AdResult> StartGuard;
-
-            public Attempt(Action<AdResult> finish)
-            {
-                Result = new MainThreadOnce<AdResult>(finish, StuckTimeoutSeconds, AdResult.Failed);
-                StartGuard = new MainThreadOnce<AdResult>(r => { if (!Displayed) Result.Post(r); }, StartTimeoutSeconds, AdResult.Failed);
-            }
         }
 
         /// <summary>Runs an action later on the main thread; each failure doubles the delay (2, 4 ... 64 s).</summary>

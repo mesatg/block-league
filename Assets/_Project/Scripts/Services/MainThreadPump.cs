@@ -5,7 +5,7 @@ namespace BlockLeague.Services
 {
     /// <summary>
     /// Hidden, persistent MonoBehaviour that ticks registered <see cref="IMainThreadTickable"/>s each frame (on
-    /// unscaled time, so a paused game still honours ad timeouts) and drops them once done.
+    /// unscaled, pause-aware time via <see cref="PumpClock"/>) and drops them once done.
     /// </summary>
     public sealed class MainThreadPump : MonoBehaviour
     {
@@ -25,9 +25,16 @@ namespace BlockLeague.Services
             _instance._items.Add(item);
         }
 
-        private void Update()
+        private readonly PumpClock _clock = new PumpClock();
+
+        private void OnApplicationPause(bool paused) => _clock.SetPaused(paused, Time.unscaledTime);
+        private void OnApplicationFocus(bool focused) => _clock.SetPaused(!focused, Time.unscaledTime);
+
+        // LateUpdate, not Update: SDK callbacks queued while the app was paused run in the player loop's delayed-task
+        // phase on the first resumed frame, before LateUpdate, so they beat any deadline guard.
+        private void LateUpdate()
         {
-            float now = Time.unscaledTime;
+            float now = _clock.Advance(Time.unscaledTime);
             for (int i = _items.Count - 1; i >= 0; i--)
             {
                 var item = _items[i];
