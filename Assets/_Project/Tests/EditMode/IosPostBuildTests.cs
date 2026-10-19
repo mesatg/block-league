@@ -10,6 +10,7 @@ namespace BlockLeague.Core.Tests
             "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n" +
             "<plist version=\"1.0\"><dict>" +
             "<key>CFBundleName</key><string>Block League</string>" +
+            "<key>Blank</key><string>  </string>" +
             "<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key><true/>" +
             "</dict></plist>";
 
@@ -21,6 +22,7 @@ namespace BlockLeague.Core.Tests
             StringAssert.DoesNotContain("<true", xml);
             StringAssert.Contains("<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>", xml);
             StringAssert.Contains("<string>Block League</string>", xml);
+            StringAssert.Contains("<string>  </string>", xml, "a whitespace-only value is kept");
             StringAssert.Contains("PropertyList-1.0.dtd\">", xml); // DOCTYPE kept, without an empty "[]" subset
         }
 

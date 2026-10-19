@@ -60,9 +60,13 @@ namespace BlockLeague.Editor
         public static string EditPlistXml(string xml, System.Action<XElement> edit)
         {
             // Keep the DOCTYPE but never fetch Apple's DTD.
-            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Parse, XmlResolver = null, IgnoreWhitespace = true };
+            var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Parse, XmlResolver = null };
             XDocument doc;
             using (var reader = XmlReader.Create(new StringReader(xml), settings)) doc = XDocument.Load(reader);
+            // Drop the layout whitespace between elements so the saved file is indented evenly, but never touch a
+            // value: a <string> that holds only whitespace keeps it.
+            foreach (var text in doc.DescendantNodes().OfType<XText>().Where(t => string.IsNullOrWhiteSpace(t.Value) && t.Parent?.Name != "string").ToList())
+                text.Remove();
             if (doc.DocumentType != null && string.IsNullOrEmpty(doc.DocumentType.InternalSubset)) doc.DocumentType.InternalSubset = null; // no "[]"
             var dict = doc.Root?.Element("dict") ?? throw new InvalidDataException("Info.plist has no root dict.");
             edit(dict);
