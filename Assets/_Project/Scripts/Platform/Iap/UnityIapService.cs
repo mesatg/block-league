@@ -32,8 +32,7 @@ namespace BlockLeague.Platform.Iap
         private bool _initializeCalled;
         private bool _productsLoaded;
         private bool _purchasesFetchedThisCycle;
-        private bool _connecting;
-        private readonly IapBackoff _backoff = new IapBackoff();
+        private readonly IapRetryPolicy _retry = new IapRetryPolicy();
         private float? _retryDelayRequested;
         private float? _retryDueAt;
 
@@ -101,42 +100,45 @@ namespace BlockLeague.Platform.Iap
                 _ready.Post(false);
                 // Orders are routed by product id, so interrupted purchases can still replay without product metadata.
                 FetchPurchasesOnce();
-                ScheduleRetry();
+                ScheduleRetry(_retry.ProductsFetched(false));
             });
             c.OnStoreDisconnected += failure => Enqueue(() =>
             {
                 Debug.LogWarning($"Unity IAP: store disconnected: {failure?.message}");
                 _ready.Post(false);
                 _router.OnDisconnected(); // the open call can no longer finish; a late order still arrives as a delivery
-                ScheduleRetry();
+                ScheduleRetry(_retry.Disconnected());
             });
         }
 
-        /// <summary>Connects (if needed), then fetches products. Failure schedules a retry with backoff.</summary>
+        /// <summary>
+        /// Connects (if needed), then fetches products. A failed Connect does not throw (the SDK raises
+        /// OnStoreDisconnected and completes the task), so the real connection state decides whether it worked.
+        /// </summary>
         private async void ConnectCycle()
         {
-            _connecting = true;
+            _retry.BeginCycle();
             try
             {
                 if (_controller.GetConnectionState() != ConnectionState.Connected) await _controller.Connect();
-                Enqueue(OnConnected);
+                Enqueue(() => OnConnectReturned(_controller.GetConnectionState() == ConnectionState.Connected));
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"Unity IAP: connect failed: {e.GetType().Name}: {e.Message}");
                 _ready.Post(false);
-                Enqueue(() =>
-                {
-                    _connecting = false;
-                    ScheduleRetry();
-                });
+                Enqueue(() => OnConnectReturned(false));
             }
         }
 
-        private void OnConnected()
+        private void OnConnectReturned(bool connected)
         {
-            _connecting = false;
-            _backoff.Reset();
+            var retry = _retry.ConnectFinished(connected);
+            if (!connected)
+            {
+                ScheduleRetry(retry);
+                return;
+            }
             _purchasesFetchedThisCycle = false;
             try
             {
@@ -146,7 +148,7 @@ namespace BlockLeague.Platform.Iap
             {
                 Debug.LogWarning($"Unity IAP: product fetch failed to start: {e.GetType().Name}: {e.Message}");
                 FetchPurchasesOnce();
-                ScheduleRetry();
+                ScheduleRetry(_retry.ProductsFetched(false));
             }
         }
 
@@ -159,11 +161,10 @@ namespace BlockLeague.Platform.Iap
             catch (Exception e) { Debug.LogWarning($"Unity IAP: purchase fetch failed to start: {e.GetType().Name}: {e.Message}"); }
         }
 
-        /// <summary>Main thread. Asks for another connect cycle after the backoff delay (2, 4 ... 60 s); one at a time.</summary>
-        private void ScheduleRetry()
+        /// <summary>Main thread. Asks for another connect cycle after the policy's delay (2, 4 ... 60 s); null means none.</summary>
+        private void ScheduleRetry(float? delay)
         {
-            if (_connecting || _retryDelayRequested.HasValue || _retryDueAt.HasValue) return;
-            _retryDelayRequested = _backoff.NextDelay();
+            if (delay.HasValue) _retryDelayRequested = delay;
         }
 
         private static List<ProductDefinition> ProductDefinitions()
@@ -282,6 +283,7 @@ namespace BlockLeague.Platform.Iap
         {
             _productsLoaded = products != null && products.Count > 0;
             _ready.Post(_productsLoaded);
+            ScheduleRetry(_retry.ProductsFetched(_productsLoaded));
             FetchPurchasesOnce();
         }
 

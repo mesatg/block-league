@@ -311,4 +311,95 @@ namespace BlockLeague.Core.Tests
             Assert.AreEqual(0, _wallet.Coins);
         }
     }
+
+    public class IapRetryPolicyTests
+    {
+        private IapRetryPolicy _p;
+
+        [SetUp]
+        public void SetUp() => _p = new IapRetryPolicy();
+
+        // One cycle whose Connect returns without throwing but leaves the store disconnected (the SDK's real behaviour).
+        private float? FailedConnectCycle()
+        {
+            _p.BeginCycle();
+            var fromDisconnectEvent = _p.Disconnected();
+            Assert.IsNull(fromDisconnectEvent, "the disconnect raised inside the cycle is not a second failure");
+            return _p.ConnectFinished(false);
+        }
+
+        // A cycle that connects but whose product fetch fails.
+        private float? ConnectedButProductsFailCycle()
+        {
+            _p.BeginCycle();
+            Assert.IsNull(_p.ConnectFinished(true));
+            return _p.ProductsFetched(false);
+        }
+
+        [Test]
+        public void RepeatedConnectFailures_GrowTwoToSixty()
+        {
+            var delays = new List<float?>();
+            for (int i = 0; i < 7; i++) delays.Add(FailedConnectCycle());
+            CollectionAssert.AreEqual(new float?[] { 2, 4, 8, 16, 32, 60, 60 }, delays);
+        }
+
+        [Test]
+        public void ConnectedButProductsFailing_AlsoGrows()
+        {
+            var delays = new List<float?>();
+            for (int i = 0; i < 4; i++) delays.Add(ConnectedButProductsFailCycle());
+            CollectionAssert.AreEqual(new float?[] { 2, 4, 8, 16 }, delays);
+        }
+
+        [Test]
+        public void MixedFailures_KeepGrowing()
+        {
+            Assert.AreEqual(2f, FailedConnectCycle());
+            Assert.AreEqual(4f, ConnectedButProductsFailCycle());
+            Assert.AreEqual(8f, FailedConnectCycle());
+        }
+
+        [Test]
+        public void ProductsFetched_ResetsTheBackoff()
+        {
+            FailedConnectCycle();
+            FailedConnectCycle();
+            _p.BeginCycle();
+            _p.ConnectFinished(true);
+            Assert.IsNull(_p.ProductsFetched(true));
+            Assert.AreEqual(2f, FailedConnectCycle());
+        }
+
+        [Test]
+        public void DisconnectAfterSuccess_StartsAgainAtTwo()
+        {
+            FailedConnectCycle();
+            FailedConnectCycle();
+            _p.BeginCycle();
+            _p.ConnectFinished(true);
+            _p.ProductsFetched(true);
+            Assert.AreEqual(2f, _p.Disconnected());
+        }
+
+        [Test]
+        public void ConnectedWithoutProductsFetched_DoesNotReset()
+        {
+            Assert.AreEqual(2f, FailedConnectCycle());
+            _p.BeginCycle();
+            _p.ConnectFinished(true);
+            Assert.AreEqual(4f, _p.ProductsFetched(false));
+        }
+
+        [Test]
+        public void OnlyOneRetryIsPendingAtATime()
+        {
+            Assert.AreEqual(2f, _p.Disconnected());
+            Assert.IsNull(_p.Disconnected());
+            Assert.IsNull(_p.ProductsFetched(false));
+            _p.BeginCycle();
+            _p.ConnectFinished(true);
+            Assert.AreEqual(4f, _p.ProductsFetched(false));
+        }
+    }
 }
