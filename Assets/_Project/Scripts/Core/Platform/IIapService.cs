@@ -37,6 +37,12 @@ namespace BlockLeague.Core
         /// </summary>
         event Action<string, string> PurchaseRestored;
 
+        /// <summary>
+        /// The non-consumables the store reports as already owned (finished purchases), raised after each purchase
+        /// fetch (every launch). The app grants their entitlements only, never coins, so a reinstall shows them owned.
+        /// </summary>
+        event Action<IReadOnlyList<string>> StoreOwnedFetched;
+
         /// <summary>Tells the store the grant for this transaction is saved, so it can finish the transaction.</summary>
         void ConfirmPurchase(string transactionId);
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using BlockLeague.Core;
 using BlockLeague.Data;
 using BlockLeague.Game;
@@ -109,6 +110,7 @@ namespace BlockLeague.UI
 
             Iap.PurchaseCompleted += GrantPurchase;
             Iap.PurchaseRestored += GrantRestore;
+            Iap.StoreOwnedFetched += ApplyStoreOwned;
             Iap.Initialize(_ => { });
         }
 
@@ -218,6 +220,7 @@ namespace BlockLeague.UI
             {
                 Iap.PurchaseCompleted -= GrantPurchase;
                 Iap.PurchaseRestored -= GrantRestore;
+                Iap.StoreOwnedFetched -= ApplyStoreOwned;
             }
         }
 
@@ -261,21 +264,32 @@ namespace BlockLeague.UI
             });
         }
 
-        /// <summary>Grant → save (ApplyPurchase saves) → confirm to the store → refresh the Shop if it is showing.</summary>
+        /// <summary>
+        /// Grant → save (ApplyPurchase saves) → confirm to the store → refresh the Shop if it is showing. The store is
+        /// confirmed only when the save succeeded; otherwise it re-delivers the order (next launch at the latest), the
+        /// grant is deduplicated by its transaction id, saved again and then confirmed.
+        /// </summary>
         private void GrantPurchase(string productId, string transactionId)
         {
-            if (Profile.ApplyPurchase(productId, transactionId) == GrantResult.Granted)
+            if (Profile.ApplyPurchase(productId, transactionId, out bool saved) == GrantResult.Granted)
                 Analytics.Log(AnalyticsEvents.IapPurchase, (AnalyticsEvents.ProductId, productId));
-            Iap.ConfirmPurchase(transactionId);
+            if (saved) Iap.ConfirmPurchase(transactionId);
             RefreshShop();
         }
 
-        /// <summary>A restored non-consumable: entitlements only (never coins) → save → confirm → refresh the Shop.</summary>
+        /// <summary>A restored non-consumable: entitlements only (never coins) → save → confirm (only if saved) → refresh the Shop.</summary>
         private void GrantRestore(string productId, string transactionId)
         {
             Profile.Iap.Restore(productId);
+            if (Profile.Save()) Iap.ConfirmPurchase(transactionId);
+            RefreshShop();
+        }
+
+        /// <summary>Non-consumables the store says are owned (e.g. after a reinstall): entitlements only, never coins.</summary>
+        private void ApplyStoreOwned(IReadOnlyList<string> productIds)
+        {
+            foreach (var id in productIds) Profile.Iap.Restore(id);
             Profile.Save();
-            Iap.ConfirmPurchase(transactionId);
             RefreshShop();
         }
 

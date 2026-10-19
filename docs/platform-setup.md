@@ -106,6 +106,7 @@ With real keys:
 - Rewarded ad: the reward arrives after the ad closes (grace period), not before.
 - Android: the game resumes correctly after an ad pauses the activity.
 - Store: disconnect and reconnect the store connection; restore purchases on a fresh install. Test both StoreKit 1 and StoreKit 2 on iOS. On StoreKit 2, confirm a restored `starter_pack` or `champion_pack` does NOT grant the coins again.
+- Store (StoreKit 2 and Google Play): buy `starter_pack`, delete the app, reinstall. On launch the Shop shows the pack owned (no coins added). Then try to buy `starter_pack` again (on iOS the store offers it for free): coins must stay unchanged.
 - Consent: the UMP form appears on first launch (use a UMP debug geography); Settings > "Manage privacy choices" shows the privacy options form.
 - Consent (EEA debug geography): choose "Do not consent" → no Firebase events in DebugView and LevelPlay logs consent false; choose "Consent" → events appear. Leave the form open for more than 10 s: the game must not start behind it.
 - Consent offline: first launch in airplane mode (launch continues after 10 s, ads not personalized), then launch online: the UMP form appears.

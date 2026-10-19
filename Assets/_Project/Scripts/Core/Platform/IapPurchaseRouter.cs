@@ -15,6 +15,7 @@ namespace BlockLeague.Core
         private string _requestProduct;
         private Action<PurchaseOutcome, string> _requestDone;
         private readonly HashSet<string> _outstanding = new HashSet<string>();
+        private readonly HashSet<string> _storeOwned = new HashSet<string>();
 
         /// <summary>(productId, transactionId) of a purchase to grant outside a Purchase call.</summary>
         public event Action<string, string> Delivered;
@@ -39,10 +40,23 @@ namespace BlockLeague.Core
             return true;
         }
 
+        /// <summary>
+        /// The non-consumables the store's latest purchase fetch lists as already owned (finished orders). A later
+        /// order for one of them is a restore, whatever its ids say: StoreKit 2 answers a re-purchase of an owned
+        /// non-consumable after a reinstall with a transaction that looks new, and granting its coins again would be
+        /// free money. Replaces the previous list; null clears it.
+        /// </summary>
+        public void SetStoreOwned(IEnumerable<string> productIds)
+        {
+            _storeOwned.Clear();
+            foreach (var id in IapCatalog.OwnedNonConsumables(productIds)) _storeOwned.Add(id);
+        }
+
+        /// <param name="restored">The store marked the order as a restore (e.g. Apple's original transaction id differs).</param>
         public void OnPending(string productId, string transactionId, bool restored = false)
         {
             if (!_outstanding.Add(transactionId)) return;
-            if (restored && IapCatalog.IsNonConsumable(productId))
+            if ((restored || _storeOwned.Contains(productId)) && IapCatalog.IsNonConsumable(productId))
             {
                 // Nothing was bought: a Purchase call for this product ends without a charge, the entitlement still arrives.
                 if (_requestDone != null && _requestProduct == productId) Answer(PurchaseOutcome.Cancelled, null);

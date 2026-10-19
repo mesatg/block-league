@@ -244,6 +244,44 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void StoreOwnedNonConsumable_BoughtAgain_IsARestoreNotANewPurchase()
+        {
+            // StoreKit 2 after a reinstall: re-buying an owned starter_pack returns a transaction whose original id
+            // equals its id, so only the store's own entitlement list shows that nothing new was paid.
+            var restored = new List<(string, string)>();
+            _router.Restored += (p, t) => restored.Add((p, t));
+            _router.SetStoreOwned(new[] { "starter_pack", "coins_500" });
+            Begin("starter_pack");
+            _router.OnPending("starter_pack", "tx1");
+            CollectionAssert.AreEqual(new[] { ("starter_pack", "tx1") }, restored);
+            CollectionAssert.AreEqual(new[] { (PurchaseOutcome.Cancelled, (string)null) }, _answers);
+            Assert.IsEmpty(_delivered);
+        }
+
+        [Test]
+        public void StoreOwned_ConsumableOrOtherProduct_StaysAPurchase()
+        {
+            var restored = 0;
+            _router.Restored += (p, t) => restored++;
+            _router.SetStoreOwned(new[] { "starter_pack", "coins_500" });
+            _router.OnPending("coins_500", "tx1");
+            _router.OnPending("champion_pack", "tx2");
+            Assert.AreEqual(0, restored);
+            CollectionAssert.AreEqual(new[] { ("coins_500", "tx1"), ("champion_pack", "tx2") }, _delivered);
+        }
+
+        [Test]
+        public void StoreOwned_IsReplacedByTheLatestFetch()
+        {
+            var restored = 0;
+            _router.Restored += (p, t) => restored++;
+            _router.SetStoreOwned(new[] { "remove_ads" });
+            _router.SetStoreOwned(null);
+            _router.OnPending("remove_ads", "tx1");
+            Assert.AreEqual(0, restored);
+        }
+
+        [Test]
         public void Request_IsAnsweredExactlyOnce()
         {
             Begin("coins_500");

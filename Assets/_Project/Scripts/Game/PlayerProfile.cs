@@ -45,17 +45,23 @@ namespace BlockLeague.Game
             Save(); // persists the first-open time on a fresh install
         }
 
-        /// <summary>Never throws; a failed write is logged and simply retried by the next save.</summary>
-        public void Save()
+        /// <summary>Never throws; a failed write is logged and simply retried by the next save. True when it was written.</summary>
+        public bool Save()
         {
-            if (!_save.Save(State)) Debug.LogWarning("Block League: saving the profile failed; will retry on the next save.");
+            if (_save.Save(State)) return true;
+            Debug.LogWarning("Block League: saving the profile failed; will retry on the next save.");
+            return false;
         }
 
-        /// <summary>Grants a store purchase and saves even when it changed no coins (e.g. Remove Ads).</summary>
-        public GrantResult ApplyPurchase(string productId, string transactionId)
+        /// <summary>
+        /// Grants a store purchase (once per transaction) and saves, also when it changed no coins (e.g. Remove Ads)
+        /// and when the transaction was already granted (a re-delivery whose earlier save or confirm failed).
+        /// <paramref name="saved"/> tells whether the grant is on disk, i.e. whether the store may be told to confirm.
+        /// </summary>
+        public GrantResult ApplyPurchase(string productId, string transactionId, out bool saved)
         {
             var result = Iap.Apply(productId, transactionId);
-            if (result == GrantResult.Granted) Save();
+            saved = result != GrantResult.UnknownProduct && Save();
             return result;
         }
     }

@@ -57,6 +57,7 @@ namespace BlockLeague.Game.Tests
             AppRoot.ConsentTimeoutSeconds = 10f;
             PlayerProfile.SaveDirectoryOverride = null;
             Time.timeScale = 1f;
+            if (File.Exists(_saveDir)) File.Delete(_saveDir);
             if (Directory.Exists(_saveDir)) Directory.Delete(_saveDir, true);
         }
 
@@ -902,6 +903,57 @@ namespace BlockLeague.Game.Tests
             Assert.IsTrue(_app.Profile.State.RemoveAds);
             Assert.IsTrue(new PlayerProfile(_clock).State.RemoveAds, "saved");
             CollectionAssert.Contains(_iap.Confirmed, tx);
+        }
+
+        /// <summary>Makes every save fail: the save folder becomes a plain file.</summary>
+        private void BreakSaving()
+        {
+            if (Directory.Exists(_saveDir)) Directory.Delete(_saveDir, true);
+            File.WriteAllText(_saveDir, "not a folder");
+        }
+
+        private void RepairSaving() => File.Delete(_saveDir);
+
+        [UnityTest]
+        public IEnumerator Purchase_SaveFailed_IsNotConfirmed_RedeliveryConfirmsWithoutRegranting()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            BreakSaving();
+            string tx = _iap.DeliverLater("coins_500");
+            Assert.AreEqual(500, _app.Profile.State.Coins);
+            CollectionAssert.IsEmpty(_iap.Confirmed, "an unsaved grant is not confirmed");
+
+            RepairSaving();
+            _iap.Redeliver("coins_500", tx);
+            Assert.AreEqual(500, _app.Profile.State.Coins, "the re-delivery is not granted twice");
+            Assert.AreEqual(500, new PlayerProfile(_clock).State.Coins, "saved now");
+            CollectionAssert.AreEqual(new[] { tx }, _iap.Confirmed);
+        }
+
+        [UnityTest]
+        public IEnumerator Restore_SaveFailed_IsNotConfirmed()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            BreakSaving();
+            _iap.DeliverRestoredLater(IapRewards.RemoveAdsId);
+            CollectionAssert.IsEmpty(_iap.Confirmed);
+            RepairSaving();
+        }
+
+        [UnityTest]
+        public IEnumerator StoreOwnedFetched_ShowsOwnedWithoutCoins()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            Assert.IsTrue(_app.Shop.HasCard("starter_pack"));
+            _iap.RaiseStoreOwnedFetched(IapRewards.StarterPackId);
+
+            Assert.AreEqual(0, _app.Profile.State.Coins, "a store-owned pack never gives coins again");
+            Assert.IsTrue(_app.Profile.State.Offers.StarterPackBought);
+            Assert.IsTrue(new PlayerProfile(_clock).State.RemoveAds, "saved");
+            Assert.IsFalse(_app.Shop.HasCard("starter_pack"), "the Shop refreshed");
+            Assert.AreEqual("OWNED", Label(_app.Shop.ProductButton("remove_ads")));
         }
 
         [UnityTest]

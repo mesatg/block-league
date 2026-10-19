@@ -26,6 +26,11 @@ namespace BlockLeague.Services
 
         public event Action<string, string> PurchaseRestored;
 
+        public event Action<IReadOnlyList<string>> StoreOwnedFetched;
+
+        /// <summary>Raises <see cref="StoreOwnedFetched"/>, like the store's launch fetch on a reinstall.</summary>
+        public void RaiseStoreOwnedFetched(params string[] productIds) => StoreOwnedFetched?.Invoke(productIds);
+
         /// <summary>Raises <see cref="PurchaseRestored"/> with a fresh transaction id and returns that id.</summary>
         public string DeliverRestoredLater(string productId)
         {
@@ -68,6 +73,9 @@ namespace BlockLeague.Services
             PurchaseCompleted?.Invoke(productId, tx);
             return tx;
         }
+
+        /// <summary>Raises <see cref="PurchaseCompleted"/> again for an unconfirmed transaction, like the store's next launch.</summary>
+        public void Redeliver(string productId, string transactionId) => PurchaseCompleted?.Invoke(productId, transactionId);
 
         public void ConfirmPurchase(string transactionId)
         {

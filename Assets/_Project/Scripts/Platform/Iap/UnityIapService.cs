@@ -52,6 +52,7 @@ namespace BlockLeague.Platform.Iap
 
         public event Action<string, string> PurchaseCompleted;
         public event Action<string, string> PurchaseRestored;
+        public event Action<IReadOnlyList<string>> StoreOwnedFetched;
 
         public bool Done => false; // lives for the whole session on the pump
 
@@ -322,12 +323,19 @@ namespace BlockLeague.Platform.Iap
         private void HandlePurchasesFetched(Orders orders)
         {
             var owned = new List<string>();
+            var finished = new List<string>();
             if (orders != null)
             {
-                foreach (var o in orders.ConfirmedOrders) owned.Add(ProductIdOf(o));
+                foreach (var o in orders.ConfirmedOrders) finished.Add(ProductIdOf(o));
+                owned.AddRange(finished);
                 foreach (var o in orders.PendingOrders) owned.Add(ProductIdOf(o));
             }
+            // Finished non-consumables are owned already: a later order for one is a restore (StoreKit 2 re-purchase
+            // after a reinstall looks like a new transaction), and the app shows them owned right away.
+            var storeOwned = IapCatalog.OwnedNonConsumables(finished);
+            _router.SetStoreOwned(storeOwned);
             CompleteRestores(IapCatalog.OwnedNonConsumables(owned));
+            if (storeOwned.Count > 0) StoreOwnedFetched?.Invoke(storeOwned);
         }
 
         private void CompleteRestores(IReadOnlyList<string> owned)
