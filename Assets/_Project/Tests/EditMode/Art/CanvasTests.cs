@@ -98,5 +98,42 @@ namespace BlockLeague.Art.Tests
             Assert.AreNotEqual(ArtHash.Of(a), ArtHash.Of(b));
             Assert.AreEqual(16, ArtHash.Of(a).Length);
         }
+
+        [Test]
+        public void Stroke_BoundingBoxCulling_MatchesBruteForce()
+        {
+            // Reference: the same 48-segment polyline, every segment scanned for every 4x4 sample.
+            const int n = 160, segs = 48;
+            const float x0 = 10, y0 = 20, cx = 80, cy = 150, x1 = 150, y1 = 30, half = 3f;
+            var pts = new (float X, float Y)[segs + 1];
+            for (int i = 0; i <= segs; i++)
+            {
+                float t = (float)i / segs, u = 1f - t;
+                pts[i] = (u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1);
+            }
+            var c = new RgbaCanvas(n, n);
+            c.Curve(x0, y0, cx, cy, x1, y1, half * 2f, ArtColor.White);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    int hits = 0;
+                    for (int sy = 0; sy < 4; sy++)
+                        for (int sx = 0; sx < 4; sx++)
+                        {
+                            float px = x + (sx + 0.5f) / 4f, py = y + (sy + 0.5f) / 4f;
+                            for (int i = 1; i <= segs; i++)
+                            {
+                                float ax = pts[i - 1].X, ay = pts[i - 1].Y, vx = pts[i].X - ax, vy = pts[i].Y - ay;
+                                float l2 = vx * vx + vy * vy;
+                                float t = l2 > 0f ? ((px - ax) * vx + (py - ay) * vy) / l2 : 0f;
+                                t = t < 0f ? 0f : (t > 1f ? 1f : t);
+                                float qx = ax + vx * t - px, qy = ay + vy * t - py;
+                                if (qx * qx + qy * qy <= half * half) { hits++; break; }
+                            }
+                        }
+                    int expected = (int)(hits / 16f * 255f + 0.5f);
+                    Assert.LessOrEqual(System.Math.Abs(expected - c.Get(x, y).A), 1, $"{x},{y}");
+                }
+        }
     }
 }

@@ -45,7 +45,8 @@ namespace BlockLeague.Art
 
         public void FillRect(float x, float y, float w, float h, ArtColor c)
         {
-            Paint(x, y, x + w, y + h, (px, py) => px >= x && px < x + w && py >= y && py < y + h, (px, py) => c);
+            Paint(x, y, x + w, y + h, (px, py) => px >= x && px < x + w && py >= y && py < y + h, (px, py) => c,
+                (ix, iy) => ix >= x && ix + 1 <= x + w && iy >= y && iy + 1 <= y + h);
         }
 
         public void FillVerticalGradient(float x, float y, float w, float h, ArtColor bottom, ArtColor top)
@@ -205,11 +206,24 @@ namespace BlockLeague.Art
                     cum[i] = cum[i - 1] + (float)Math.Sqrt(sx * sx + sy * sy);
                 }
             }
+            var segMinX = new float[pts.Count];
+            var segMaxX = new float[pts.Count];
+            var segMinY = new float[pts.Count];
+            var segMaxY = new float[pts.Count];
+            for (int i = 1; i < pts.Count; i++)
+            {
+                segMinX[i] = Math.Min(pts[i - 1].X, pts[i].X) - half;
+                segMaxX[i] = Math.Max(pts[i - 1].X, pts[i].X) + half;
+                segMinY[i] = Math.Min(pts[i - 1].Y, pts[i].Y) - half;
+                segMaxY[i] = Math.Max(pts[i - 1].Y, pts[i].Y) + half;
+            }
             Paint(minX - half, minY - half, maxX + half, maxY + half, (px, py) =>
             {
                 float best = float.MaxValue, bestLen = 0f;
                 for (int i = 1; i < pts.Count; i++)
                 {
+                    // A segment whose padded bounding box misses the sample cannot be within reach (or nearest).
+                    if (px < segMinX[i] || px > segMaxX[i] || py < segMinY[i] || py > segMaxY[i]) continue;
                     float ax = pts[i - 1].X, ay = pts[i - 1].Y;
                     float vx = pts[i].X - ax, vy = pts[i].Y - ay;
                     float len2 = vx * vx + vy * vy;
@@ -233,7 +247,8 @@ namespace BlockLeague.Art
         /// Visits every pixel in the bounding box, estimates coverage from a 4x4 grid of sample
         /// points, and composites the colour (taken at the pixel centre) with that coverage.
         /// </summary>
-        void Paint(float minX, float minY, float maxX, float maxY, Func<float, float, bool> inside, Func<float, float, ArtColor> color)
+        void Paint(float minX, float minY, float maxX, float maxY, Func<float, float, bool> inside, Func<float, float, ArtColor> color,
+            Func<int, int, bool> fullyCovered = null)
         {
             int x0 = Math.Max(0, (int)Math.Floor(minX)), x1 = Math.Min(Width - 1, (int)Math.Ceiling(maxX));
             int y0 = Math.Max(0, (int)Math.Floor(minY)), y1 = Math.Min(Height - 1, (int)Math.Ceiling(maxY));
@@ -241,6 +256,12 @@ namespace BlockLeague.Art
             {
                 for (int x = x0; x <= x1; x++)
                 {
+                    // Pixels the shape covers completely need no sampling (same result as 16 of 16 hits).
+                    if (fullyCovered != null && fullyCovered(x, y))
+                    {
+                        Blend(x, y, color(x + 0.5f, y + 0.5f), 1f);
+                        continue;
+                    }
                     int hits = 0;
                     for (int sy = 0; sy < Ss; sy++)
                         for (int sx = 0; sx < Ss; sx++)
