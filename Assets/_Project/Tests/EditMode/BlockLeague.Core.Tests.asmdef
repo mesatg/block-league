@@ -3,6 +3,7 @@
     "rootNamespace": "BlockLeague.Core.Tests",
     "references": [
         "BlockLeague.Core",
+        "BlockLeague.Art",
         "BlockLeague.Data",
         "BlockLeague.Services",
         "BlockLeague.Game",

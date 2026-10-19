@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/_Project/Scripts/Core/**/*.cs" />
+    <Compile Include="../../Assets/_Project/Scripts/Art/**/*.cs" />
     <Compile Include="../../Assets/_Project/Tests/EditMode/**/*.cs" Exclude="../../Assets/_Project/Tests/EditMode/DataTests.cs;../../Assets/_Project/Tests/EditMode/ServicesTests.cs;../../Assets/_Project/Tests/EditMode/CameraFitTests.cs;../../Assets/_Project/Tests/EditMode/FakePlatformTests.cs;../../Assets/_Project/Tests/EditMode/ServiceFactoryTests.cs;../../Assets/_Project/Tests/EditMode/MainThreadOnceTests.cs;../../Assets/_Project/Tests/EditMode/AdShowStateTests.cs;../../Assets/_Project/Tests/EditMode/AnalyticsAdapterTests.cs;../../Assets/_Project/Tests/EditMode/HapticsStrategyTests.cs;../../Assets/_Project/Tests/EditMode/JoinedRequestTests.cs;../../Assets/_Project/Tests/EditMode/IosPostBuildTests.cs" />
   </ItemGroup>
   <ItemGroup>
