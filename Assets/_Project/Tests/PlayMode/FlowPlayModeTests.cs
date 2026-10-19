@@ -486,7 +486,7 @@ namespace BlockLeague.Game.Tests
             int shownFilled = 0;
             for (int y = 0; y < 8; y++)
             for (int x = 0; x < 8; x++)
-                if (_app.Game.BoardView.GetCellColor(new CellPos(x, y)) != _app.Game.BoardView.EmptyColor) shownFilled++;
+                if (_app.Game.BoardView.GetCellSprite(new CellPos(x, y)) != _app.Game.Look.Cell) shownFilled++;
             Assert.AreEqual(session.Board.FilledCount, shownFilled, "board view shows the cleared lines");
 
             // And the player can actually move.

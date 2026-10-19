@@ -65,6 +65,7 @@ namespace BlockLeague.Editor
             game.boardView = boardView;
             game.trayView = trayView;
             game.dragController = drag;
+            game.art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/_Project/Art/ArtLibrary.asset");
 
             var app = new GameObject("App").AddComponent<BlockLeague.UI.AppRoot>();
             app.game = game;

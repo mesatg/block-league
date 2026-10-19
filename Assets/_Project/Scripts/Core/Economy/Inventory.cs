@@ -7,6 +7,9 @@ namespace BlockLeague.Core
     {
         private readonly PlayerState _state;
 
+        /// <summary>Raised by <see cref="Equip"/> after the equipped item changed (named apart from the <see cref="Equipped"/> query).</summary>
+        public event Action<CosmeticCategory, string> ItemEquipped;
+
         public Inventory(PlayerState state)
         {
             _state = state;
@@ -30,6 +33,7 @@ namespace BlockLeague.Core
 
             if (item.Category == CosmeticCategory.Blocks) _state.EquippedBlocks = id;
             else _state.EquippedField = id;
+            ItemEquipped?.Invoke(item.Category, id);
         }
 
         public string Equipped(CosmeticCategory category) =>

@@ -16,14 +16,16 @@ namespace BlockLeague.Game
 
         public float TrayScale => trayScale;
 
-        public void Show(IReadOnlyList<Piece?> tray, IReadOnlyList<Color> colors)
+        public void Show(IReadOnlyList<Piece?> tray, CosmeticLook look)
         {
             for (int i = 0; i < _pieces.Length; i++)
             {
                 var view = Get(i);
                 if (i < tray.Count && tray[i].HasValue)
                 {
-                    view.Show(tray[i].Value, colors[tray[i].Value.Sport], cellInset);
+                    int sport = tray[i].Value.Sport;
+                    var sprite = look.Block(sport);
+                    view.Show(tray[i].Value, sprite, look.CellScale(sprite, cellInset), look.BlockTint(sport));
                     ReturnHome(i);
                 }
                 else

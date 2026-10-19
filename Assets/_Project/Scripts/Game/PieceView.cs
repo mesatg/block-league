@@ -15,7 +15,11 @@ namespace BlockLeague.Game
         /// <summary>Centre of the shape in local units (before scaling).</summary>
         public Vector3 LocalCenter => new Vector3(Piece.Shape.Width / 2f, Piece.Shape.Height / 2f, 0f);
 
-        public void Show(Piece piece, Color color, float inset)
+        /// <summary>The sprite of one drawn cell (for tests).</summary>
+        public Sprite GetCellSprite(int index) => _cells[index].sprite;
+
+        /// <param name="tint">White for generated art; the sport colour for a placeholder square.</param>
+        public void Show(Piece piece, Sprite sprite, float inset, Color tint)
         {
             Piece = piece;
             foreach (var r in _cells) Destroy(r.gameObject);
@@ -27,10 +31,10 @@ namespace BlockLeague.Game
                 var go = new GameObject($"Cell {cell.X},{cell.Y}");
                 go.transform.SetParent(transform, false);
                 go.transform.localPosition = new Vector3(cell.X + 0.5f, cell.Y + 0.5f, 0f);
-                go.transform.localScale = Vector3.one * inset;
                 var r = go.AddComponent<SpriteRenderer>();
-                r.sprite = PlaceholderSprites.Square;
-                r.color = color;
+                r.sprite = sprite;
+                r.color = tint;
+                ArtSprites.FitTo(r, inset, inset);
                 r.sortingOrder = 2;
                 _cells[i] = r;
             }

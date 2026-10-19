@@ -151,6 +151,29 @@ namespace BlockLeague.Core.Tests
             Assert.AreEqual("blocks_classic", _inventory.Equipped(CosmeticCategory.Blocks));
         }
 
+        [Test]
+        public void Equip_RaisesItemEquippedWithCategoryAndId()
+        {
+            _inventory.Grant("field_clay");
+            var raised = new System.Collections.Generic.List<(CosmeticCategory, string)>();
+            _inventory.ItemEquipped += (c, id) =>
+            {
+                raised.Add((c, id));
+                Assert.AreEqual("field_clay", _inventory.Equipped(c), "raised after the state changed");
+            };
+            _inventory.Equip("field_clay");
+            Assert.AreEqual(new[] { (CosmeticCategory.Fields, "field_clay") }, raised.ToArray());
+        }
+
+        [Test]
+        public void Equip_NotOwned_DoesNotRaise()
+        {
+            int raised = 0;
+            _inventory.ItemEquipped += (c, id) => raised++;
+            Assert.Throws<InvalidOperationException>(() => _inventory.Equip("field_clay"));
+            Assert.AreEqual(0, raised);
+        }
+
         [TestCase(1, "coins_500")]
         [TestCase(500, "coins_500")]
         [TestCase(700, "coins_1500")]

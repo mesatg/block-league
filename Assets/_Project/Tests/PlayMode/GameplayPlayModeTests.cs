@@ -80,8 +80,8 @@ namespace BlockLeague.Game.Tests
         {
             Assert.IsTrue(_game.TryPlaceFromTray(0, new CellPos(6, 0)));
 
-            Assert.AreEqual(_game.BoardView.EmptyColor, _game.BoardView.GetCellColor(new CellPos(0, 0)), "row 0 was cleared");
-            Assert.AreEqual(_game.SportColors[0], _game.BoardView.GetCellColor(new CellPos(0, 1)), "football row stays");
+            Assert.AreSame(_game.Look.Cell, _game.BoardView.GetCellSprite(new CellPos(0, 0)), "row 0 was cleared");
+            Assert.AreSame(_game.Look.Block(0), _game.BoardView.GetCellSprite(new CellPos(0, 1)), "football row stays");
             Assert.Greater(_game.Session.Score, 0);
         }
 

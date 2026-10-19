@@ -19,6 +19,8 @@ namespace BlockLeague.Game
         public BoardView boardView;
         public TrayView trayView;
         public DragController dragController;
+        [Tooltip("Generated sprites; null draws placeholder squares.")]
+        public ArtLibrary art;
         [Tooltip("Board width as a share of the screen width.")]
         public float boardScreenShare = 0.9f;
 
@@ -35,6 +37,8 @@ namespace BlockLeague.Game
         public BoardView BoardView => boardView;
         public DragController DragController => dragController;
         public IReadOnlyList<Color> SportColors => _colors;
+        /// <summary>The equipped block skin and field; built in <see cref="Init"/>.</summary>
+        public CosmeticLook Look { get; private set; }
         public bool IsVisible { get; private set; }
 
         private bool _inputAllowed = true;
@@ -68,6 +72,14 @@ namespace BlockLeague.Game
         {
             Profile = profile;
             _colors = mode.sports.Select(s => s.color).ToArray();
+            if (Look != null)
+            {
+                Look.Changed -= OnLookChanged;
+                Look.Dispose();
+            }
+            Look = new CosmeticLook(profile.Inventory, art, _colors);
+            Look.Changed += OnLookChanged;
+            worldCamera.backgroundColor = Look.Background;
             _factory = new GameFactory(config.ToScoring(), config.ToAssist(), mode.width, mode.height, _colors.Length);
             FitCamera();
             SetVisible(false);
@@ -138,17 +150,26 @@ namespace BlockLeague.Game
             Session.Placed += OnPlaced;
             Session.StateChanged += OnStateChanged;
 
-            boardView.Bind(Session.Board, _colors);
-            trayView.Show(Session.Tray, _colors);
+            boardView.Bind(Session.Board, Look);
+            trayView.Show(Session.Tray, Look);
             SaveActiveGame();
             GameStarted?.Invoke();
             OnStateChanged(Session.State);
         }
 
+        /// <summary>A new skin or field was equipped: redraw only; the session, score and tray contents stay as they are.</summary>
+        private void OnLookChanged()
+        {
+            worldCamera.backgroundColor = Look.Background;
+            if (Session == null) return;
+            boardView.Refresh();
+            trayView.Show(Session.Tray, Look);
+        }
+
         private void OnPlaced(PlaceOutcome outcome)
         {
             boardView.Refresh();
-            trayView.Show(Session.Tray, _colors);
+            trayView.Show(Session.Tray, Look);
             if (Session.State == SessionState.Playing) SaveActiveGame();
             MovePlayed?.Invoke(outcome);
 
@@ -175,7 +196,7 @@ namespace BlockLeague.Game
             {
                 // Back from a revive: the board was opened up and the tray replaced, so redraw and save both.
                 boardView.Refresh();
-                trayView.Show(Session.Tray, _colors);
+                trayView.Show(Session.Tray, Look);
                 SaveActiveGame();
             }
         }
