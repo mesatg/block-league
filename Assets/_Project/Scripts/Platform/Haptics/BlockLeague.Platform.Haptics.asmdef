@@ -1,0 +1,23 @@
+{
+    "name": "BlockLeague.Platform.Haptics",
+    "rootNamespace": "BlockLeague.Platform.Haptics",
+    "references": [
+        "BlockLeague.Core",
+        "BlockLeague.Data",
+        "BlockLeague.Services",
+        "BlockLeague.UI"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor",
+        "iOS"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

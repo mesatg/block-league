@@ -10,7 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/_Project/Scripts/Core/**/*.cs" />
-    <Compile Include="../../Assets/_Project/Tests/EditMode/**/*.cs" Exclude="../../Assets/_Project/Tests/EditMode/DataTests.cs;../../Assets/_Project/Tests/EditMode/ServicesTests.cs;../../Assets/_Project/Tests/EditMode/CameraFitTests.cs;../../Assets/_Project/Tests/EditMode/FakePlatformTests.cs;../../Assets/_Project/Tests/EditMode/ServiceFactoryTests.cs;../../Assets/_Project/Tests/EditMode/MainThreadOnceTests.cs;../../Assets/_Project/Tests/EditMode/AdShowStateTests.cs;../../Assets/_Project/Tests/EditMode/JoinedRequestTests.cs" />
+    <Compile Include="../../Assets/_Project/Tests/EditMode/**/*.cs" Exclude="../../Assets/_Project/Tests/EditMode/DataTests.cs;../../Assets/_Project/Tests/EditMode/ServicesTests.cs;../../Assets/_Project/Tests/EditMode/CameraFitTests.cs;../../Assets/_Project/Tests/EditMode/FakePlatformTests.cs;../../Assets/_Project/Tests/EditMode/ServiceFactoryTests.cs;../../Assets/_Project/Tests/EditMode/MainThreadOnceTests.cs;../../Assets/_Project/Tests/EditMode/AdShowStateTests.cs;../../Assets/_Project/Tests/EditMode/AnalyticsAdapterTests.cs;../../Assets/_Project/Tests/EditMode/JoinedRequestTests.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

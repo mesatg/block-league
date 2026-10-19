@@ -1,0 +1,28 @@
+{
+    "name": "BlockLeague.Platform.Analytics",
+    "rootNamespace": "BlockLeague.Platform.Analytics",
+    "references": [
+        "BlockLeague.Core",
+        "BlockLeague.Data",
+        "BlockLeague.Services",
+        "BlockLeague.UI"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor",
+        "iOS"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Firebase.App.dll",
+        "Firebase.Platform.dll",
+        "Firebase.TaskExtension.dll",
+        "Firebase.Analytics.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
