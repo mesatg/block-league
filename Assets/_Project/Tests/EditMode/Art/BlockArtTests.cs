@@ -61,7 +61,7 @@ namespace BlockLeague.Art.Tests
             Assert.AreEqual(Palette.Navy, Palette.FieldBackground("field_nope"));
             Assert.AreEqual(Palette.Navy, Palette.FieldBackground(null));
             Assert.AreEqual(ArtColor.FromHex("#0E1430"), Palette.FieldBackground("field_night"));
-            Assert.AreEqual(217, Palette.EmptyCell.A);
+            Assert.AreEqual(235, Palette.EmptyCell.A);
         }
 
         [Test]

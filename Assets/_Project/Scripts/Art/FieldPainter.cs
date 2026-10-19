@@ -5,9 +5,10 @@ namespace BlockLeague.Art
     /// <summary>Draws the 1024 px board floors (spec 4.3). All textures use a fixed seed, so output is deterministic.</summary>
     public static class FieldPainter
     {
+        const float Recede = 0.4f;
         const uint Seed = 20261020u;
 
-        static readonly ArtColor LineWhite = ArtColor.White.WithAlpha(215);
+        static readonly ArtColor LineWhite = ArtColor.White.WithAlpha(120);
 
         /// <param name="fieldId">field_grass, field_hardwood, field_clay or field_night; anything else draws grass.</param>
         public static RgbaCanvas Paint(string fieldId, int size = 1024)
@@ -33,7 +34,7 @@ namespace BlockLeague.Art
         static void Night(RgbaCanvas c, float k)
         {
             Stripes(c, k, ArtColor.FromHex("#173A22"), ArtColor.FromHex("#1C4529"));
-            PitchLines(c, k, ArtColor.White.WithAlpha(120));
+            PitchLines(c, k, ArtColor.White.WithAlpha(70));
             // Two light cones from the top corners toward the pitch.
             Cone(c, k, 0f, 1024f, 640f, 560f, 330f, 300f);
             Cone(c, k, 1024f, 1024f, 384f, 560f, 694f, 300f);
@@ -99,7 +100,7 @@ namespace BlockLeague.Art
             }
             // Painted keys at both ends, centre circle and the light court lines.
             var paint = ArtColor.FromHex("#E8742A").WithAlpha(120);
-            var line = ArtColor.FromHex("#FFF1D6").WithAlpha(230);
+            var line = ArtColor.FromHex("#FFF1D6").WithAlpha(150);
             float t = 8f * k;
             c.FillRect(352f * k, 48f * k, 320f * k, 300f * k, paint);
             c.FillRect(352f * k, 676f * k, 320f * k, 300f * k, paint);
@@ -137,7 +138,7 @@ namespace BlockLeague.Art
             }
             // Tennis lines: outer court, singles sidelines, service lines, centre service line.
             float t = 8f * k;
-            var line = ArtColor.White.WithAlpha(235);
+            var line = ArtColor.White.WithAlpha(150);
             Outline(c, 80f * k, 80f * k, 864f * k, 864f * k, t, line);
             c.FillRect(176f * k, 80f * k, t, 864f * k, line);
             c.FillRect(848f * k - t, 80f * k, t, 864f * k, line);

@@ -7,7 +7,7 @@ namespace BlockLeague.Art
     {
         public static readonly ArtColor Navy = ArtColor.FromHex("#1B2350");
         public static readonly ArtColor NavyDark = ArtColor.FromHex("#141A3C");
-        public static readonly ArtColor EmptyCell = ArtColor.FromHex("#232C5E").WithAlpha(217);   // 85%
+        public static readonly ArtColor EmptyCell = ArtColor.FromHex("#232C5E").WithAlpha(235);   // 92%
         public static readonly ArtColor Panel = ArtColor.FromHex("#2A3470");
         public static readonly ArtColor Gold = ArtColor.FromHex("#FFC531");
         public static readonly ArtColor GoldShade = ArtColor.FromHex("#C99400");

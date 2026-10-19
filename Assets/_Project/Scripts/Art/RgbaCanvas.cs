@@ -32,6 +32,17 @@ namespace BlockLeague.Art
             return new ArtColor(_px[i], _px[i + 1], _px[i + 2], _px[i + 3]);
         }
 
+        /// <summary>Blends every pixel's colour toward <paramref name="toward"/> by t (alpha stays).</summary>
+        public void BlendToward(ArtColor toward, float t)
+        {
+            for (int i = 0; i < _px.Length; i += 4)
+            {
+                _px[i] = (byte)(_px[i] + (toward.R - _px[i]) * t + 0.5f);
+                _px[i + 1] = (byte)(_px[i + 1] + (toward.G - _px[i + 1]) * t + 0.5f);
+                _px[i + 2] = (byte)(_px[i + 2] + (toward.B - _px[i + 2]) * t + 0.5f);
+            }
+        }
+
         public void Clear(ArtColor c)
         {
             for (int i = 0; i < _px.Length; i += 4)
