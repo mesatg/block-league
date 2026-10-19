@@ -46,35 +46,47 @@ namespace BlockLeague.Platform.Consent
             }
         }
 
+        // Overlapping calls share one UMP flow: a second RequestConsent (e.g. Settings while the launch request is
+        // still pending) joins it and gets the same answer. ShowPrivacyOptions while its form is already showing joins
+        // that form and is answered when it closes, so a second form is never opened.
+        private readonly JoinedRequest<bool> _consent = new JoinedRequest<bool>();
+        private readonly JoinedRequest<bool> _privacy = new JoinedRequest<bool>();
+
         public void RequestConsent(Action<bool> done)
         {
-            var once = new MainThreadOnce<bool>(personalized =>
+            _consent.Join(done, () =>
             {
-                _answered = true;
-                done?.Invoke(personalized);
-            }, FlowTimeoutSeconds, false);
-            MainThreadPump.Register(once);
-            MainThreadPump.Register(new Flow(once));
+                var once = new MainThreadOnce<bool>(personalized =>
+                {
+                    _answered = true;
+                    _consent.Complete(personalized);
+                }, FlowTimeoutSeconds, false);
+                MainThreadPump.Register(once);
+                MainThreadPump.Register(new GuardedTickable(new Flow(once), _ => once.Post(false)));
+            });
         }
 
         public void ShowPrivacyOptions(Action done)
         {
-            // No timeout: the player may keep the form open as long as they like.
-            var once = new MainThreadOnce<bool>(_ => done?.Invoke(), float.PositiveInfinity, true);
-            MainThreadPump.Register(once);
-            try
+            _privacy.Join(_ => done?.Invoke(), () =>
             {
-                ConsentForm.ShowPrivacyOptionsForm(error =>
+                // No timeout: the player may keep the form open as long as they like.
+                var once = new MainThreadOnce<bool>(v => _privacy.Complete(v), float.PositiveInfinity, true);
+                MainThreadPump.Register(once);
+                try
                 {
-                    if (error != null) Debug.LogWarning($"UMP privacy options form failed: {error.Message}");
+                    ConsentForm.ShowPrivacyOptionsForm(error =>
+                    {
+                        if (error != null) Debug.LogWarning($"UMP privacy options form failed: {error.Message}");
+                        once.Post(true);
+                    });
+                }
+                catch (Exception e)
+                {
+                    Debug.LogWarning($"UMP privacy options form threw: {e.Message}");
                     once.Post(true);
-                });
-            }
-            catch (Exception e)
-            {
-                Debug.LogWarning($"UMP privacy options form threw: {e.Message}");
-                once.Post(true);
-            }
+                }
+            });
         }
 
         /// <summary>One launch consent run: UMP callbacks set flags, ticks on the main thread advance the steps.</summary>
@@ -129,7 +141,7 @@ namespace BlockLeague.Platform.Consent
                 }
             }
 
-            public bool Done => _step == Step.Finished;
+            public bool Done => _step == Step.Finished || _once.Done;
 
             private void Fail()
             {
