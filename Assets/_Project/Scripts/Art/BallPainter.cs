@@ -21,7 +21,7 @@ namespace BlockLeague.Art
         /// <param name="tint">LineArt: ink colour. Solid: fill colour. Ignored by Natural and Pixel.</param>
         public static void Paint(RgbaCanvas c, int sport, float cx, float cy, float r, BallStyle style, ArtColor tint)
         {
-            Paint(c, sport, cx, cy, r, style, tint, 1f);
+            Paint(c, sport, cx, cy, r, style, tint, style == BallStyle.LineArt ? 1.5f : 1f);
         }
 
         static void Paint(RgbaCanvas c, int sport, float cx, float cy, float r, BallStyle style, ArtColor tint, float seamScale)
@@ -44,8 +44,8 @@ namespace BlockLeague.Art
             switch (style)
             {
                 case BallStyle.LineArt:
-                    fill = tint.WithAlpha(230);              // a soft glow behind the lines
-                    ink = tint.Lighten(0.45f);
+                    fill = tint.WithAlpha(50);               // a faint glow behind the lines
+                    ink = tint;
                     break;
                 case BallStyle.Solid:
                     fill = tint;

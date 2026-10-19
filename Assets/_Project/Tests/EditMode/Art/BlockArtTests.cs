@@ -25,6 +25,23 @@ namespace BlockLeague.Art.Tests
             return new[] { r / n, g / n, b / n };
         }
 
+        // Mean of the pixels far from the neon body colour: the ball's lines, not the dark background.
+        static double[] MeanInkColour(RgbaCanvas c, int x0, int y0, int x1, int y1)
+        {
+            var bg = new[] { (double)Palette.NeonBody.R, Palette.NeonBody.G, Palette.NeonBody.B };
+            double r = 0, g = 0, b = 0;
+            int n = 0;
+            for (int y = y0; y < y1; y++)
+                for (int x = x0; x < x1; x++)
+                {
+                    var p = c.Get(x, y);
+                    if (Dist(new double[] { p.R, p.G, p.B }, bg) <= 60) continue;
+                    r += p.R; g += p.G; b += p.B; n++;
+                }
+            Assert.Greater(n, 100, "ink pixels");
+            return new[] { r / n, g / n, b / n };
+        }
+
         [Test]
         public void Palette_SportsMatchSpec()
         {
@@ -97,7 +114,10 @@ namespace BlockLeague.Art.Tests
         {
             var means = new double[5][];
             for (int s = 0; s < 5; s++)
-                means[s] = MeanColour(BlockPainter.Paint(skin, s, Body(s)), 39, 39, 90, 90);
+            {
+                var c = BlockPainter.Paint(skin, s, Body(s));
+                means[s] = skin == "blocks_neon" ? MeanInkColour(c, 39, 39, 90, 90) : MeanColour(c, 39, 39, 90, 90);
+            }
             for (int a = 0; a < 5; a++)
                 for (int b = a + 1; b < 5; b++)
                     Assert.GreaterOrEqual(Dist(means[a], means[b]), 40.0, skin + " " + a + " vs " + b);

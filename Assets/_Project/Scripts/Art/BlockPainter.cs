@@ -17,7 +17,7 @@ namespace BlockLeague.Art
             {
                 case "blocks_neon":
                     Neon(c, s, body);
-                    BallPainter.Paint(c, sport, mid, mid, s * 0.26f, BallStyle.LineArt, body.Lighten(0.2f));
+                    BallPainter.Paint(c, sport, mid, mid, s * 0.26f, BallStyle.LineArt, body.Lighten(0.3f));
                     break;
                 case "blocks_retro":
                     Retro(c, s, body);
