@@ -188,6 +188,7 @@ Home ─ PLAY → Game → No space left → Revive teklifi → Results → Home
 - Arayüz fontu açık lisanslı bir sans-serif fonttur. Splash ekranında brand klasöründeki Shippori Mincho kullanılır.
 - Sesler ücretsiz lisanslı (CC0) paketlerden seçilir veya prosedürel olarak üretilir. Lisans bilgileri `CREDITS.md` dosyasına yazılır.
 - Uygulama ikonu oyunla birlikte tasarlanır ve şirket logosundan ayrıdır.
+- Plan 5 ikiye bölündü: 5A Görünüm, 5B His (efekt ve ses). 5A'nın ayrıntıları (sanat yönü "parlak arcade", bloklarda top ikonu, skin ve saha görünümleri, Lilita One + Nunito fontları, dört spor bloğundan oluşan uygulama ikonu, motor bağımsız `BlockLeague.Art` çizim kütüphanesi) `docs/superpowers/specs/2026-10-20-plan-5a-look-design.md` dosyasındadır.
 
 ### 6.4 Kayıt sistemi
 - `persistentDataPath` altında sürüm numaralı bir JSON dosyası tutulur. Dosya AES ile şifrelenir ve HMAC ile doğrulanır.
