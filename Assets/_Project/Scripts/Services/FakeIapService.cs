@@ -24,6 +24,16 @@ namespace BlockLeague.Services
 
         public event Action<string, string> PurchaseCompleted;
 
+        public event Action<string, string> PurchaseRestored;
+
+        /// <summary>Raises <see cref="PurchaseRestored"/> with a fresh transaction id and returns that id.</summary>
+        public string DeliverRestoredLater(string productId)
+        {
+            string tx = NewTransactionId();
+            PurchaseRestored?.Invoke(productId, tx);
+            return tx;
+        }
+
         public void Initialize(Action<bool> ready) => ready?.Invoke(true);
 
         public string LocalizedPrice(string productId) => IapCatalog.FallbackPrice(productId) ?? "—";

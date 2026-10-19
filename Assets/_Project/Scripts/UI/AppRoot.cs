@@ -102,6 +102,7 @@ namespace BlockLeague.UI
             game.GameFinished += LogGameEnd;
 
             Iap.PurchaseCompleted += GrantPurchase;
+            Iap.PurchaseRestored += GrantRestore;
             Iap.Initialize(_ => { });
         }
 
@@ -207,7 +208,11 @@ namespace BlockLeague.UI
 
         private void OnDestroy()
         {
-            if (Iap != null) Iap.PurchaseCompleted -= GrantPurchase;
+            if (Iap != null)
+            {
+                Iap.PurchaseCompleted -= GrantPurchase;
+                Iap.PurchaseRestored -= GrantRestore;
+            }
         }
 
         /// <summary>Settings → Manage privacy choices: asks again and remembers the answer.</summary>
@@ -249,6 +254,15 @@ namespace BlockLeague.UI
         {
             if (Profile.ApplyPurchase(productId, transactionId) == GrantResult.Granted)
                 Analytics.Log(AnalyticsEvents.IapPurchase, (AnalyticsEvents.ProductId, productId));
+            Iap.ConfirmPurchase(transactionId);
+            RefreshShop();
+        }
+
+        /// <summary>A restored non-consumable: entitlements only (never coins) → save → confirm → refresh the Shop.</summary>
+        private void GrantRestore(string productId, string transactionId)
+        {
+            Profile.Iap.Restore(productId);
+            Profile.Save();
             Iap.ConfirmPurchase(transactionId);
             RefreshShop();
         }

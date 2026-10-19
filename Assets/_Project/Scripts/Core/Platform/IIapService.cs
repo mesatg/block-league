@@ -31,6 +31,12 @@ namespace BlockLeague.Core
         /// <summary>A purchase to grant: (productId, transactionId). Raised for deliveries outside a Purchase call.</summary>
         event Action<string, string> PurchaseCompleted;
 
+        /// <summary>
+        /// A non-consumable the store re-delivered as a restore (old transaction): (productId, transactionId). The app
+        /// grants its entitlements only, never coins, then calls <see cref="ConfirmPurchase"/>.
+        /// </summary>
+        event Action<string, string> PurchaseRestored;
+
         /// <summary>Tells the store the grant for this transaction is saved, so it can finish the transaction.</summary>
         void ConfirmPurchase(string transactionId);
     }

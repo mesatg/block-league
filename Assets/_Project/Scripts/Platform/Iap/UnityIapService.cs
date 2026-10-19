@@ -31,11 +31,16 @@ namespace BlockLeague.Platform.Iap
         private MainThreadOnce<bool> _ready;
         private bool _initializeCalled;
         private bool _productsLoaded;
-        private bool _purchasesRequested;
+        private bool _purchasesFetchedThisCycle;
+        private bool _connecting;
+        private readonly IapBackoff _backoff = new IapBackoff();
+        private float? _retryDelayRequested;
+        private float? _retryDueAt;
 
         public UnityIapService()
         {
             _router.Delivered += (productId, transactionId) => PurchaseCompleted?.Invoke(productId, transactionId);
+            _router.Restored += (productId, transactionId) => PurchaseRestored?.Invoke(productId, transactionId);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -47,6 +52,7 @@ namespace BlockLeague.Platform.Iap
         }
 
         public event Action<string, string> PurchaseCompleted;
+        public event Action<string, string> PurchaseRestored;
 
         public bool Done => false; // lives for the whole session on the pump
 
@@ -67,7 +73,7 @@ namespace BlockLeague.Platform.Iap
             {
                 _controller = UnityIAPServices.StoreController();
                 Subscribe(_controller);
-                ConnectAndFetchProducts();
+                ConnectCycle();
             }
             catch (Exception e)
             {
@@ -93,26 +99,71 @@ namespace BlockLeague.Platform.Iap
             {
                 Debug.LogWarning($"Unity IAP: fetching products failed: {failure?.FailureReason}");
                 _ready.Post(false);
+                // Orders are routed by product id, so interrupted purchases can still replay without product metadata.
+                FetchPurchasesOnce();
+                ScheduleRetry();
             });
             c.OnStoreDisconnected += failure => Enqueue(() =>
             {
                 Debug.LogWarning($"Unity IAP: store disconnected: {failure?.message}");
                 _ready.Post(false);
+                _router.OnDisconnected(); // the open call can no longer finish; a late order still arrives as a delivery
+                ScheduleRetry();
             });
         }
 
-        private async void ConnectAndFetchProducts()
+        /// <summary>Connects (if needed), then fetches products. Failure schedules a retry with backoff.</summary>
+        private async void ConnectCycle()
         {
+            _connecting = true;
             try
             {
-                await _controller.Connect();
-                Enqueue(() => _controller.FetchProducts(ProductDefinitions()));
+                if (_controller.GetConnectionState() != ConnectionState.Connected) await _controller.Connect();
+                Enqueue(OnConnected);
             }
             catch (Exception e)
             {
                 Debug.LogWarning($"Unity IAP: connect failed: {e.GetType().Name}: {e.Message}");
                 _ready.Post(false);
+                Enqueue(() =>
+                {
+                    _connecting = false;
+                    ScheduleRetry();
+                });
             }
+        }
+
+        private void OnConnected()
+        {
+            _connecting = false;
+            _backoff.Reset();
+            _purchasesFetchedThisCycle = false;
+            try
+            {
+                _controller.FetchProducts(ProductDefinitions());
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"Unity IAP: product fetch failed to start: {e.GetType().Name}: {e.Message}");
+                FetchPurchasesOnce();
+                ScheduleRetry();
+            }
+        }
+
+        /// <summary>Replays pending and interrupted orders through OnPurchasePending; once per connect cycle.</summary>
+        private void FetchPurchasesOnce()
+        {
+            if (_purchasesFetchedThisCycle) return;
+            _purchasesFetchedThisCycle = true;
+            try { _controller.FetchPurchases(); }
+            catch (Exception e) { Debug.LogWarning($"Unity IAP: purchase fetch failed to start: {e.GetType().Name}: {e.Message}"); }
+        }
+
+        /// <summary>Main thread. Asks for another connect cycle after the backoff delay (2, 4 ... 60 s); one at a time.</summary>
+        private void ScheduleRetry()
+        {
+            if (_connecting || _retryDelayRequested.HasValue || _retryDueAt.HasValue) return;
+            _retryDelayRequested = _backoff.NextDelay();
         }
 
         private static List<ProductDefinition> ProductDefinitions()
@@ -212,6 +263,17 @@ namespace BlockLeague.Platform.Iap
                 try { action(); }
                 catch (Exception e) { Debug.LogException(e); }
             }
+
+            if (_retryDelayRequested.HasValue)
+            {
+                _retryDueAt = unscaledNow + _retryDelayRequested.Value;
+                _retryDelayRequested = null;
+            }
+            if (_retryDueAt.HasValue && unscaledNow >= _retryDueAt.Value)
+            {
+                _retryDueAt = null;
+                ConnectCycle();
+            }
         }
 
         private void Enqueue(Action action) => _events.Enqueue(action);
@@ -220,9 +282,7 @@ namespace BlockLeague.Platform.Iap
         {
             _productsLoaded = products != null && products.Count > 0;
             _ready.Post(_productsLoaded);
-            if (_purchasesRequested) return;
-            _purchasesRequested = true;
-            _controller.FetchPurchases(); // replays pending and interrupted orders through OnPurchasePending
+            FetchPurchasesOnce();
         }
 
         private void HandlePending(PendingOrder order)
@@ -235,7 +295,7 @@ namespace BlockLeague.Platform.Iap
             }
             string key = TransactionKey(order, productId);
             _pendingOrders[key] = order;
-            _router.OnPending(productId, key);
+            _router.OnPending(productId, key, IsRestore(order, key));
         }
 
         private void HandleConfirmed(Order order)
@@ -286,6 +346,16 @@ namespace BlockLeague.Platform.Iap
                 if (id != null && IapCatalog.FallbackPrice(id) != null) return id;
             }
             return null;
+        }
+
+        /// <summary>
+        /// Apple marks a restored transaction by an original transaction id that differs from its own id (the package's
+        /// own rule for non-subscription restores). A first purchase has the two equal.
+        /// </summary>
+        private static bool IsRestore(Order order, string transactionId)
+        {
+            string original = order?.Info?.Apple?.OriginalTransactionID;
+            return !string.IsNullOrEmpty(original) && original != transactionId;
         }
 
         /// <summary>The store transaction id; an order without one gets a stable stand-in so it can still be granted and confirmed.</summary>

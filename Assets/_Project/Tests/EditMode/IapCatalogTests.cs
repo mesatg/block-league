@@ -166,6 +166,84 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void Disconnect_FailsTheOpenCall_AndFreesTheRouter()
+        {
+            Begin("coins_500");
+            _router.OnDisconnected();
+            CollectionAssert.AreEqual(new[] { (PurchaseOutcome.Failed, (string)null) }, _answers);
+            Assert.IsFalse(_router.Busy);
+            Assert.IsTrue(_router.Begin("coins_500", (o, t) => { }));
+        }
+
+        [Test]
+        public void Disconnect_WithoutOpenCall_DoesNothing()
+        {
+            _router.OnDisconnected();
+            Assert.IsEmpty(_answers);
+            Assert.IsEmpty(_delivered);
+        }
+
+        [Test]
+        public void Disconnect_ThenLateOrder_ArrivesAsDelivery()
+        {
+            Begin("coins_500");
+            _router.OnDisconnected();
+            _router.OnPending("coins_500", "tx1");
+            CollectionAssert.AreEqual(new[] { ("coins_500", "tx1") }, _delivered);
+            Assert.AreEqual(1, _answers.Count);
+        }
+
+        [Test]
+        public void Restored_NonConsumable_IsRaisedAsRestore_NotAsPurchase()
+        {
+            var restored = new List<(string, string)>();
+            _router.Restored += (p, t) => restored.Add((p, t));
+            _router.OnPending("starter_pack", "tx1", true);
+            CollectionAssert.AreEqual(new[] { ("starter_pack", "tx1") }, restored);
+            Assert.IsEmpty(_delivered);
+        }
+
+        [Test]
+        public void Restored_IsHandedOutOnceUntilConfirmed()
+        {
+            int restored = 0;
+            _router.Restored += (p, t) => restored++;
+            _router.OnPending("starter_pack", "tx1", true);
+            _router.OnPending("starter_pack", "tx1", true);
+            Assert.AreEqual(1, restored);
+        }
+
+        [Test]
+        public void Restored_WhileThatProductIsBeingBought_CancelsTheCallButStillRestores()
+        {
+            var restored = new List<(string, string)>();
+            _router.Restored += (p, t) => restored.Add((p, t));
+            Begin("starter_pack");
+            _router.OnPending("starter_pack", "tx1", true);
+            CollectionAssert.AreEqual(new[] { (PurchaseOutcome.Cancelled, (string)null) }, _answers);
+            Assert.AreEqual(1, restored.Count);
+            Assert.IsEmpty(_delivered);
+        }
+
+        [Test]
+        public void NewNonConsumablePurchase_StillAnswersSuccess()
+        {
+            Begin("starter_pack");
+            _router.OnPending("starter_pack", "tx1", false);
+            CollectionAssert.AreEqual(new[] { (PurchaseOutcome.Success, "tx1") }, _answers);
+        }
+
+        [Test]
+        public void Consumable_IsNeverTreatedAsRestore()
+        {
+            var restored = 0;
+            _router.Restored += (p, t) => restored++;
+            _router.OnPending("coins_500", "tx1", true);
+            Assert.AreEqual(0, restored);
+            CollectionAssert.AreEqual(new[] { ("coins_500", "tx1") }, _delivered);
+        }
+
+        [Test]
         public void Request_IsAnsweredExactlyOnce()
         {
             Begin("coins_500");
@@ -173,6 +251,64 @@ namespace BlockLeague.Core.Tests
             _router.OnFailed("coins_500", false);
             _router.OnDeferred("coins_500");
             Assert.AreEqual(1, _answers.Count);
+        }
+    }
+
+    public class IapBackoffTests
+    {
+        [Test]
+        public void Delays_DoubleFromTwoSecondsAndCapAtSixty()
+        {
+            var b = new IapBackoff();
+            CollectionAssert.AreEqual(new[] { 2f, 4f, 8f, 16f, 32f, 60f, 60f }, new[] { b.NextDelay(), b.NextDelay(), b.NextDelay(), b.NextDelay(), b.NextDelay(), b.NextDelay(), b.NextDelay() });
+        }
+
+        [Test]
+        public void Reset_StartsOverAtTwoSeconds()
+        {
+            var b = new IapBackoff();
+            b.NextDelay();
+            b.NextDelay();
+            b.Reset();
+            Assert.AreEqual(2f, b.NextDelay());
+        }
+    }
+
+    public class IapRestoreGrantTests
+    {
+        private PlayerState _state;
+        private Wallet _wallet;
+        private IapRewards _iap;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _state = PlayerState.CreateNew(new FakeClock().UtcNow);
+            _wallet = new Wallet(_state);
+            _iap = new IapRewards(_state, _wallet, new Inventory(_state));
+        }
+
+        [Test]
+        public void RestoredStarterPack_GrantsEntitlementsOnly()
+        {
+            _iap.Restore("starter_pack");
+            Assert.AreEqual(0, _wallet.Coins);
+            Assert.IsTrue(_state.RemoveAds);
+        }
+
+        [Test]
+        public void GenuineStarterPack_GrantsCoinsOnce()
+        {
+            _iap.Apply("starter_pack", "tx1");
+            _iap.Apply("starter_pack", "tx1");
+            Assert.AreEqual(1000, _wallet.Coins);
+        }
+
+        [Test]
+        public void ConsumableRestore_GrantsNothing()
+        {
+            _iap.Restore("coins_500");
+            Assert.AreEqual(0, _wallet.Coins);
         }
     }
 }

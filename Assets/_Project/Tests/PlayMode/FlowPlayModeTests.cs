@@ -891,6 +891,20 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator RestoredNonConsumable_GrantsEntitlementsOnly_SavesAndConfirms()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+
+            string tx = _iap.DeliverRestoredLater(IapRewards.StarterPackId);
+
+            Assert.AreEqual(0, _app.Profile.State.Coins, "a restore never gives coins");
+            Assert.IsTrue(_app.Profile.State.RemoveAds);
+            Assert.IsTrue(new PlayerProfile(_clock).State.RemoveAds, "saved");
+            CollectionAssert.Contains(_iap.Confirmed, tx);
+        }
+
+        [UnityTest]
         public IEnumerator PendingPurchase_GrantsOnlyWhenDelivered()
         {
             yield return OpenShopAsReturningPlayer(ShopTab.Coins);

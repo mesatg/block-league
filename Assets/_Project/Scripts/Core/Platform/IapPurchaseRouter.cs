@@ -19,6 +19,12 @@ namespace BlockLeague.Core
         /// <summary>(productId, transactionId) of a purchase to grant outside a Purchase call.</summary>
         public event Action<string, string> Delivered;
 
+        /// <summary>
+        /// (productId, transactionId) of a non-consumable the store re-delivered as a restore (an old transaction, not a
+        /// new payment). The app grants its entitlements only, never coins, and confirms it.
+        /// </summary>
+        public event Action<string, string> Restored;
+
         public bool Busy => _requestDone != null;
 
         /// <summary>The product of the open Purchase call, or null. Lets the adapter route a failure that names no product.</summary>
@@ -33,9 +39,16 @@ namespace BlockLeague.Core
             return true;
         }
 
-        public void OnPending(string productId, string transactionId)
+        public void OnPending(string productId, string transactionId, bool restored = false)
         {
             if (!_outstanding.Add(transactionId)) return;
+            if (restored && IapCatalog.IsNonConsumable(productId))
+            {
+                // Nothing was bought: a Purchase call for this product ends without a charge, the entitlement still arrives.
+                if (_requestDone != null && _requestProduct == productId) Answer(PurchaseOutcome.Cancelled, null);
+                Restored?.Invoke(productId, transactionId);
+                return;
+            }
             if (_requestDone != null && _requestProduct == productId)
             {
                 Answer(PurchaseOutcome.Success, transactionId);
@@ -48,6 +61,13 @@ namespace BlockLeague.Core
         {
             if (_requestDone != null && _requestProduct == productId)
                 Answer(cancelled ? PurchaseOutcome.Cancelled : PurchaseOutcome.Failed, null);
+        }
+
+        /// <summary>The store connection dropped: the open call can no longer finish, so it fails and the router is free.
+        /// An order that completes later still arrives through <see cref="Delivered"/>.</summary>
+        public void OnDisconnected()
+        {
+            if (_requestDone != null) Answer(PurchaseOutcome.Failed, null);
         }
 
         public void OnDeferred(string productId)
