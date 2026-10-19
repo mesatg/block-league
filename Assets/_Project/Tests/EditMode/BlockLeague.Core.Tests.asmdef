@@ -8,6 +8,7 @@
         "BlockLeague.Game",
         "BlockLeague.UI",
         "BlockLeague.Platform.Analytics",
+        "BlockLeague.Platform.Haptics",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

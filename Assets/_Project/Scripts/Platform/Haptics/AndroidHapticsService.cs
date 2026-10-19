@@ -7,17 +7,16 @@ namespace BlockLeague.Platform.Haptics
 {
     /// <summary>
     /// <see cref="IHapticsService"/> through the Android Vibrator. API 29+ uses the predefined tick/click/heavy-click
-    /// effects; older devices get a 10/20/40 ms one-shot. Any failure disables haptics silently.
+    /// effects, 26-28 a 10/20/40 ms one-shot, and API 25 (no VibrationEffect) the legacy vibrate(long). Any failure disables haptics silently.
     /// </summary>
     public sealed class AndroidHapticsService : IHapticsService
     {
-        private const int ApiPredefined = 29;
         private const int EffectTick = 2, EffectClick = 0, EffectHeavyClick = 5;
         private const int DefaultAmplitude = -1;
 
 #pragma warning disable CS0649, CS0414
         private AndroidJavaObject _vibrator;
-        private bool _predefined;
+        private int _sdk;
         private bool _broken;
 #pragma warning restore CS0649, CS0414
 
@@ -40,8 +39,14 @@ namespace BlockLeague.Platform.Haptics
             try
             {
                 if (_vibrator == null) Init();
+                var strategy = HapticsStrategies.ForApiLevel(_sdk);
+                if (strategy == HapticsStrategy.LegacyDuration)
+                {
+                    _vibrator.Call("vibrate", fallbackMs);
+                    return;
+                }
                 using (var effects = new AndroidJavaClass("android.os.VibrationEffect"))
-                using (var effect = _predefined
+                using (var effect = strategy == HapticsStrategy.Predefined
                     ? effects.CallStatic<AndroidJavaObject>("createPredefined", predefinedEffect)
                     : effects.CallStatic<AndroidJavaObject>("createOneShot", fallbackMs, DefaultAmplitude))
                 {
@@ -63,7 +68,7 @@ namespace BlockLeague.Platform.Haptics
             using (var activity = player.GetStatic<AndroidJavaObject>("currentActivity"))
             using (var version = new AndroidJavaClass("android.os.Build$VERSION"))
             {
-                _predefined = version.GetStatic<int>("SDK_INT") >= ApiPredefined;
+                _sdk = version.GetStatic<int>("SDK_INT");
                 _vibrator = activity.Call<AndroidJavaObject>("getSystemService", "vibrator");
                 if (_vibrator == null) throw new InvalidOperationException("No vibrator service");
             }
