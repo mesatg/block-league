@@ -1,14 +1,123 @@
-# Platform setup (Plan 4, Task 1)
+# Platform setup guide
 
-What the SDK packages are, where they came from, which versions are pinned, and what you still need to create yourself.
+This guide covers the accounts you create, where each key goes, what blocks a release, how to build, and what to check on a real device. The code for ads, purchases, consent, analytics and haptics is finished and sits behind interfaces. With empty keys a device build runs on fakes: ads show "not available", purchases are fake, consent is skipped, analytics is off.
 
-## Unity modules (installed with the Unity Hub CLI)
+## 1. Quick status
+
+| Area | In the repo | You still need |
+|---|---|---|
+| Ads (LevelPlay + AdMob) | Integrated, keys empty | LevelPlay app keys, ad unit ids, real AdMob app ids |
+| Consent (UMP + iOS ATT) | Integrated | Publish the AdMob GDPR message |
+| Analytics (Firebase) | Integrated, off until consent | `google-services.json`, `GoogleService-Info.plist` |
+| IAP (Unity IAP 5) | Integrated | Store products (Plan 6) |
+| Haptics | Android Vibrator and iOS Taptic | Nothing |
+
+## 2. Release blockers
+
+Do not ship a release build until all of these are done.
+
+1. **Replace the sample AdMob app ids.** `Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset` holds Google's public SAMPLE ids (`ca-app-pub-3940256099942544~3347511713` Android, `~1458002511` iOS) only so the Google Mobile Ads build step passes (it fails on an empty id). Set the real AdMob app ids in Unity: Assets > Google Mobile Ads > Settings. Shipping with the sample ids means no ad revenue and a store policy risk.
+2. Fill `PlatformConfig.asset` with real LevelPlay keys (section 3).
+3. Add the two Firebase config files (section 4).
+4. Publish the AdMob UMP GDPR message (section 5). An unpublished message means the consent form never appears.
+5. Create the store products (section 6, Plan 6).
+6. Turn off `forceFakesOnDevice` in `PlatformConfig.asset` (default is off).
+
+## 3. Ads: LevelPlay and AdMob
+
+1. Create a Unity account and a Unity Cloud project. Open the LevelPlay dashboard and add an app for Android (`com.dreamninja.blockleague`) and one for iOS (same bundle id).
+2. For each app, copy the **app key**, then create one **rewarded** and one **interstitial** ad unit and copy their ids.
+3. Put them in `Assets/_Project/Data/PlatformConfig.asset` (Inspector):
+
+| Field | Value |
+|---|---|
+| `levelPlayAppKeyAndroid` / `levelPlayAppKeyIos` | LevelPlay app key per platform |
+| `rewardedAdUnitAndroid` / `rewardedAdUnitIos` | rewarded ad unit id |
+| `interstitialAdUnitAndroid` / `interstitialAdUnitIos` | interstitial ad unit id |
+| `forceFakesOnDevice` | keep off; turn on only to test fakes on a device |
+
+   Real ads are used only when the key is set and the consent adapter is registered too; otherwise the app falls back to fakes.
+4. Create an AdMob account, add the Android and iOS apps, and note the **AdMob app ids** (they look like `ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY`). Enter them in the Google Mobile Ads settings (release blocker 1).
+5. In LevelPlay, link the AdMob account and enable the AdMob network. Adapters for other networks are added the same way. If an adapter requires a different Google Mobile Ads SDK version, pin the GMA plugin to it and record it in section 8.
+
+## 4. Analytics: Firebase
+
+1. Create a Firebase project. Add an Android app and an iOS app, both with bundle id `com.dreamninja.blockleague`.
+2. Download `google-services.json` (Android) and `GoogleService-Info.plist` (iOS) and place both in `Assets/` (the root of the Assets folder). They are git-ignored; never commit them or post them publicly.
+3. Without the files the app treats analytics as off. The build still succeeds, but it logs one error ("Could not locate google-services.json" / "Building without Firebase configuration"). That error is expected until the files exist.
+4. Collection stays off until the player consents: `FIREBASE_ANALYTICS_COLLECTION_ENABLED=false` is written to the iOS `Info.plist` and the Android manifest flag is off, and consent-mode defaults are denied.
+5. iOS note: Firebase is added to the Xcode project through Swift Package Manager (firebase-ios-sdk 12.19.0), not as a CocoaPod, so it does not appear in the `Podfile`.
+
+## 5. Consent: UMP and ATT
+
+1. In AdMob go to Privacy and messaging. Create the **GDPR message** for the app and **publish** it.
+2. In the message's Additional Consent (ad technology providers) settings, select the mediation vendors: **ironSource, Unity, Vungle, AppLovin, Chartboost**.
+3. Enable the privacy options entry point. Settings > "Manage privacy choices" reopens the form.
+4. iOS: the App Tracking Transparency text "Your data is used to show you more relevant ads." is written into `Info.plist` as `NSUserTrackingUsageDescription` by the post-build step `IosPostBuild`. It overrides the text in the GMA settings asset.
+5. `UmpAttConsentService` (`Assets/_Project/Scripts/Platform/Consent/`) runs UMP first, then ATT on iOS. LevelPlay 7.7 and later reads the UMP/TCF consent itself.
+
+## 6. In-app purchases (Plan 6)
+
+Create these products in Google Play Console and App Store Connect with exactly these ids (source: `IapCatalog` in `Assets/_Project/Scripts/Core/Platform`). Prices are the planned ones from `IapCatalog`.
+
+| Product id | Type | Planned price |
+|---|---|---|
+| `coins_500` | Consumable | $0.99 |
+| `coins_1500` | Consumable | $2.99 |
+| `coins_5000` | Consumable | $7.99 |
+| `coins_12000` | Consumable | $14.99 |
+| `remove_ads` | Non-consumable | $3.99 |
+| `starter_pack` | Non-consumable | $4.99 |
+| `champion_pack` | Non-consumable | $14.99 |
+
+## 7. Building
+
+Batch methods are in `Assets/_Project/Scripts/Editor/BuildTools.cs`. Only one Unity process may open the project at a time.
+
+- **Android development APK** (`Builds/Android/BlockLeague-dev.apk`, IL2CPP, ARM64, about 90 MB). The Android toolchain rejects the non-ASCII `Masaüstü` path, so build from an ASCII junction:
+
+```
+cmd /c mklink /J C:\bl-build "C:\Users\esatg\OneDrive\Masaüstü\DreamNinja\BlockLeague"
+Start-Process -Wait "C:\Program Files\Unity\Hub\Editor\6000.3.26f1\Editor\Unity.exe" -ArgumentList '-batchmode','-quit','-projectPath','C:\bl-build','-executeMethod','BlockLeague.Editor.BuildTools.AndroidDevApk','-logFile','C:\bl-build\Logs\android.log'
+```
+
+- **iOS Xcode export** (`Builds/iOS`, no Mac needed; compiling and signing need a Mac, planned for Plan 6):
+
+```
+Start-Process -Wait "C:\Program Files\Unity\Hub\Editor\6000.3.26f1\Editor\Unity.exe" -ArgumentList '-batchmode','-quit','-projectPath','.','-executeMethod','BlockLeague.Editor.BuildTools.IosXcodeProject','-logFile','Logs/ios.log'
+```
+
+  On the Mac run `pod install` in the export folder and open the generated `.xcworkspace`. The export contains `Libraries/Plugins/iOS/BlockLeagueHaptics.mm`; `Info.plist` has `NSUserTrackingUsageDescription` and `FIREBASE_ANALYTICS_COLLECTION_ENABLED=false`; the `Podfile` lists Google-Mobile-Ads-SDK, GoogleUserMessagingPlatform and IronSourceSDK plus the Unity Ads adapter; Firebase comes in via Swift Package Manager.
+
+- Both builds log a Firebase "missing configuration" error until section 4 is done (build result still `Succeeded`).
+- Batch builds dirty `Assets/Settings/*.asset` and `Assets/LevelPlay/Editor/LevelPlayVersions.json`. Revert them (`git checkout -- Assets/Settings Assets/LevelPlay/Editor/LevelPlayVersions.json`) before committing.
+- Tests: `dotnet test tools/CoreTests`, and `tools/run-tests.ps1 -Platform EditMode` / `-Platform PlayMode`.
+
+## 8. Device check list (once real keys exist)
+
+Install the dev APK with `adb install -r Builds/Android/BlockLeague-dev.apk` and watch `adb logcat -s Unity`.
+
+With empty keys (fakes):
+- App starts without exceptions, ads show "not available", purchases are fake, no consent form.
+
+With real keys:
+- Rewarded ad: the reward arrives after the ad closes (grace period), not before.
+- Android: the game resumes correctly after an ad pauses the activity.
+- Store: disconnect and reconnect the store connection; restore purchases on a fresh install. Test both StoreKit 1 and StoreKit 2 on iOS. On StoreKit 2, confirm a restored `starter_pack` or `champion_pack` does NOT grant the coins again.
+- Consent: the UMP form appears on first launch (use a UMP debug geography); Settings > "Manage privacy choices" shows the privacy options form.
+- iOS: the ATT prompt appears with the text from section 5.
+- Haptics: works on Android API 25 and on API 29+; iOS Taptic feedback works.
+- Firebase: analytics events appear in the Firebase DebugView only after the player consents.
+
+## 9. Unity modules, packages and pins (record from Task 1)
+
+### Unity modules
 
 Editor 6000.3.26f1: Android Build Support, Android SDK and NDK tools (NDK r27c, platforms 34 to 37, build-tools 36.0.0, cmake 3.22.1), OpenJDK 17.0.18+8 and iOS Build Support.
 Command: `"C:\Program Files\Unity Hub\Unity Hub.exe" -- --headless install-modules --version 6000.3.26f1 -m android android-sdk-ndk-tools "android-open-jdk-17.0.18+8" ios`
 (The module id `android-open-jdk` is rejected by the Hub; the versioned id is required.)
 
-## Packages (Packages/manifest.json)
+### Packages (Packages/manifest.json)
 
 | Package | Version | Source | Purpose |
 |---|---|---|---|
@@ -28,46 +137,14 @@ They are committed via Git LFS (`*.tgz` in .gitattributes).
 
 ### Version pins and why
 
-- **Firebase 13.17.0, not 14.0.0.** 14.0.0 (released 2026-10-15) raises the Android minSdk to 24 and requires Swift Package Manager for iOS. 13.17.0 is the last 13.x and keeps the Cocoapods flow.
-- **Google Mobile Ads 11.5.0, not 11.6.0.** 11.6.0 switched its dependency to Unity's own `com.unity.external-dependency-manager` 2.1.0, which would put two External Dependency Managers in the project next to the one Firebase needs (`com.google.external-dependency-manager` >= 1.2.186). 11.5.0 depends on `com.google.external-dependency-manager` 1.2.187, so a single EDM (1.2.190 resolved) serves both.
-- **Android minSdk is 25, not 23.** Unity 6000.3 does not offer API levels below 25 (the setting snaps back to 25), so the plan's "min API 23" is not achievable on this editor. Target SDK stays on automatic (Unity's "highest installed" option; the built APK has targetSdkVersion 36).
-- IL2CPP and ARM64 only were already configured. Bundle id is `com.dreamninja.blockleague`.
+- **Firebase 13.17.0, not 14.0.0.** 14.0.0 (released 2026-10-15) raises the Android minSdk to 24 and requires Swift Package Manager for iOS. 13.17.0 is the last 13.x and keeps the Cocoapods flow for the Google pods.
+- **Google Mobile Ads 11.5.0, not 11.6.0.** 11.6.0 switched its dependency to Unity's own `com.unity.external-dependency-manager` 2.1.0, which would put two External Dependency Managers in the project next to the one Firebase needs (`com.google.external-dependency-manager` >= 1.2.186). 11.5.0 depends on 1.2.187, so a single EDM (1.2.190 resolved) serves both.
+- **Android minSdk is 25, not 23.** Unity 6000.3 does not offer API levels below 25 (the setting snaps back to 25), so the plan's "min API 23" is not achievable on this editor. Target SDK stays on automatic (the built APK has targetSdkVersion 36).
+- IL2CPP and ARM64 only. Bundle id is `com.dreamninja.blockleague`.
 
-### Resolved native dependencies (from EDM, see Assets/Plugins/Android/mainTemplate.gradle)
+### Resolved native dependencies (EDM, see Assets/Plugins/Android/mainTemplate.gradle)
 
 - play-services-ads 25.4.0 (Android), Google-Mobile-Ads-SDK `~> 13.9` (iOS)
 - UMP: com.google.android.ump:user-messaging-platform 4.0.0 (Android), GoogleUserMessagingPlatform 3.1.0 (iOS)
-- firebase-analytics 23.2.0, firebase-app-unity 13.17.0, firebase-common 22.2.1
-- LevelPlay: ironSource SDK from `Assets/LevelPlay/Editor/IronSourceSDKDependencies.xml`; the adapters (AdMob, Unity Ads, and so on) are not installed yet. When the LevelPlay AdMob adapter is added in a later task and requires a different Google Mobile Ads SDK version, pin the GMA plugin to the adapter's required version and note it here.
-
-## Placeholders that must be replaced before release
-
-- `Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset` holds Google's public SAMPLE app ids (`ca-app-pub-3940256099942544~3347511713` for Android and `~1458002511` for iOS) so the build passes the GMA app-id check. Replace them with the real AdMob app ids once the AdMob account exists. It also holds a placeholder `NSUserTrackingUsageDescription` text.
-- No `google-services.json` or `GoogleService-Info.plist` is committed. Firebase logs an error during builds ("Could not locate google-services.json ...") until you add the files from the Firebase console under `Assets/` (project and bundle id `com.dreamninja.blockleague`). The build still succeeds.
-
-## What you need to create later
-
-- Firebase project plus Android and iOS apps (bundle id `com.dreamninja.blockleague`), then download `google-services.json` and `GoogleService-Info.plist`.
-- AdMob account and app ids, plus the LevelPlay (ironSource) app keys and ad unit ids.
-- Google Play Console / App Store Connect products for the IAP catalog.
-- A UMP consent message configured in AdMob (Privacy and messaging): create the GDPR message and **publish** it for the app (an unpublished message makes the consent form never appear). Under the GDPR message's *Additional Consent* (ad technology providers) settings, select the mediation vendors: ironSource, Unity, Vungle, AppLovin, Chartboost. Also enable the privacy options entry point so Settings can reopen the choices.
-
-## Building from the command line
-
-Batch methods in `Assets/_Project/Scripts/Editor/BuildTools.cs`:
-
-- `-executeMethod BlockLeague.Editor.BuildTools.AndroidDevApk` writes `Builds/Android/BlockLeague-dev.apk` (development, IL2CPP, ARM64; about 68 MB).
-- `-executeMethod BlockLeague.Editor.BuildTools.IosXcodeProject` exports the Xcode project to `Builds/iOS` (no Mac needed).
-
-**Android tools reject non-ASCII project paths** (the repo lives under `...\Masaüstü\...`). Run Android builds through an ASCII directory junction:
-
-```
-cmd /c mklink /J C:\bl-build "C:\Users\esatg\OneDrive\Masaüstü\DreamNinja\BlockLeague"
-Unity.exe -batchmode -quit -projectPath C:\bl-build -executeMethod BlockLeague.Editor.BuildTools.AndroidDevApk -logFile Logs/android.log
-```
-
-The first IL2CPP Android build takes roughly 10 minutes. The Gradle dependency resolve ran as part of the build (EDM's auto-resolve plus the GMA pre-processor); no separate force-resolve was needed. `Assets/GeneratedLocalRepo/` is created by EDM from the Firebase tarballs and is git-ignored.
-
-## Consent (UMP and ATT)
-
-`UmpAttConsentService` (`Assets/_Project/Scripts/Platform/Consent/`) runs the Google UMP flow, then on iOS the App Tracking Transparency prompt. LevelPlay (7.7 and later) reads the UMP/TCF consent itself. The iOS post-build step `IosPostBuild` writes `NSUserTrackingUsageDescription` ("Your data is used to show you more relevant ads.") into `Info.plist`, overriding the text from the GMA settings asset. Test with a physical device and a UMP debug geography only after the AdMob message is published.
+- firebase-analytics 23.2.0, firebase-app-unity 13.17.0, firebase-common 22.2.1; iOS Firebase 12.19.0 via Swift Package Manager
+- LevelPlay: ironSource SDK 9.6.1.0 and the Unity Ads adapter 5.13.0.0 on iOS (from `Assets/LevelPlay/Editor/*Dependencies.xml`). `Assets/GeneratedLocalRepo/` is created by EDM from the Firebase tarballs and is git-ignored.
