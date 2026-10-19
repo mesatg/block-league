@@ -215,14 +215,20 @@ namespace BlockLeague.UI
             }
         }
 
-        /// <summary>Settings → Manage privacy choices: asks again and remembers the answer.</summary>
+        /// <summary>
+        /// Settings → Manage privacy choices. When the privacy options form is available it is shown (a plain consent
+        /// request would show nothing once consent exists) and, after it closes, the consent is read again; otherwise
+        /// the consent is requested directly. The answer is remembered; ads are not re-initialized.
+        /// </summary>
         public void RequestConsent()
         {
-            Consent.RequestConsent(personalized =>
+            Action<bool> save = personalized =>
             {
                 SaveConsent(personalized);
                 Analytics.SetConsent(personalized);
-            });
+            };
+            if (Consent.CanShowPrivacyOptions) Consent.ShowPrivacyOptions(() => Consent.RequestConsent(save));
+            else Consent.RequestConsent(save);
         }
 
         public void RestorePurchases()

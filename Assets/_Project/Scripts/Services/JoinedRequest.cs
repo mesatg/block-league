@@ -34,6 +34,36 @@ namespace BlockLeague.Services
     }
 
     /// <summary>
+    /// Runs jobs one at a time in arrival order. A job receives a <c>finished</c> callback it must call exactly once
+    /// when done; the next queued job starts then. Used so two UMP forms never overlap. Main thread only.
+    /// </summary>
+    public sealed class SerialGate
+    {
+        private readonly Queue<Action<Action>> _queue = new Queue<Action<Action>>();
+        private bool _running;
+
+        public void Run(Action<Action> job)
+        {
+            _queue.Enqueue(job);
+            if (!_running) Next();
+        }
+
+        private void Next()
+        {
+            if (_queue.Count == 0) { _running = false; return; }
+            _running = true;
+            var job = _queue.Dequeue();
+            bool finished = false;
+            job(() =>
+            {
+                if (finished) return;
+                finished = true;
+                Next();
+            });
+        }
+    }
+
+    /// <summary>
     /// Wraps a pump item so an exception in its tick cannot escape into <see cref="MainThreadPump"/> (which would
     /// abort every other item): the exception is reported, <paramref name="onFault"/> runs (to post a fallback
     /// answer) and the item is dropped.

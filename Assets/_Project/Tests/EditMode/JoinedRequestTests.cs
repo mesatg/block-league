@@ -51,5 +51,19 @@ namespace BlockLeague.Core.Tests
             CollectionAssert.AreEqual(new[] { false }, got);
             Assert.AreEqual(1, logged.Count);
         }
+
+        [Test]
+        public void SerialGate_SecondJobWaitsForFirstToFinish()
+        {
+            var gate = new SerialGate();
+            var log = new List<string>();
+            Action finishFirst = null;
+            gate.Run(fin => { log.Add("a"); finishFirst = fin; });
+            gate.Run(fin => { log.Add("b"); fin(); });
+            CollectionAssert.AreEqual(new[] { "a" }, log);
+            finishFirst();
+            finishFirst(); // double finish is ignored
+            CollectionAssert.AreEqual(new[] { "a", "b" }, log);
+        }
     }
 }

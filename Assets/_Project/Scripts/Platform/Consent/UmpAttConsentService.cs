@@ -52,26 +52,32 @@ namespace BlockLeague.Platform.Consent
         private readonly JoinedRequest<bool> _consent = new JoinedRequest<bool>();
         private readonly JoinedRequest<bool> _privacy = new JoinedRequest<bool>();
 
+        // The consent run and the privacy options form are serialized: whichever arrives second waits for the first
+        // to finish and then runs, so two UMP forms are never open at once (a RequestConsent after a closed form
+        // returns immediately with the updated status).
+        private readonly SerialGate _gate = new SerialGate();
+
         public void RequestConsent(Action<bool> done)
         {
-            _consent.Join(done, () =>
+            _consent.Join(done, () => _gate.Run(finished =>
             {
                 var once = new MainThreadOnce<bool>(personalized =>
                 {
                     _answered = true;
+                    finished();
                     _consent.Complete(personalized);
                 }, FlowTimeoutSeconds, false);
                 MainThreadPump.Register(once);
                 MainThreadPump.Register(new GuardedTickable(new Flow(once), _ => once.Post(false)));
-            });
+            }));
         }
 
         public void ShowPrivacyOptions(Action done)
         {
-            _privacy.Join(_ => done?.Invoke(), () =>
+            _privacy.Join(_ => done?.Invoke(), () => _gate.Run(finished =>
             {
                 // No timeout: the player may keep the form open as long as they like.
-                var once = new MainThreadOnce<bool>(v => _privacy.Complete(v), float.PositiveInfinity, true);
+                var once = new MainThreadOnce<bool>(v => { finished(); _privacy.Complete(v); }, float.PositiveInfinity, true);
                 MainThreadPump.Register(once);
                 try
                 {
@@ -86,7 +92,7 @@ namespace BlockLeague.Platform.Consent
                     Debug.LogWarning($"UMP privacy options form threw: {e.Message}");
                     once.Post(true);
                 }
-            });
+            }));
         }
 
         /// <summary>One launch consent run: UMP callbacks set flags, ticks on the main thread advance the steps.</summary>

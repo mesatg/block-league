@@ -1019,6 +1019,31 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator SettingsPrivacy_OptionsAvailable_ShowsFormThenSavesReReadAnswer()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            _consent.CanShowPrivacyOptions = true;
+            _consent.Personalized = false;
+            _app.RequestConsent();
+            Assert.AreEqual(1, _consent.PrivacyOptionsShown);
+            Assert.IsFalse(new PlayerProfile(_clock).State.Consent.AdsPersonalized);
+            Assert.AreEqual(false, _analytics.ConsentGranted);
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsPrivacy_OptionsUnavailable_RequestsConsentDirectly()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            _consent.CanShowPrivacyOptions = false;
+            _consent.Personalized = false;
+            _app.RequestConsent();
+            Assert.AreEqual(0, _consent.PrivacyOptionsShown);
+            Assert.AreEqual(false, _analytics.ConsentGranted);
+        }
+
+        [UnityTest]
         public IEnumerator Ads_InitializedAfterConsent_WithItsAnswer()
         {
             _consent.Personalized = false;
