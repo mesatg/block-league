@@ -27,8 +27,6 @@ namespace BlockLeague.Platform.Consent
     {
         // Safety net only; the launch flow in AppRoot applies its own, shorter timeout while no form is showing.
         private const float FlowTimeoutSeconds = 600f;
-        // The ATT prompt did not take the app's focus within this time: it is not showing (e.g. the app was not active).
-        private const float AttPromptAppearSeconds = 5f;
 
         private volatile bool _answered;
         private volatile bool _formShowing;
@@ -122,8 +120,8 @@ namespace BlockLeague.Platform.Consent
             private bool _canRequestAds;
             private int _gdprApplies = ConsentDecision.GdprUnknown;
             private string _purposes;
-            private float _attDeadline;
-            private volatile bool _attTookFocus;
+            // Real time (not the pump clock, which stops while the app is unfocused), so the overall cap holds.
+            private AttPromptWait _attWait;
 
             public Flow(MainThreadOnce<ConsentAnswer> once, UmpAttConsentService owner)
             {
@@ -179,8 +177,8 @@ namespace BlockLeague.Platform.Consent
 #if UNITY_IOS
                         bool undetermined = ATTrackingStatusBinding.GetAuthorizationTrackingStatus()
                             == ATTrackingStatusBinding.AuthorizationTrackingStatus.NOT_DETERMINED;
-                        // The prompt takes the app's focus while it is on screen; then wait for the player's answer.
-                        if (undetermined && (_attTookFocus || now < _attDeadline)) return;
+                        // The prompt takes the app's focus while it is on screen; see AttPromptWait for the limits.
+                        if (undetermined && _attWait.KeepWaiting(Time.realtimeSinceStartup)) return;
 #endif
                         Finish(Decide(true));
                         return;
@@ -245,7 +243,7 @@ namespace BlockLeague.Platform.Consent
                         == ATTrackingStatusBinding.AuthorizationTrackingStatus.NOT_DETERMINED)
                 {
                     _step = Step.Att;
-                    _attDeadline = now + AttPromptAppearSeconds;
+                    _attWait = new AttPromptWait(Time.realtimeSinceStartup);
                     Application.focusChanged += OnFocusChanged;
                     _owner._formShowing = true;
                     ATTrackingStatusBinding.RequestAuthorizationTracking();
@@ -257,7 +255,7 @@ namespace BlockLeague.Platform.Consent
 
             private void OnFocusChanged(bool focused)
             {
-                if (!focused) _attTookFocus = true;
+                _attWait?.FocusChanged(focused, Time.realtimeSinceStartup); // main thread (Unity event)
             }
 
             private ConsentAnswer Decide(bool withAtt)
