@@ -73,6 +73,7 @@ namespace BlockLeague.Core.Tests
             _answers.Clear();
             _router = new IapPurchaseRouter();
             _router.Delivered += (p, t) => _delivered.Add((p, t));
+            _router.SetStoreOwned(null); // the launch purchase fetch answered: nothing owned
         }
 
         private void Begin(string product) => Assert.IsTrue(_router.Begin(product, (o, t) => _answers.Add((o, t))));
@@ -279,6 +280,26 @@ namespace BlockLeague.Core.Tests
             _router.SetStoreOwned(null);
             _router.OnPending("remove_ads", "tx1");
             Assert.AreEqual(0, restored);
+        }
+
+        [Test]
+        public void NonConsumable_BeforeAnyPurchaseFetch_IsRefused()
+        {
+            // Until the store has said what is owned, a re-purchase of an owned pack could not be told from a new one.
+            var router = new IapPurchaseRouter();
+            Assert.IsFalse(router.StoreOwnedKnown);
+            Assert.IsFalse(router.Begin("starter_pack", (o, t) => { }));
+            Assert.IsFalse(router.Busy);
+            Assert.IsTrue(router.Begin("coins_500", (o, t) => { }), "consumables never depend on the fetch");
+        }
+
+        [Test]
+        public void NonConsumable_AfterAFetch_IsAllowed()
+        {
+            var router = new IapPurchaseRouter();
+            router.SetStoreOwned(new string[0]);
+            Assert.IsTrue(router.StoreOwnedKnown);
+            Assert.IsTrue(router.Begin("champion_pack", (o, t) => { }));
         }
 
         [Test]

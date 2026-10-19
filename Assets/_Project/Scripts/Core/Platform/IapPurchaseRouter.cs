@@ -16,6 +16,7 @@ namespace BlockLeague.Core
         private Action<PurchaseOutcome, string> _requestDone;
         private readonly HashSet<string> _outstanding = new HashSet<string>();
         private readonly HashSet<string> _storeOwned = new HashSet<string>();
+        private bool _storeOwnedKnown;
 
         /// <summary>(productId, transactionId) of a purchase to grant outside a Purchase call.</summary>
         public event Action<string, string> Delivered;
@@ -31,10 +32,18 @@ namespace BlockLeague.Core
         /// <summary>The product of the open Purchase call, or null. Lets the adapter route a failure that names no product.</summary>
         public string ActiveProduct => _requestProduct;
 
-        /// <summary>Opens a Purchase call. False when one is already open (the caller answers Failed).</summary>
+        /// <summary>True once a purchase fetch has answered this session (<see cref="SetStoreOwned"/>).</summary>
+        public bool StoreOwnedKnown => _storeOwnedKnown;
+
+        /// <summary>
+        /// Opens a Purchase call. False when one is already open, or for a non-consumable before any purchase fetch
+        /// has answered (an owned pack bought again could not be told from a new purchase yet); the caller answers
+        /// Failed.
+        /// </summary>
         public bool Begin(string productId, Action<PurchaseOutcome, string> done)
         {
             if (_requestDone != null) return false;
+            if (!_storeOwnedKnown && IapCatalog.IsNonConsumable(productId)) return false;
             _requestProduct = productId;
             _requestDone = done ?? ((_, _) => { });
             return true;
@@ -50,6 +59,7 @@ namespace BlockLeague.Core
         {
             _storeOwned.Clear();
             foreach (var id in IapCatalog.OwnedNonConsumables(productIds)) _storeOwned.Add(id);
+            _storeOwnedKnown = true;
         }
 
         /// <param name="restored">The store marked the order as a restore (e.g. Apple's original transaction id differs).</param>

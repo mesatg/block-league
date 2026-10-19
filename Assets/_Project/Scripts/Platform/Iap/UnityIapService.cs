@@ -196,6 +196,15 @@ namespace BlockLeague.Platform.Iap
             try { product = _controller?.GetProductById(productId); }
             catch (Exception e) { Debug.LogWarning($"Unity IAP: product lookup failed: {e.Message}"); }
 
+            if (product != null && !_router.StoreOwnedKnown && IapCatalog.IsNonConsumable(productId))
+            {
+                // What the store says is owned is not known yet (fetch pending or failed): ask again, refuse for now.
+                Debug.LogWarning("Unity IAP: purchases not fetched yet; non-consumable purchase refused, fetching again.");
+                try { _controller.FetchPurchases(); }
+                catch (Exception e) { Debug.LogWarning($"Unity IAP: purchase fetch failed to start: {e.Message}"); }
+                done?.Invoke(PurchaseOutcome.Failed, null);
+                return;
+            }
             if (product == null || !product.availableToPurchase || !_router.Begin(productId, done))
             {
                 done?.Invoke(PurchaseOutcome.Failed, null);
