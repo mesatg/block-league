@@ -83,9 +83,9 @@ namespace BlockLeague.Core.Tests
         {
             var consent = new FakeConsentService();
             Assert.IsTrue(consent.NeedsConsent);
-            bool? personalized = null;
-            consent.RequestConsent(p => personalized = p);
-            Assert.AreEqual(true, personalized);
+            ConsentAnswer? answer = null;
+            consent.RequestConsent(a => answer = a);
+            Assert.AreEqual(ConsentAnswer.Granted, answer);
         }
     }
 }

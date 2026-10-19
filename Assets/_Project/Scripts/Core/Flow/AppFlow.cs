@@ -37,6 +37,7 @@ namespace BlockLeague.Core
         private readonly OfferService _offers;
         private readonly AdPolicy _ads;
         private readonly IConsentService _consent;
+        private bool _consentResolved;
 
         public AppFlow(PlayerState state, DailyRewardService daily, OfferService offers, AdPolicy ads, IConsentService consent)
         {
@@ -49,12 +50,19 @@ namespace BlockLeague.Core
 
         public bool HomePlayResumes => _state.HasActiveGame;
 
+        /// <summary>
+        /// Consent comes first on every launch while the service needs it (the real UMP service always does: Google
+        /// requires the consent information update each launch, and it only shows a form when one is required).
+        /// </summary>
         public LaunchStep NextAfterSplash()
         {
-            if (_consent.NeedsConsent && !_state.Consent.Completed) return LaunchStep.Consent;
+            if (_consent.NeedsConsent && !_consentResolved) return LaunchStep.Consent;
             if (_state.GamesPlayed == 0 && !_state.HasActiveGame) return LaunchStep.FirstGame;
             return LaunchStep.Home;
         }
+
+        /// <summary>The launch consent step finished this launch (answered or timed out); it is not asked again until the next launch.</summary>
+        public void ConsentResolved() => _consentResolved = true;
 
         public HomeStep OnHomeShown() => _daily.CanClaim ? HomeStep.DailyReward : HomeStep.None;
 

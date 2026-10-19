@@ -9,7 +9,8 @@ namespace BlockLeague.Core.Tests
         {
             public bool Needs = true;
             public bool NeedsConsent => Needs;
-            public void RequestConsent(Action<bool> done) => done(true);
+            public void RequestConsent(Action<ConsentAnswer> done) => done(ConsentAnswer.Granted);
+            public bool IsShowingForm => false;
             public bool CanShowPrivacyOptions => false;
             public void ShowPrivacyOptions(Action done) => done();
         }
@@ -38,10 +39,30 @@ namespace BlockLeague.Core.Tests
         public void Launch_FirstEver_AsksConsent() => Assert.AreEqual(LaunchStep.Consent, _flow.NextAfterSplash());
 
         [Test]
-        public void Launch_ConsentDone_FirstGame()
+        public void Launch_ConsentResolvedThisLaunch_FirstGame()
         {
-            _state.Consent.Completed = true;
+            _flow.ConsentResolved();
             Assert.AreEqual(LaunchStep.FirstGame, _flow.NextAfterSplash());
+        }
+
+        [Test]
+        public void Launch_ConsentSavedEarlier_StillAsksEveryLaunch()
+        {
+            // Google requires the UMP update on every launch (an offline first answer or a changed requirement is
+            // only noticed then); UMP shows the form only when it is required.
+            _state.Consent.Completed = true;
+            Assert.AreEqual(LaunchStep.Consent, _flow.NextAfterSplash());
+        }
+
+        [Test]
+        public void SavedConsent_NeverAnswered_IsDenied() => Assert.AreEqual(ConsentAnswer.Denied, _state.Consent.Saved);
+
+        [Test]
+        public void SavedConsent_Answered_ReturnsBothParts()
+        {
+            _state.Consent.Remember(new ConsentAnswer(true, false));
+            Assert.IsTrue(_state.Consent.Completed);
+            Assert.AreEqual(new ConsentAnswer(true, false), _state.Consent.Saved);
         }
 
         [Test]
@@ -54,7 +75,7 @@ namespace BlockLeague.Core.Tests
         [Test]
         public void Launch_ActiveGameSaved_GoesHome()
         {
-            _state.Consent.Completed = true;
+            _flow.ConsentResolved();
             _state.HasActiveGame = true;
             Assert.AreEqual(LaunchStep.Home, _flow.NextAfterSplash());
             Assert.IsTrue(_flow.HomePlayResumes);
@@ -63,7 +84,7 @@ namespace BlockLeague.Core.Tests
         [Test]
         public void Launch_Returning_Home()
         {
-            _state.Consent.Completed = true;
+            _flow.ConsentResolved();
             _state.GamesPlayed = 3;
             Assert.AreEqual(LaunchStep.Home, _flow.NextAfterSplash());
             Assert.IsFalse(_flow.HomePlayResumes);

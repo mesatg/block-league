@@ -42,8 +42,14 @@ namespace BlockLeague.UI
         /// <summary>Tests skip the splash animation.</summary>
         public static bool SkipSplash;
 
-        /// <summary>How long the consent request may take before the app moves on with non-personalized ads. Tests shorten it.</summary>
+        /// <summary>
+        /// How long the consent SDK may take to answer before the launch moves on (with the last saved answer, or
+        /// denied). Time while a consent form or the ATT prompt is on screen does not count. Tests shorten it.
+        /// </summary>
         public static float ConsentTimeoutSeconds = 10f;
+
+        // Longest frame counted towards the consent timeout, so a pause (app in background) does not use it up at once.
+        private const float MaxTimeoutStep = 1f;
 
         public GameController game;
         [Tooltip("App keys and ad unit ids; empty keys run with ads unavailable.")]
@@ -222,10 +228,10 @@ namespace BlockLeague.UI
         /// </summary>
         public void RequestConsent()
         {
-            Action<bool> save = personalized =>
+            Action<ConsentAnswer> save = answer =>
             {
-                SaveConsent(personalized);
-                Analytics.SetConsent(personalized);
+                SaveConsent(answer);
+                Analytics.SetConsent(answer);
             };
             if (Consent.CanShowPrivacyOptions) Consent.ShowPrivacyOptions(() => Consent.RequestConsent(save));
             else Consent.RequestConsent(save);
@@ -284,54 +290,68 @@ namespace BlockLeague.UI
             if (Shop != null && Shop.isActiveAndEnabled) Shop.Open(Shop.Tab);
         }
 
-        private void SaveConsent(bool personalized)
+        private void SaveConsent(ConsentAnswer answer)
         {
-            Profile.State.Consent.Completed = true;
-            Profile.State.Consent.AdsPersonalized = personalized;
+            Profile.State.Consent.Remember(answer);
             Profile.Save();
         }
 
         /// <summary>
-        /// Launch-only consent request: the launch continues exactly once, with false if the service takes longer than
-        /// <see cref="ConsentTimeoutSeconds"/>. A real answer arriving after the timeout is still saved for the next session.
+        /// Launch-only consent request (every launch): the launch continues exactly once. A real answer is saved. If
+        /// the service has not answered after <see cref="ConsentTimeoutSeconds"/> (not counting time while a form or
+        /// prompt is on screen) the launch continues with the last saved answer, or denied; a real answer arriving
+        /// after that is still saved and applied to analytics (ads keep their start-up answer until the next launch).
         /// </summary>
-        private void RequestLaunchConsent(Action<bool> continueLaunch)
+        private void RequestLaunchConsent(Action<ConsentAnswer> continueLaunch)
         {
             bool resolved = false;
-            void Resolve(bool personalized)
+            void Answered(ConsentAnswer answer)
             {
+                SaveConsent(answer);
                 if (resolved)
                 {
-                    SaveConsent(personalized); // late answer: next session uses it
-                    Analytics.SetConsent(personalized);
+                    Analytics.SetConsent(answer); // late answer: the next launch starts with it
                     return;
                 }
                 resolved = true;
-                continueLaunch(personalized);
+                continueLaunch(answer);
             }
-            Consent.RequestConsent(Resolve);
-            if (!resolved) StartCoroutine(ConsentTimeout(Resolve, () => resolved));
+            void TimedOut()
+            {
+                if (resolved) return;
+                resolved = true;
+                continueLaunch(Profile.State.Consent.Saved);
+            }
+            Consent.RequestConsent(Answered);
+            if (!resolved) StartCoroutine(ConsentTimeout(TimedOut, () => resolved));
         }
 
-        private IEnumerator ConsentTimeout(Action<bool> resolve, Func<bool> alreadyResolved)
+        /// <summary>Counts only time in which no consent form or prompt is showing.</summary>
+        private IEnumerator ConsentTimeout(Action timedOut, Func<bool> alreadyResolved)
         {
-            yield return new WaitForSecondsRealtime(ConsentTimeoutSeconds);
-            if (!alreadyResolved()) resolve(false);
+            float waited = 0f;
+            while (waited < ConsentTimeoutSeconds)
+            {
+                yield return null;
+                if (alreadyResolved()) yield break;
+                if (!Consent.IsShowingForm) waited += Mathf.Min(Time.unscaledDeltaTime, MaxTimeoutStep);
+            }
+            timedOut();
         }
 
         private void RunLaunch()
         {
             if (Flow.NextAfterSplash() == LaunchStep.Consent)
             {
-                RequestLaunchConsent(personalized =>
+                RequestLaunchConsent(answer =>
                 {
-                    SaveConsent(personalized);
-                    StartNetworks(personalized);
+                    Flow.ConsentResolved();
+                    StartNetworks(answer);
                     RunLaunch();
                 });
                 return;
             }
-            if (!_networksStarted) StartNetworks(Profile.State.Consent.AdsPersonalized);
+            if (!_networksStarted) StartNetworks(Profile.State.Consent.Saved);
 
             switch (Flow.NextAfterSplash())
             {
@@ -348,12 +368,12 @@ namespace BlockLeague.UI
         }
 
         /// <summary>Once consent is resolved (answered, timed out or not needed) the ad network and analytics may start.</summary>
-        private void StartNetworks(bool personalized)
+        private void StartNetworks(ConsentAnswer consent)
         {
             if (_networksStarted) return;
             _networksStarted = true;
-            Ads.Initialize(personalized);
-            Analytics.SetConsent(personalized);
+            Ads.Initialize(consent.AdsPersonalized);
+            Analytics.SetConsent(consent);
             if (!Profile.State.FirstOpenLogged)
             {
                 Profile.State.FirstOpenLogged = true;

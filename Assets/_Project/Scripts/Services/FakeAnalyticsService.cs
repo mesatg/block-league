@@ -9,9 +9,12 @@ namespace BlockLeague.Services
         public readonly List<(string name, Dictionary<string, object> p)> Events = new List<(string, Dictionary<string, object>)>();
 
         /// <summary>The last consent answer, or null before consent resolved.</summary>
-        public bool? ConsentGranted { get; private set; }
+        public ConsentAnswer? Consent { get; private set; }
 
-        public void SetConsent(bool granted) => ConsentGranted = granted;
+        /// <summary>Whether analytics collection was last allowed, or null before consent resolved.</summary>
+        public bool? ConsentGranted => Consent?.Analytics;
+
+        public void SetConsent(ConsentAnswer consent) => Consent = consent;
 
         public void Log(string name, params (string key, object value)[] parameters)
         {

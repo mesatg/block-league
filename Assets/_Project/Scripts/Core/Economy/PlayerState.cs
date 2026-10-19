@@ -72,8 +72,20 @@ namespace BlockLeague.Core
     [Serializable]
     public sealed class ConsentState
     {
+        /// <summary>A real answer was saved at least once (a launch timeout saves nothing).</summary>
         public bool Completed;
         public bool AdsPersonalized;
+        public bool Analytics;
+
+        /// <summary>The last saved answer, or <see cref="ConsentAnswer.Denied"/> when there is none.</summary>
+        public ConsentAnswer Saved => Completed ? new ConsentAnswer(Analytics, AdsPersonalized) : ConsentAnswer.Denied;
+
+        public void Remember(ConsentAnswer answer)
+        {
+            Completed = true;
+            Analytics = answer.Analytics;
+            AdsPersonalized = answer.AdsPersonalized;
+        }
     }
 
     [Serializable]

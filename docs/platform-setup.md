@@ -54,7 +54,8 @@ Do not ship a release build until all of these are done.
 2. In the message's Additional Consent (ad technology providers) settings, select the mediation vendors: **ironSource, Unity, Vungle, AppLovin, Chartboost**.
 3. Enable the privacy options entry point. Settings > "Manage privacy choices" reopens the form.
 4. iOS: the App Tracking Transparency text "Your data is used to show you more relevant ads." is written into `Info.plist` as `NSUserTrackingUsageDescription` by the post-build step `IosPostBuild`. It overrides the text in the GMA settings asset.
-5. `UmpAttConsentService` (`Assets/_Project/Scripts/Platform/Consent/`) runs UMP first, then ATT on iOS. LevelPlay 7.7 and later reads the UMP/TCF consent itself.
+5. `UmpAttConsentService` (`Assets/_Project/Scripts/Platform/Consent/`) runs on every launch: the UMP consent update (Google requires it each launch), the UMP form only when UMP says it is required, then ATT on iOS. The answer is not UMP's `CanRequestAds()` alone (that is also true after "Do not consent"): it reads the IAB TCF values UMP stores (`IABTCF_gdprApplies`, `IABTCF_PurposeConsents`; Android default SharedPreferences, iOS NSUserDefaults). Where GDPR applies, analytics needs TCF purpose 1 and personalized ads need purposes 1, 3 and 4; elsewhere both are allowed, and on iOS personalized ads also need ATT. Analytics and ad personalization are separate answers (Firebase `analytics_storage` vs `ad_storage`/`ad_user_data`/`ad_personalization`). The ad answer goes to LevelPlay through `LevelPlayPrivacySettings.SetGDPRConsent` before `LevelPlay.Init`; LevelPlay also reads the TCF string itself.
+6. The launch waits up to 10 s for the consent SDK to answer, but time while the UMP form or the ATT prompt is on screen does not count. If the SDK never answers, the launch continues with the last saved answer (denied on a first launch) and a late answer is still saved.
 
 ## 6. In-app purchases (Plan 6)
 
@@ -106,6 +107,8 @@ With real keys:
 - Android: the game resumes correctly after an ad pauses the activity.
 - Store: disconnect and reconnect the store connection; restore purchases on a fresh install. Test both StoreKit 1 and StoreKit 2 on iOS. On StoreKit 2, confirm a restored `starter_pack` or `champion_pack` does NOT grant the coins again.
 - Consent: the UMP form appears on first launch (use a UMP debug geography); Settings > "Manage privacy choices" shows the privacy options form.
+- Consent (EEA debug geography): choose "Do not consent" → no Firebase events in DebugView and LevelPlay logs consent false; choose "Consent" → events appear. Leave the form open for more than 10 s: the game must not start behind it.
+- Consent offline: first launch in airplane mode (launch continues after 10 s, ads not personalized), then launch online: the UMP form appears.
 - iOS: the ATT prompt appears with the text from section 5.
 - Haptics: works on Android API 25 and on API 29+; iOS Taptic feedback works.
 - Firebase: analytics events appear in the Firebase DebugView only after the player consents.

@@ -961,9 +961,10 @@ namespace BlockLeague.Game.Tests
 
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.IsNotNull(_app.Game.Session, "the first game starts");
-            Assert.IsTrue(_app.Profile.State.Consent.Completed);
+            Assert.IsFalse(_app.Profile.State.Consent.Completed, "a timeout is not an answer and saves nothing");
             Assert.IsFalse(_app.Profile.State.Consent.AdsPersonalized);
             Assert.AreEqual(false, _ads.InitializedPersonalized);
+            Assert.AreEqual(false, _analytics.ConsentGranted);
         }
 
         [UnityTest]
@@ -972,7 +973,7 @@ namespace BlockLeague.Game.Tests
             AppRoot.ConsentTimeoutSeconds = 0.3f;
             _consent.Withhold = true;
             yield return Launch();
-            _consent.Release(false);
+            _consent.Release(ConsentAnswer.Denied);
             yield return new WaitForSecondsRealtime(0.6f);
 
             Assert.IsNotNull(_app.Game.Session);
@@ -994,7 +995,7 @@ namespace BlockLeague.Game.Tests
             Assert.AreEqual(false, _ads.InitializedPersonalized);
 
             var session = _app.Game.Session;
-            _consent.Release(true);
+            _consent.Release(ConsentAnswer.Granted);
             Assert.AreSame(session, _app.Game.Session, "the launch does not run twice");
             Assert.AreEqual(1, _ads.InitializeCount);
             Assert.IsTrue(new PlayerProfile(_clock).State.Consent.AdsPersonalized, "late answer saved for the next session");
@@ -1002,9 +1003,80 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Consent_FormShowing_DoesNotTimeOut()
+        {
+            AppRoot.ConsentTimeoutSeconds = 0.2f;
+            _consent.Withhold = true;
+            _consent.IsShowingForm = true; // the player is reading the UMP form / ATT prompt
+            yield return Launch();
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.IsNull(_app.Game.Session, "the game waits for the player's answer");
+            Assert.AreEqual(0, _ads.InitializeCount, "ads wait for the player's answer");
+
+            _consent.IsShowingForm = false;
+            _consent.Release(ConsentAnswer.Granted);
+            Assert.IsNotNull(_app.Game.Session);
+            Assert.AreEqual(true, _ads.InitializedPersonalized);
+        }
+
+        [UnityTest]
+        public IEnumerator Consent_FormClosedButSdkSilent_TimesOutAfterwards()
+        {
+            AppRoot.ConsentTimeoutSeconds = 0.2f;
+            _consent.NeverAnswer = true;
+            _consent.IsShowingForm = true;
+            yield return Launch();
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.IsNull(_app.Game.Session);
+
+            _consent.IsShowingForm = false;
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.IsNotNull(_app.Game.Session, "the timeout resumes once no form is showing");
+        }
+
+        [UnityTest]
+        public IEnumerator Consent_ReturningPlayer_IsAskedAgainEveryLaunch()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            Assert.AreEqual(1, _consent.RequestCount, "UMP is updated on every launch");
+            Assert.AreSame(_app.Home, _app.Router.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Consent_TimeoutOnLaterLaunch_UsesSavedAnswer()
+        {
+            var profile = new PlayerProfile(_clock);
+            profile.State.Consent.Remember(new ConsentAnswer(true, true));
+            profile.State.GamesPlayed = 2;
+            profile.Save();
+            AppRoot.ConsentTimeoutSeconds = 0.2f;
+            _consent.NeverAnswer = true;
+            yield return Launch();
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual(true, _ads.InitializedPersonalized, "the last real answer is kept");
+            Assert.AreEqual(true, _analytics.ConsentGranted);
+        }
+
+        [UnityTest]
+        public IEnumerator Consent_AnalyticsOnly_AdsNotPersonalized()
+        {
+            _consent.Analytics = true;
+            _consent.Personalized = false;
+            yield return Launch();
+            Assert.AreEqual(false, _ads.InitializedPersonalized);
+            Assert.AreEqual(new ConsentAnswer(true, false), _analytics.Consent);
+            var saved = new PlayerProfile(_clock).State.Consent;
+            Assert.IsTrue(saved.Analytics);
+            Assert.IsFalse(saved.AdsPersonalized);
+        }
+
+        [UnityTest]
         public IEnumerator SettingsPrivacy_SlowAnswer_IsNotTimedOutAndIsSaved()
         {
             SeedReturningPlayer();
+            _consent.Personalized = false;
+            _consent.Analytics = false;
             yield return Launch();
             AppRoot.ConsentTimeoutSeconds = 0.1f;
             _consent.Withhold = true;
@@ -1013,7 +1085,7 @@ namespace BlockLeague.Game.Tests
             Assert.IsFalse(new PlayerProfile(_clock).State.Consent.AdsPersonalized, "nothing saved before the answer");
             Assert.AreNotEqual(true, _analytics.ConsentGranted);
 
-            _consent.Release(true);
+            _consent.Release(ConsentAnswer.Granted);
             Assert.IsTrue(new PlayerProfile(_clock).State.Consent.AdsPersonalized);
             Assert.AreEqual(true, _analytics.ConsentGranted);
         }
@@ -1025,6 +1097,7 @@ namespace BlockLeague.Game.Tests
             yield return Launch();
             _consent.CanShowPrivacyOptions = true;
             _consent.Personalized = false;
+            _consent.Analytics = false;
             _app.RequestConsent();
             Assert.AreEqual(1, _consent.PrivacyOptionsShown);
             Assert.IsFalse(new PlayerProfile(_clock).State.Consent.AdsPersonalized);
@@ -1038,6 +1111,7 @@ namespace BlockLeague.Game.Tests
             yield return Launch();
             _consent.CanShowPrivacyOptions = false;
             _consent.Personalized = false;
+            _consent.Analytics = false;
             _app.RequestConsent();
             Assert.AreEqual(0, _consent.PrivacyOptionsShown);
             Assert.AreEqual(false, _analytics.ConsentGranted);
@@ -1047,6 +1121,7 @@ namespace BlockLeague.Game.Tests
         public IEnumerator Ads_InitializedAfterConsent_WithItsAnswer()
         {
             _consent.Personalized = false;
+            _consent.Analytics = false;
             yield return Launch();
             Assert.AreEqual(1, _ads.InitializeCount);
             Assert.AreEqual(false, _ads.InitializedPersonalized);

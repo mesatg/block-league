@@ -10,8 +10,9 @@ namespace BlockLeague.Platform.Ads
 {
     /// <summary>
     /// <see cref="IAdsService"/> on Unity LevelPlay (ironSource mediation, SDK 9.x). Fail-closed: nothing is ready
-    /// until the SDK has initialised and an ad has loaded. Consent is read by LevelPlay itself from UMP/TCF, so
-    /// <see cref="Initialize"/> only has to run after the consent flow. Every SDK callback may arrive on a background
+    /// until the SDK has initialised and an ad has loaded. <see cref="Initialize"/> runs after the consent flow and
+    /// passes the ad-personalization answer to LevelPlay (<c>LevelPlayPrivacySettings.SetGDPRConsent</c>) before
+    /// <c>LevelPlay.Init</c>; LevelPlay also reads the UMP/TCF string itself. Every SDK callback may arrive on a background
     /// thread, so callbacks only set flags; all SDK calls and game callbacks happen on the main thread through
     /// <see cref="MainThreadPump"/>. A show always ends in exactly one game callback: a full-screen ad that has not
     /// started within <see cref="AdShowState.StartTimeoutSeconds"/> counts as failed, and <see cref="AdShowState.StuckTimeoutSeconds"/> is
@@ -69,6 +70,8 @@ namespace BlockLeague.Platform.Ads
             if (_initializeCalled) return;
             _initializeCalled = true;
 
+            try { LevelPlayPrivacySettings.SetGDPRConsent(personalized); } // must precede Init
+            catch (Exception e) { Debug.LogWarning($"LevelPlay consent flag failed: {e.Message}"); }
             if (Debug.isDebugBuild) LevelPlay.SetMetaData("is_test_suite", "enable");
             LevelPlay.OnInitSuccess += _ => _initSucceeded = true;
             LevelPlay.OnInitFailed += error =>

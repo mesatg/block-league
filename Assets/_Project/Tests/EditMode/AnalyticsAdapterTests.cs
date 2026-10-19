@@ -52,7 +52,7 @@ namespace BlockLeague.Core.Tests
         {
             var svc = new FirebaseAnalyticsService(new FailingChecker());
             Assert.DoesNotThrow(() => svc.Log("level_start", ("level", 1)));
-            Assert.DoesNotThrow(() => svc.SetConsent(true));
+            Assert.DoesNotThrow(() => svc.SetConsent(ConsentAnswer.Granted));
             Assert.AreEqual(0, svc.QueuedCount);
             Assert.IsTrue(svc.IsDisabled);
 

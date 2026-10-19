@@ -10,8 +10,9 @@ namespace BlockLeague.Platform.Analytics
     /// <summary>
     /// <see cref="IAnalyticsService"/> on Firebase Analytics. Events logged before Firebase is ready and consent is
     /// known wait in a queue (max 50, oldest dropped). If Firebase cannot start (no config files, no Play services,
-    /// any exception) the service becomes a silent no-op after exactly one warning. Denied consent disables
-    /// collection and discards the queue. All calls run on the main thread.
+    /// any exception) the service becomes a silent no-op after exactly one warning. Denied analytics consent disables
+    /// collection and discards the queue; the ad signals (ad storage, ad user data, ad personalization) follow the
+    /// separate ad-personalization consent. All calls run on the main thread.
     /// </summary>
     public sealed class FirebaseAnalyticsService : IAnalyticsService
     {
@@ -22,7 +23,7 @@ namespace BlockLeague.Platform.Analytics
         private readonly Queue<(string name, (string key, object value)[] parameters)> _queue =
             new Queue<(string, (string, object)[])>();
         private State _state = State.Pending;
-        private bool? _consent;
+        private ConsentAnswer? _consent;
         private bool _consentApplied;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -42,10 +43,10 @@ namespace BlockLeague.Platform.Analytics
         public int QueuedCount => _queue.Count;
         public bool IsDisabled => _state == State.Disabled;
 
-        public void SetConsent(bool granted)
+        public void SetConsent(ConsentAnswer consent)
         {
             if (_state == State.Disabled) return;
-            _consent = granted;
+            _consent = consent;
             _consentApplied = false;
             if (_state == State.Ready) Apply();
         }
@@ -53,12 +54,11 @@ namespace BlockLeague.Platform.Analytics
         public void Log(string name, params (string key, object value)[] parameters)
         {
             if (_state == State.Disabled || string.IsNullOrEmpty(name)) return;
-            if (_state == State.Ready && _consent == true)
+            if (_state == State.Ready && _consent.HasValue)
             {
-                Send(name, parameters);
+                if (_consent.Value.Analytics) Send(name, parameters);
                 return;
             }
-            if (_state == State.Ready && _consent == false) return;
             if (_queue.Count >= MaxQueued) _queue.Dequeue();
             _queue.Enqueue((name, parameters));
         }
@@ -76,17 +76,18 @@ namespace BlockLeague.Platform.Analytics
         {
             try
             {
-                bool granted = _consent.Value;
+                bool granted = _consent.Value.Analytics;
                 if (!_consentApplied)
                 {
                     FirebaseAnalytics.SetAnalyticsCollectionEnabled(granted);
-                    var status = granted ? ConsentStatus.Granted : ConsentStatus.Denied;
+                    var analytics = granted ? ConsentStatus.Granted : ConsentStatus.Denied;
+                    var ads = _consent.Value.AdsPersonalized ? ConsentStatus.Granted : ConsentStatus.Denied;
                     FirebaseAnalytics.SetConsent(new Dictionary<ConsentType, ConsentStatus>
                     {
-                        { ConsentType.AnalyticsStorage, status },
-                        { ConsentType.AdStorage, status },
-                        { ConsentType.AdUserData, status },
-                        { ConsentType.AdPersonalization, status },
+                        { ConsentType.AnalyticsStorage, analytics },
+                        { ConsentType.AdStorage, ads },
+                        { ConsentType.AdUserData, ads },
+                        { ConsentType.AdPersonalization, ads },
                     });
                     _consentApplied = true;
                 }
