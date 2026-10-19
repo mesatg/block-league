@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using BlockLeague.Art;
+using BlockLeague.Data;
+using BlockLeague.Editor;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace BlockLeague.Core.Tests
+{
+    public class ArtGeneratorTests
+    {
+        const string LibraryPath = "Assets/_Project/Art/ArtLibrary.asset";
+        const string GameAtlasPath = "Assets/_Project/Art/Generated/GameAtlas.spriteatlasv2";
+        const string UiAtlasPath = "Assets/_Project/Art/Generated/UiAtlas.spriteatlasv2";
+
+        static string Root => Path.GetDirectoryName(Application.dataPath);
+
+        static ArtLibrary LoadLibrary() => AssetDatabase.LoadAssetAtPath<ArtLibrary>(LibraryPath);
+
+        static ArtLibrary MakeLibrary(params string[] keys)
+        {
+            var lib = ScriptableObject.CreateInstance<ArtLibrary>();
+            var list = new List<ArtLibrary.Entry>();
+            foreach (var key in keys)
+            {
+                var tex = new Texture2D(4, 4);
+                list.Add(new ArtLibrary.Entry { key = key, sprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f)) });
+            }
+            lib.SetEntries(list);
+            return lib;
+        }
+
+        [Test]
+        public void Generate_WritesEveryFile_AndFillsLibrary()
+        {
+            Assert.GreaterOrEqual(ArtGenerator.Generate(Root), 0);
+            var lib = LoadLibrary();
+            Assert.IsNotNull(lib);
+            foreach (var e in ArtManifest.Build(Palette.Sports))
+            {
+                Assert.IsTrue(File.Exists(Path.Combine(Root, "Assets/_Project", e.Path)), e.Path);
+                if (e.Path.StartsWith("Art/Generated/"))
+                    Assert.IsNotNull(lib.Get(e.Key), e.Key);
+            }
+            Assert.IsTrue(File.Exists(Path.Combine(Root, GameAtlasPath)));
+            Assert.IsTrue(File.Exists(Path.Combine(Root, UiAtlasPath)));
+        }
+
+        [Test]
+        public void Generate_Twice_IdenticalBytes()
+        {
+            ArtGenerator.Generate(Root);
+            var before = new Dictionary<string, byte[]>();
+            foreach (var e in ArtManifest.Build(Palette.Sports))
+                before[e.Path] = File.ReadAllBytes(Path.Combine(Root, "Assets/_Project", e.Path));
+
+            Assert.AreEqual(0, ArtGenerator.Generate(Root));
+
+            foreach (var kv in before)
+                CollectionAssert.AreEqual(kv.Value, File.ReadAllBytes(Path.Combine(Root, "Assets/_Project", kv.Key)), kv.Key);
+        }
+
+        [Test]
+        public void Generate_PainterThrows_WritesNothing()
+        {
+            ArtGenerator.Generate(Root);
+            var entries = new List<ArtEntry>(ArtManifest.Build(Palette.Sports));
+            // An existing file would change, a new file would appear, and the last painter throws.
+            var existing = entries.Find(e => e.Key == ArtKeys.Button("green"));
+            existing.Paint = () => UiPainter.Circle();
+            entries.Add(new ArtEntry
+            {
+                Key = "test/new", Path = "Art/Generated/Ui/zz_should_not_exist.png", Atlas = ArtAtlas.Ui,
+                Paint = () => UiPainter.Panel(),
+            });
+            entries.Add(new ArtEntry
+            {
+                Key = "test/boom", Path = "Art/Generated/Ui/zz_boom.png", Atlas = ArtAtlas.Ui,
+                Paint = () => throw new InvalidOperationException("boom"),
+            });
+
+            string existingFile = Path.Combine(Root, "Assets/_Project", existing.Path);
+            string atlasFile = Path.Combine(Root, UiAtlasPath);
+            var bytes = File.ReadAllBytes(existingFile);
+            var time = File.GetLastWriteTimeUtc(existingFile);
+            var atlasBytes = File.ReadAllBytes(atlasFile);
+            var atlasTime = File.GetLastWriteTimeUtc(atlasFile);
+
+            LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("boom"));
+            Assert.Less(ArtGenerator.Generate(Root, entries), 0);
+
+            CollectionAssert.AreEqual(bytes, File.ReadAllBytes(existingFile));
+            Assert.AreEqual(time, File.GetLastWriteTimeUtc(existingFile));
+            CollectionAssert.AreEqual(atlasBytes, File.ReadAllBytes(atlasFile));
+            Assert.AreEqual(atlasTime, File.GetLastWriteTimeUtc(atlasFile));
+            Assert.IsFalse(File.Exists(Path.Combine(Root, "Assets/_Project/Art/Generated/Ui/zz_should_not_exist.png")));
+            Assert.IsFalse(File.Exists(Path.Combine(Root, "Assets/_Project/Art/Generated/Ui/zz_boom.png")));
+        }
+
+        [Test]
+        public void ButtonSprite_HasNineSliceBorder()
+        {
+            ArtGenerator.Generate(Root);
+            var sprite = LoadLibrary().Get(ArtKeys.Button("green"));
+            Assert.IsNotNull(sprite);
+            Assert.AreEqual(new Vector4(48, 48, 48, 48), sprite.border);
+            var pill = LoadLibrary().Get(ArtKeys.Pill);
+            Assert.AreEqual(new Vector4(30, 0, 30, 0), pill.border);
+        }
+
+        [Test]
+        public void Library_UnknownSkin_ReturnsClassic()
+        {
+            var lib = MakeLibrary(ArtKeys.Block("blocks_classic", 2), ArtKeys.Field("field_grass"));
+            Assert.AreSame(lib.Get(ArtKeys.Block("blocks_classic", 2)), lib.Block("blocks_missing", 2));
+            Assert.AreSame(lib.Get(ArtKeys.Field("field_grass")), lib.Field("field_unknown"));
+            Assert.IsNull(lib.Block("blocks_neon", 4), "no sprite for the sport, not even classic");
+        }
+
+        [Test]
+        public void Library_MissingKey_ReturnsNull()
+        {
+            var lib = MakeLibrary("a");
+            Assert.IsNull(lib.Get("nope"));
+            Assert.IsNull(lib.Get(null));
+            Assert.IsNotNull(lib.Get("a"));
+        }
+
+        [Test]
+        public void Library_Background_UsesPalette()
+        {
+            var lib = MakeLibrary();
+            var c = Palette.FieldBackground("field_night");
+            Assert.AreEqual(new Color32(c.R, c.G, c.B, 255), (Color32)lib.Background("field_night"));
+            var navy = Palette.Navy;
+            Assert.AreEqual(new Color32(navy.R, navy.G, navy.B, 255), (Color32)lib.Background("whatever"));
+        }
+
+        [Test]
+        public void SportAssets_MatchPalette()
+        {
+            string[] names = { "Football", "Basketball", "Tennis", "Volleyball", "Baseball" };
+            for (int i = 0; i < names.Length; i++)
+            {
+                var sport = AssetDatabase.LoadAssetAtPath<SportDefinition>($"Assets/_Project/Data/Sports/{names[i]}.asset");
+                var expected = Palette.Sports[i];
+                Assert.AreEqual(new Color32(expected.R, expected.G, expected.B, 255), (Color32)sport.color, names[i]);
+            }
+        }
+    }
+}

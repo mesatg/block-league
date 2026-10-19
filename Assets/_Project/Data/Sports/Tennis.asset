@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: BlockLeague.Data::BlockLeague.Data.SportDefinition
   id: tennis
   displayName: Tennis
-  color: {r: 0.83137256, g: 0.8901961, b: 0.2901961, a: 1}
+  color: {r: 1, g: 0.8235294, b: 0.24705882, a: 1}
   celebration: ACE!

@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: BlockLeague.Data::BlockLeague.Data.SportDefinition
   id: football
   displayName: Football
-  color: {r: 0.24705882, g: 0.68235296, b: 0.2901961, a: 1}
+  color: {r: 0.23137255, g: 0.76862746, b: 0.41568628, a: 1}
   celebration: GOAL!

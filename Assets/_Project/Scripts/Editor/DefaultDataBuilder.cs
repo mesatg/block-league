@@ -1,4 +1,5 @@
 using System.IO;
+using BlockLeague.Art;
 using BlockLeague.Data;
 using UnityEditor;
 using UnityEngine;
@@ -10,13 +11,13 @@ namespace BlockLeague.Editor
     {
         private const string Root = "Assets/_Project/Data";
 
-        private static readonly (string id, string name, string hex, string celebration)[] Sports =
+        private static readonly (string id, string name, string celebration)[] Sports =
         {
-            ("football", "Football", "#3FAE4A", "GOAL!"),
-            ("basketball", "Basketball", "#F28C28", "SWISH!"),
-            ("tennis", "Tennis", "#D4E34A", "ACE!"),
-            ("volleyball", "Volleyball", "#2F7DE1", "SPIKE!"),
-            ("baseball", "Baseball", "#E23B3B", "HOME RUN!"),
+            ("football", "Football", "GOAL!"),
+            ("basketball", "Basketball", "SWISH!"),
+            ("tennis", "Tennis", "ACE!"),
+            ("volleyball", "Volleyball", "SPIKE!"),
+            ("baseball", "Baseball", "HOME RUN!"),
         };
 
         [MenuItem("Block League/Build Default Data")]
@@ -28,11 +29,12 @@ namespace BlockLeague.Editor
             var sports = new SportDefinition[Sports.Length];
             for (int i = 0; i < Sports.Length; i++)
             {
-                var (id, name, hex, celebration) = Sports[i];
+                var (id, name, celebration) = Sports[i];
                 var sport = LoadOrCreate<SportDefinition>($"{Root}/Sports/{name}.asset");
                 sport.id = id;
                 sport.displayName = name;
-                ColorUtility.TryParseHtmlString(hex, out sport.color);
+                var body = Palette.Sports[i];
+                sport.color = new Color32(body.R, body.G, body.B, 255);
                 sport.celebration = celebration;
                 EditorUtility.SetDirty(sport);
                 sports[i] = sport;

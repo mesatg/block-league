@@ -2,7 +2,8 @@
     "name": "BlockLeague.Data",
     "rootNamespace": "BlockLeague.Data",
     "references": [
-        "BlockLeague.Core"
+        "BlockLeague.Core",
+        "BlockLeague.Art"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -3,6 +3,7 @@
     "rootNamespace": "BlockLeague.Editor",
     "references": [
         "BlockLeague.Core",
+        "BlockLeague.Art",
         "BlockLeague.Data",
         "BlockLeague.Game",
         "BlockLeague.UI",

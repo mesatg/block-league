@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22bc8f61a703c06489e4f2eea402c824, type: 3}
+  m_Name: ArtLibrary
+  m_EditorClassIdentifier: BlockLeague.Data::BlockLeague.Data.ArtLibrary
+  entries:
+  - key: block/blocks_classic/0
+    sprite: {fileID: 21300000, guid: 9507534b49ed33a4a99a0040f7518776, type: 3}
+  - key: block/blocks_classic/1
+    sprite: {fileID: 21300000, guid: 8b1d3e24f30e5cd439f1fd7c49d9aa69, type: 3}
+  - key: block/blocks_classic/2
+    sprite: {fileID: 21300000, guid: c5ed98350b4b79d44bf430e080f46d3a, type: 3}
+  - key: block/blocks_classic/3
+    sprite: {fileID: 21300000, guid: 0c1829b4575a7dc45a01aae9802b6a5f, type: 3}
+  - key: block/blocks_classic/4
+    sprite: {fileID: 21300000, guid: 44c4736651e502e4999792f91da4fad5, type: 3}
+  - key: block/blocks_neon/0
+    sprite: {fileID: 21300000, guid: 0ac1607c1a87e324498cc4efeb6f85d1, type: 3}
+  - key: block/blocks_neon/1
+    sprite: {fileID: 21300000, guid: c88ac5d633bf19c43b4f3912f3f1cdf1, type: 3}
+  - key: block/blocks_neon/2
+    sprite: {fileID: 21300000, guid: 096954e7e0776b34f870e82a1e6f2226, type: 3}
+  - key: block/blocks_neon/3
+    sprite: {fileID: 21300000, guid: 6ee53f2a6f37ec145850117da1f375d5, type: 3}
+  - key: block/blocks_neon/4
+    sprite: {fileID: 21300000, guid: 0cbc104e784c18d4fb87f5776ab5fc91, type: 3}
+  - key: block/blocks_retro/0
+    sprite: {fileID: 21300000, guid: 7633882c7664bf644b72217b8418b129, type: 3}
+  - key: block/blocks_retro/1
+    sprite: {fileID: 21300000, guid: 39bf984d58f16f444bbc171532daa0fa, type: 3}
+  - key: block/blocks_retro/2
+    sprite: {fileID: 21300000, guid: 9d444a9c7d7a0804e997c3c9bfb422d1, type: 3}
+  - key: block/blocks_retro/3
+    sprite: {fileID: 21300000, guid: 326e42580c458cb4a9da39f2e0694608, type: 3}
+  - key: block/blocks_retro/4
+    sprite: {fileID: 21300000, guid: 9c31286931e7419428dfeb788df75382, type: 3}
+  - key: block/blocks_gold/0
+    sprite: {fileID: 21300000, guid: f1d97f996a9c10b42a8c78ae54eb1663, type: 3}
+  - key: block/blocks_gold/1
+    sprite: {fileID: 21300000, guid: 2672ea83d3f46494b9e7e620c78ec52c, type: 3}
+  - key: block/blocks_gold/2
+    sprite: {fileID: 21300000, guid: c11eeeed6ac19ff4da849f6c63f43310, type: 3}
+  - key: block/blocks_gold/3
+    sprite: {fileID: 21300000, guid: f4edaa2f9eac00e43b3fc9947018ea5a, type: 3}
+  - key: block/blocks_gold/4
+    sprite: {fileID: 21300000, guid: 0b8594d91d7e8e14ab5a0274bf506be1, type: 3}
+  - key: field/field_grass
+    sprite: {fileID: 21300000, guid: 05e692103e5866e4da944352803e8550, type: 3}
+  - key: field/field_hardwood
+    sprite: {fileID: 21300000, guid: 375cb0cf81726074187ca662898083fc, type: 3}
+  - key: field/field_clay
+    sprite: {fileID: 21300000, guid: 3ccaf306d6738754db0223193efd1abb, type: 3}
+  - key: field/field_night
+    sprite: {fileID: 21300000, guid: 91ea4d6927dfa3245841ba06aea26bd4, type: 3}
+  - key: board/cell
+    sprite: {fileID: 21300000, guid: 7c95423e53129fc40a2a1ae4eed5de59, type: 3}
+  - key: board/frame
+    sprite: {fileID: 21300000, guid: 6fc0fff33d15e754b9db2452b93be71e, type: 3}
+  - key: board/glow
+    sprite: {fileID: 21300000, guid: 063bf64d0307d334880badb00e26c530, type: 3}
+  - key: ui/button_green
+    sprite: {fileID: 21300000, guid: 7476d2fdb39c7b14783009e8c080c09e, type: 3}
+  - key: ui/button_blue
+    sprite: {fileID: 21300000, guid: cfa004eed5a4f5b42bfbffd07a868a4c, type: 3}
+  - key: ui/button_red
+    sprite: {fileID: 21300000, guid: 5d4d6cad904d22f44adb2aa93f8a1fd9, type: 3}
+  - key: ui/button_gold
+    sprite: {fileID: 21300000, guid: 1be724c1bf19d734a9d58c0c49a6d665, type: 3}
+  - key: ui/button_gray
+    sprite: {fileID: 21300000, guid: fe651739f9b36244db97f875ff4f9d8f, type: 3}
+  - key: ui/panel
+    sprite: {fileID: 21300000, guid: c11ca201beaf2a94596a06e3818d6404, type: 3}
+  - key: ui/card
+    sprite: {fileID: 21300000, guid: cf1f8d83edf1c4b4a89fe7ef8e73d56b, type: 3}
+  - key: ui/pill
+    sprite: {fileID: 21300000, guid: 52b2795ae1b644e4ab2d422471aa4822, type: 3}
+  - key: ui/circle
+    sprite: {fileID: 21300000, guid: b0cd19879747bad4bbe7c29ecb9e765e, type: 3}
+  - key: icon/coin
+    sprite: {fileID: 21300000, guid: a5b09ca8a4c7f1d4fadc94ceb422d97d, type: 3}
+  - key: icon/coins
+    sprite: {fileID: 21300000, guid: dc6dff74531f28541b6f1afbe4f1b08e, type: 3}
+  - key: icon/crown
+    sprite: {fileID: 21300000, guid: fdc4888896828fa4595d627c56a8a540, type: 3}
+  - key: icon/gear
+    sprite: {fileID: 21300000, guid: 8148926d2e6508e41b2f9db0d274dff9, type: 3}
+  - key: icon/pause
+    sprite: {fileID: 21300000, guid: fa1df541af805e445923520236af8f9a, type: 3}
+  - key: icon/play
+    sprite: {fileID: 21300000, guid: fa14c87868936ff4a97646283f92a806, type: 3}
+  - key: icon/home
+    sprite: {fileID: 21300000, guid: 66876e778a7e0dc49995efae37f817ea, type: 3}
+  - key: icon/restart
+    sprite: {fileID: 21300000, guid: e03d21dfd1ceba649a4217765804e0ff, type: 3}
+  - key: icon/heart
+    sprite: {fileID: 21300000, guid: 319b150fa35b7584ca8c125b12542a2d, type: 3}
+  - key: icon/lock
+    sprite: {fileID: 21300000, guid: 0cce45c92628ecf44ba70823c6aab311, type: 3}
+  - key: icon/check
+    sprite: {fileID: 21300000, guid: 147a6177a431ae446bd4de674dc57c19, type: 3}
+  - key: icon/close
+    sprite: {fileID: 21300000, guid: 8bbdb29ab55735a45a80c6f6ed16aeb1, type: 3}
+  - key: icon/ad
+    sprite: {fileID: 21300000, guid: 79f6903ce67c1504683cb0173b1f0a46, type: 3}
+  - key: icon/gift
+    sprite: {fileID: 21300000, guid: 357881c01554de7458aad1f1675352f8, type: 3}
+  - key: icon/sound
+    sprite: {fileID: 21300000, guid: 6fac49847e987024e974ec9e61418f4f, type: 3}
+  - key: icon/music
+    sprite: {fileID: 21300000, guid: dcaef64b56590054f800dbf09d786b7c, type: 3}
+  - key: icon/vibrate
+    sprite: {fileID: 21300000, guid: d5d9a112fda34d147aad36ccaa5d6142, type: 3}
+  - key: logo/mark
+    sprite: {fileID: 21300000, guid: d198cd32998522a4fb50b4e40716f999, type: 3}
+  - key: splash/smoke
+    sprite: {fileID: 21300000, guid: f788e8f17d556534491d2be38187b602, type: 3}
+  - key: splash/crescent
+    sprite: {fileID: 21300000, guid: 4a959423f13398744ac23d2685bd515a, type: 3}

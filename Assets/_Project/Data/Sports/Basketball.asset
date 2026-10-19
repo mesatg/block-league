@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: BlockLeague.Data::BlockLeague.Data.SportDefinition
   id: basketball
   displayName: Basketball
-  color: {r: 0.9490196, g: 0.54901963, b: 0.15686275, a: 1}
+  color: {r: 1, g: 0.5411765, b: 0.12156863, a: 1}
   celebration: SWISH!

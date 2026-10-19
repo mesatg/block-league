@@ -60,7 +60,7 @@ namespace BlockLeague.Core.Tests
             Assert.AreEqual(8, mode.height);
             CollectionAssert.AreEqual(new[] { "football", "basketball", "tennis", "volleyball", "baseball" }, mode.sports.Select(s => s.id));
             CollectionAssert.AreEqual(new[] { "GOAL!", "SWISH!", "ACE!", "SPIKE!", "HOME RUN!" }, mode.sports.Select(s => s.celebration));
-            Assert.AreEqual(new Color32(0x3F, 0xAE, 0x4A, 0xFF), (Color32)mode.sports[0].color);
+            Assert.AreEqual(new Color32(0x3B, 0xC4, 0x6A, 0xFF), (Color32)mode.sports[0].color);
         }
 
         [Test]

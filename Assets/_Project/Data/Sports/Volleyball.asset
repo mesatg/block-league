@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: BlockLeague.Data::BlockLeague.Data.SportDefinition
   id: volleyball
   displayName: Volleyball
-  color: {r: 0.18431373, g: 0.49019608, b: 0.88235295, a: 1}
+  color: {r: 0.18431373, g: 0.54901963, b: 1, a: 1}
   celebration: SPIKE!
