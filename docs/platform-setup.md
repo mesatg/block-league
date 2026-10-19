@@ -1,6 +1,6 @@
 # Platform setup guide
 
-This guide covers the accounts you create, where each key goes, what blocks a release, how to build, and what to check on a real device. The code for ads, purchases, consent, analytics and haptics is finished and sits behind interfaces. With empty keys a device build runs on fakes: ads show "not available", purchases are fake, consent is skipped, analytics is off.
+This guide covers the accounts you create, where each key goes, what blocks a release, how to build, and what to check on a real device. The code for ads, purchases, consent, analytics and haptics is finished and sits behind interfaces. With empty ad keys only ads fall back to a fake ("Ad not available"); consent (UMP/ATT), purchases (Unity IAP), analytics and haptics still use the real adapters on a device. Analytics stays unavailable until the Firebase config files are added. Turn on `forceFakesOnDevice` for an all-fakes device run.
 
 ## 1. Quick status
 
@@ -36,7 +36,7 @@ Do not ship a release build until all of these are done.
 | `interstitialAdUnitAndroid` / `interstitialAdUnitIos` | interstitial ad unit id |
 | `forceFakesOnDevice` | keep off; turn on only to test fakes on a device |
 
-   Real ads are used only when the key is set and the consent adapter is registered too; otherwise the app falls back to fakes.
+   Real ads are used only when the LevelPlay app key, the rewarded unit id and the interstitial unit id for that platform are all set and the consent adapter is registered; otherwise ads fall back to a fake.
 4. Create an AdMob account, add the Android and iOS apps, and note the **AdMob app ids** (they look like `ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY`). Enter them in the Google Mobile Ads settings (release blocker 1).
 5. In LevelPlay, link the AdMob account and enable the AdMob network. Adapters for other networks are added the same way. If an adapter requires a different Google Mobile Ads SDK version, pin the GMA plugin to it and record it in section 8.
 
@@ -90,15 +90,16 @@ Start-Process -Wait "C:\Program Files\Unity\Hub\Editor\6000.3.26f1\Editor\Unity.
   On the Mac run `pod install` in the export folder and open the generated `.xcworkspace`. The export contains `Libraries/Plugins/iOS/BlockLeagueHaptics.mm`; `Info.plist` has `NSUserTrackingUsageDescription` and `FIREBASE_ANALYTICS_COLLECTION_ENABLED=false`; the `Podfile` lists Google-Mobile-Ads-SDK, GoogleUserMessagingPlatform and IronSourceSDK plus the Unity Ads adapter; Firebase comes in via Swift Package Manager.
 
 - Both builds log a Firebase "missing configuration" error until section 4 is done (build result still `Succeeded`).
-- Batch builds dirty `Assets/Settings/*.asset` and `Assets/LevelPlay/Editor/LevelPlayVersions.json`. Revert them (`git checkout -- Assets/Settings Assets/LevelPlay/Editor/LevelPlayVersions.json`) before committing.
+- Batch builds dirty `Assets/Settings/*.asset` and `Assets/LevelPlay/Editor/LevelPlayVersions.json`. Revert them from the repo root (`git checkout -- Assets/Settings Assets/LevelPlay/Editor/LevelPlayVersions.json`) before committing; this discards any edits to those files.
 - Tests: `dotnet test tools/CoreTests`, and `tools/run-tests.ps1 -Platform EditMode` / `-Platform PlayMode`.
 
 ## 8. Device check list (once real keys exist)
 
 Install the dev APK with `adb install -r Builds/Android/BlockLeague-dev.apk` and watch `adb logcat -s Unity`.
 
-With empty keys (fakes):
-- App starts without exceptions, ads show "not available", purchases are fake, no consent form.
+With empty ad keys:
+- App starts without exceptions and ads show "Ad not available". Consent and purchases are real (the UMP form appears once the message is published; purchases go to the store sandbox).
+- With `forceFakesOnDevice` on: everything is fake, no consent form, purchases are fake.
 
 With real keys:
 - Rewarded ad: the reward arrives after the ad closes (grace period), not before.
