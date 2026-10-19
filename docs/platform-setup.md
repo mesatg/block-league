@@ -50,7 +50,7 @@ They are committed via Git LFS (`*.tgz` in .gitattributes).
 - Firebase project plus Android and iOS apps (bundle id `com.dreamninja.blockleague`), then download `google-services.json` and `GoogleService-Info.plist`.
 - AdMob account and app ids, plus the LevelPlay (ironSource) app keys and ad unit ids.
 - Google Play Console / App Store Connect products for the IAP catalog.
-- A UMP consent message configured in AdMob (Privacy and messaging).
+- A UMP consent message configured in AdMob (Privacy and messaging): create the GDPR message and **publish** it for the app (an unpublished message makes the consent form never appear). Under the GDPR message's *Additional Consent* (ad technology providers) settings, select the mediation vendors: ironSource, Unity, Vungle, AppLovin, Chartboost. Also enable the privacy options entry point so Settings can reopen the choices.
 
 ## Building from the command line
 
@@ -67,3 +67,7 @@ Unity.exe -batchmode -quit -projectPath C:\bl-build -executeMethod BlockLeague.E
 ```
 
 The first IL2CPP Android build takes roughly 10 minutes. The Gradle dependency resolve ran as part of the build (EDM's auto-resolve plus the GMA pre-processor); no separate force-resolve was needed. `Assets/GeneratedLocalRepo/` is created by EDM from the Firebase tarballs and is git-ignored.
+
+## Consent (UMP and ATT)
+
+`UmpAttConsentService` (`Assets/_Project/Scripts/Platform/Consent/`) runs the Google UMP flow, then on iOS the App Tracking Transparency prompt. LevelPlay (7.7 and later) reads the UMP/TCF consent itself. The iOS post-build step `IosPostBuild` writes `NSUserTrackingUsageDescription` ("Your data is used to show you more relevant ads.") into `Info.plist`, overriding the text from the GMA settings asset. Test with a physical device and a UMP debug geography only after the AdMob message is published.

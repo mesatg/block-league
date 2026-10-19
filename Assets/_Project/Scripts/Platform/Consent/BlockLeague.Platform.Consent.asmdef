@@ -1,0 +1,24 @@
+{
+    "name": "BlockLeague.Platform.Consent",
+    "rootNamespace": "BlockLeague.Platform.Consent",
+    "references": [
+        "BlockLeague.Core",
+        "BlockLeague.Data",
+        "BlockLeague.Services",
+        "BlockLeague.UI",
+        "Unity.Advertisement.IosSupport"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor",
+        "iOS"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
