@@ -1,0 +1,24 @@
+{
+    "name": "BlockLeague.Platform.Iap",
+    "rootNamespace": "BlockLeague.Platform.Iap",
+    "references": [
+        "BlockLeague.Core",
+        "BlockLeague.Data",
+        "BlockLeague.Services",
+        "BlockLeague.UI",
+        "Unity.Purchasing"
+    ],
+    "includePlatforms": [
+        "Android",
+        "Editor",
+        "iOS"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

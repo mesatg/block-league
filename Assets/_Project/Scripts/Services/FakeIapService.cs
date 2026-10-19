@@ -5,22 +5,11 @@ using BlockLeague.Core;
 namespace BlockLeague.Services
 {
     /// <summary>
-    /// Stand-in store with the spec's USD prices (§4.2). Purchases resolve immediately with <see cref="NextOutcome"/>;
+    /// Stand-in store with the spec's USD prices (§4.2, <see cref="IapCatalog"/>). Purchases resolve immediately with <see cref="NextOutcome"/>;
     /// <see cref="DeliverLater"/> simulates a purchase arriving without (or after) a Purchase call.
     /// </summary>
     public sealed class FakeIapService : IIapService
     {
-        private static readonly Dictionary<string, string> Prices = new Dictionary<string, string>
-        {
-            { "coins_500", "$0.99" },
-            { "coins_1500", "$2.99" },
-            { "coins_5000", "$7.99" },
-            { "coins_12000", "$14.99" },
-            { IapRewards.RemoveAdsId, "$3.99" },
-            { IapRewards.StarterPackId, "$4.99" },
-            { IapRewards.ChampionPackId, "$14.99" },
-        };
-
         public PurchaseOutcome NextOutcome = PurchaseOutcome.Success;
         public readonly List<string> Owned = new List<string>();
         public readonly List<string> Confirmed = new List<string>();
@@ -37,7 +26,7 @@ namespace BlockLeague.Services
 
         public void Initialize(Action<bool> ready) => ready?.Invoke(true);
 
-        public string LocalizedPrice(string productId) => Prices.TryGetValue(productId, out var price) ? price : "—";
+        public string LocalizedPrice(string productId) => IapCatalog.FallbackPrice(productId) ?? "—";
 
         public void Purchase(string productId, Action<PurchaseOutcome, string> done)
         {
