@@ -1,3 +1,4 @@
+using BlockLeague.Art;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -23,23 +24,26 @@ namespace BlockLeague.UI
         protected override void Build()
         {
             var top = new Vector2(0.5f, 1f);
-            CoinsButton = UiFactory.At(UiFactory.Button(Content, "Coins", "0 coins", () => App.OpenShop(ShopTab.Coins), ButtonColor.Blue),
-                new Vector2(0f, 1f), new Vector2(230, -110), new Vector2(380, 110));
-            _coins = CoinsButton.GetComponentInChildren<TMP_Text>();
-            _coins.SetSize(UiTheme.SmallSize);
+            var pill = UiFactory.CoinPill(Content, "Coins", out _coins);
+            UiFactory.At(pill, new Vector2(0f, 1f), new Vector2(210, -100));
+            CoinsButton = pill.gameObject.AddComponent<Button>();
+            CoinsButton.targetGraphic = pill;
+            CoinsButton.onClick.AddListener(() => App.OpenShop(ShopTab.Coins));
 
-            SettingsButton = UiFactory.At(UiFactory.Button(Content, "Settings", "Settings", () => App.OpenSettings(), ButtonColor.Blue),
-                new Vector2(1f, 1f), new Vector2(-230, -110), new Vector2(380, 110));
-            SettingsButton.GetComponentInChildren<TMP_Text>().SetSize(UiTheme.SmallSize);
+            SettingsButton = UiFactory.At(UiFactory.IconButton(Content, "Settings", "gear", () => App.OpenSettings()),
+                new Vector2(1f, 1f), new Vector2(-100, -100));
 
-            UiFactory.At(UiFactory.Text(Content, "Title", "BLOCK LEAGUE", UiTheme.TitleSize), top, new Vector2(0, -480), new Vector2(1000, 160));
-            UiFactory.At(UiFactory.Text(Content, "Subtitle", "SPORTS PUZZLE", UiTheme.SmallSize), top, new Vector2(0, -580), new Vector2(1000, 70))
-                .color = UiTheme.Muted;
-            _best = UiFactory.At(UiFactory.Text(Content, "Best", "BEST 0", UiTheme.BodySize), top, new Vector2(0, -720), new Vector2(1000, 90));
-            _best.color = UiTheme.Gold;
+            // Logo: the 2x2 block mark over BLOCK (gold) and LEAGUE (white), each with a dark drop shadow.
+            UiFactory.At(UiFactory.Image(Content, "LogoMark", UiTheme.Art != null ? UiTheme.Art.Get(ArtKeys.LogoMark) : null, Color.white),
+                top, new Vector2(0, -400), new Vector2(300, 300)).raycastTarget = false;
+            Word("Block", "BLOCK", -640, UiTheme.Gold);
+            Word("League", "LEAGUE", -790, UiTheme.Text);
+
+            _best = UiFactory.IconText(Content, "Best", "crown", "BEST 0", UiTheme.BodySize, UiTheme.Gold, 72);
+            UiFactory.At(_best.transform.parent, top, new Vector2(0, -930));
 
             PlayButton = UiFactory.At(UiFactory.Button(Content, "Play", "PLAY", () => App.Play()),
-                new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(720, 220));
+                new Vector2(0.5f, 0.5f), new Vector2(0, -150), new Vector2(720, 220));
             _playLabel = PlayButton.GetComponentInChildren<TMP_Text>();
             _playLabel.SetSize(UiTheme.TitleSize);
             PlayButton.gameObject.AddComponent<Pulse>();
@@ -53,6 +57,16 @@ namespace BlockLeague.UI
             App.Profile.Wallet.Changed += _ => { if (isActiveAndEnabled) Refresh(); };
         }
 
+        /// <summary>One line of the logo: a shadow copy under the coloured text.</summary>
+        private void Word(string name, string text, float y, Color color)
+        {
+            var size = new Vector2(1000, 180);
+            var shadow = UiFactory.At(UiFactory.Text(Content, name + "Shadow", text, 170, title: true), new Vector2(0.5f, 1f), new Vector2(0, y - 10), size);
+            shadow.color = UiTheme.BackgroundDark;
+            var word = UiFactory.At(UiFactory.Text(Content, name, text, 170, title: true), new Vector2(0.5f, 1f), new Vector2(0, y), size);
+            word.color = color;
+        }
+
         public override void OnShow()
         {
             Refresh();
@@ -62,7 +76,7 @@ namespace BlockLeague.UI
         public void Refresh()
         {
             var state = App.Profile.State;
-            _coins.text = $"{UiFormat.Number(state.Coins)} coins";
+            _coins.text = UiFormat.Number(state.Coins);
             _best.text = $"BEST {UiFormat.Number(state.BestScore)}";
             _playLabel.text = App.Flow.HomePlayResumes ? "CONTINUE" : "PLAY";
             DailyDot.SetActive(App.Profile.Daily.CanClaim);
@@ -71,9 +85,9 @@ namespace BlockLeague.UI
 
         private static GameObject Dot(Transform button)
         {
-            var dot = UiFactory.Panel(button, "Dot", UiTheme.Accent);
-            UiFactory.At(dot, new Vector2(1f, 1f), new Vector2(-14, -14), new Vector2(44, 44));
-            dot.GetComponent<Image>().raycastTarget = false;
+            var dot = UiFactory.Image(button, "Dot", UiTheme.Art != null ? UiTheme.Art.Get(ArtKeys.Circle) : null, UiTheme.Accent);
+            UiFactory.At(dot, new Vector2(1f, 1f), new Vector2(-10, -10), new Vector2(48, 48));
+            dot.raycastTarget = false;
             return dot.gameObject;
         }
     }
