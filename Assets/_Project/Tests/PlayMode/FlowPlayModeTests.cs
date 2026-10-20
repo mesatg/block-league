@@ -1445,5 +1445,37 @@ namespace BlockLeague.Game.Tests
             pause.onClick.Invoke();
             Assert.AreSame(_app.Pause, _app.Router.TopPopup);
         }
+
+        [UnityTest]
+        public IEnumerator ShopCoins_ProductTextStaysClearOfBuyButton()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            int checkedRows = 0;
+            foreach (var id in new[] { IapRewards.StarterPackId, IapRewards.ChampionPackId, IapRewards.RemoveAdsId })
+            {
+                if (!_app.Shop.HasCard(id)) continue;
+                var buy = (RectTransform)_app.Shop.ProductButton(id).transform;
+                var card = buy.parent;
+                var buyRect = WorldRect(buy);
+                foreach (var text in card.GetComponentsInChildren<TMP_Text>())
+                {
+                    if (text.transform.parent != card || text.text.Length == 0 || text.name == "BestValue") continue;
+                    text.ForceMeshUpdate();
+                    Assert.IsFalse(text.isTextOverflowing, $"{id}/{text.name} overflows");
+                    Assert.IsFalse(WorldRect((RectTransform)text.transform).Overlaps(buyRect), $"{id}/{text.name} runs under the buy button");
+                    checkedRows++;
+                }
+            }
+            Assert.GreaterOrEqual(checkedRows, 4);
+        }
+
+        private static Rect WorldRect(RectTransform rt)
+        {
+            var c = new Vector3[4];
+            rt.GetWorldCorners(c);
+            return new Rect(c[0].x, c[0].y, c[2].x - c[0].x, c[2].y - c[0].y);
+        }
     }
 }

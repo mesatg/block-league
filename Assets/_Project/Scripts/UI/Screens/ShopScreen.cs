@@ -21,6 +21,8 @@ namespace BlockLeague.UI
     {
         private const float RowHeight = 140f;
         private const float ItemRowScale = 1.5f;
+        /// <summary>Width of a product row's text column: it ends at x=640, before the Buy button (starts at 650).</summary>
+        private const float TextWidth = 420f;
         private const float RowGap = 24f;
 
         private readonly Dictionary<string, Button> _itemButtons = new Dictionary<string, Button>();
@@ -235,7 +237,7 @@ namespace BlockLeague.UI
             {
                 var card = ProductRow(IapRewards.StarterPackId, "STARTER PACK  -80%", "Remove Ads + 1,000 coins + Neon", row++, "gift", 1.45f, ButtonColor.Red);
                 _starterTimer = UiFactory.At(UiFactory.Text(card, "Timer", string.Empty, 32, TextAlignmentOptions.Left),
-                    new Vector2(0f, 0.5f), new Vector2(430, -62), new Vector2(460, 46));
+                    new Vector2(0f, 0.5f), new Vector2(430, -62), new Vector2(TextWidth, 46));
                 _starterTimer.color = UiTheme.Text;
                 UiFactory.At(UiFactory.Text(card, "BestValue", "BEST VALUE", 32, title: true), new Vector2(1f, 1f), new Vector2(-190, -28), new Vector2(320, 44))
                     .color = UiTheme.Gold;
@@ -270,9 +272,9 @@ namespace BlockLeague.UI
                 textX = 430;
             }
             UiFactory.At(UiFactory.Text(card, "Title", title, UiTheme.SmallSize, TextAlignmentOptions.Left, title: true),
-                new Vector2(0f, 0.5f), new Vector2(textX, string.IsNullOrEmpty(subtitle) ? 0 : 26), new Vector2(460, 60));
+                new Vector2(0f, 0.5f), new Vector2(textX, string.IsNullOrEmpty(subtitle) ? 0 : 26), new Vector2(TextWidth, 60));
             if (!string.IsNullOrEmpty(subtitle))
-                UiFactory.At(UiFactory.Text(card, "Subtitle", subtitle, 30, TextAlignmentOptions.Left), new Vector2(0f, 0.5f), new Vector2(textX, -20), new Vector2(460, 46))
+                UiFactory.At(UiFactory.Text(card, "Subtitle", subtitle, 30, TextAlignmentOptions.Left), new Vector2(0f, 0.5f), new Vector2(textX, -20), new Vector2(TextWidth, 56))
                     .color = UiTheme.Muted;
 
             bool owned = App.Profile.Iap.IsOwnedNonConsumable(productId);
