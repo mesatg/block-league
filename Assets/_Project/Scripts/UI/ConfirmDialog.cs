@@ -23,7 +23,7 @@ namespace BlockLeague.UI
                 new Vector2(0.5f, 1f), new Vector2(0, -170), new Vector2(800, 240));
 
             YesButton = UiFactory.At(UiFactory.Button(panel, "Yes", "YES", () => Answer(true)), new Vector2(0.5f, 0f), new Vector2(200, 130), new Vector2(340, 150));
-            NoButton = UiFactory.At(UiFactory.Button(panel, "No", "NO", () => Answer(false), UiTheme.PanelLight), new Vector2(0.5f, 0f), new Vector2(-200, 130), new Vector2(340, 150));
+            NoButton = UiFactory.At(UiFactory.Button(panel, "No", "NO", () => Answer(false), ButtonColor.Blue), new Vector2(0.5f, 0f), new Vector2(-200, 130), new Vector2(340, 150));
         }
 
         public void Ask(string question, Action onYes)

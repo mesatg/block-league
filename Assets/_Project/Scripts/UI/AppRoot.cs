@@ -57,6 +57,12 @@ namespace BlockLeague.UI
         public PlatformConfig platform;
         [Tooltip("Dream Ninja wordmark for the splash (light version, for dark backgrounds).")]
         public Sprite wordmark;
+        [Tooltip("Lilita One: titles, buttons and the score.")]
+        public TMPro.TMP_FontAsset titleFont;
+        [Tooltip("Nunito: body text.")]
+        public TMPro.TMP_FontAsset bodyFont;
+        [Tooltip("The generated sprites, the same asset as GameController.art.")]
+        public ArtLibrary art;
 
         private RectTransform _canvas;
         private bool _launching = true;
@@ -88,6 +94,9 @@ namespace BlockLeague.UI
 
         private void Awake()
         {
+            UiTheme.TitleFont = titleFont;
+            UiTheme.BodyFont = bodyFont;
+            UiTheme.Art = art;
             var services = ServicesOverride ?? ServiceFactory.Create(platform, Application.platform, Application.isEditor);
             Ads = services.Ads;
             Iap = services.Iap;

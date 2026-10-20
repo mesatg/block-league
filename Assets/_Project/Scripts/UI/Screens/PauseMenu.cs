@@ -21,14 +21,14 @@ namespace BlockLeague.UI
             var top = new Vector2(0.5f, 1f);
             UiFactory.At(UiFactory.Text(panel, "Title", "PAUSED", UiTheme.TitleSize), top, new Vector2(0, -110), new Vector2(760, 140));
 
-            ResumeButton = Row(panel, "RESUME", -290, () => App.Router.Close(this), UiTheme.Positive);
-            RestartButton = Row(panel, "RESTART", -470, () => App.Confirm.Ask("Restart this game?", App.RestartGame), UiTheme.PanelLight);
-            HomeButton = Row(panel, "HOME", -650, () => App.GoHome(), UiTheme.PanelLight);
+            ResumeButton = Row(panel, "RESUME", -290, () => App.Router.Close(this), ButtonColor.Green);
+            RestartButton = Row(panel, "RESTART", -470, () => App.Confirm.Ask("Restart this game?", App.RestartGame), ButtonColor.Red);
+            HomeButton = Row(panel, "HOME", -650, () => App.GoHome(), ButtonColor.Blue);
 
             var settings = App.Profile.State.Settings;
-            SoundButton = Row(panel, Label("Sound", settings.Sound), -840, null, UiTheme.PanelLight);
+            SoundButton = Row(panel, Label("Sound", settings.Sound), -840, null, ButtonColor.Blue);
             SoundButton.onClick.AddListener(() => Toggle(SoundButton, "Sound", () => settings.Sound = !settings.Sound));
-            MusicButton = Row(panel, Label("Music", settings.Music), -1000, null, UiTheme.PanelLight);
+            MusicButton = Row(panel, Label("Music", settings.Music), -1000, null, ButtonColor.Blue);
             MusicButton.onClick.AddListener(() => Toggle(MusicButton, "Music", () => settings.Music = !settings.Music));
         }
 
@@ -41,7 +41,7 @@ namespace BlockLeague.UI
 
         private static string Label(string name, bool on) => $"{name}: {(on ? "ON" : "OFF")}";
 
-        private static Button Row(RectTransform panel, string label, float y, System.Action onClick, Color color) =>
+        private static Button Row(RectTransform panel, string label, float y, System.Action onClick, ButtonColor color) =>
             UiFactory.At(UiFactory.Button(panel, label, label, onClick, color), new Vector2(0.5f, 1f), new Vector2(0, y), new Vector2(680, 140));
     }
 }

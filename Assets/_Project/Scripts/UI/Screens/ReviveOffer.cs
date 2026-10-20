@@ -37,13 +37,13 @@ namespace BlockLeague.UI
             _countdown = UiFactory.At(UiFactory.Text(panel, "Countdown", "5", 160), top, new Vector2(0, -330), new Vector2(400, 200));
             _countdown.color = UiTheme.Gold;
 
-            WatchButton = UiFactory.At(UiFactory.Button(panel, "Watch", "WATCH AD TO CONTINUE", Watch, UiTheme.Positive),
+            WatchButton = UiFactory.At(UiFactory.Button(panel, "Watch", "WATCH AD TO CONTINUE", Watch, ButtonColor.Green),
                 top, new Vector2(0, -560), new Vector2(760, 160));
             WatchButton.GetComponentInChildren<TMP_Text>().SetSize(46);
-            CoinButton = UiFactory.At(UiFactory.Button(panel, "Coins", "CONTINUE", PayCoins, UiTheme.Accent),
+            CoinButton = UiFactory.At(UiFactory.Button(panel, "Coins", "CONTINUE", PayCoins, ButtonColor.Red),
                 top, new Vector2(0, -760), new Vector2(760, 160));
             CoinButton.GetComponentInChildren<TMP_Text>().SetSize(46);
-            NoThanksButton = UiFactory.At(UiFactory.Button(panel, "NoThanks", "No thanks", Decline, UiTheme.PanelLight),
+            NoThanksButton = UiFactory.At(UiFactory.Button(panel, "NoThanks", "No thanks", Decline, ButtonColor.Blue),
                 top, new Vector2(0, -960), new Vector2(460, 120));
         }
 

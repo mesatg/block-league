@@ -23,12 +23,12 @@ namespace BlockLeague.UI
         protected override void Build()
         {
             var top = new Vector2(0.5f, 1f);
-            CoinsButton = UiFactory.At(UiFactory.Button(Content, "Coins", "0 coins", () => App.OpenShop(ShopTab.Coins), UiTheme.PanelLight),
+            CoinsButton = UiFactory.At(UiFactory.Button(Content, "Coins", "0 coins", () => App.OpenShop(ShopTab.Coins), ButtonColor.Blue),
                 new Vector2(0f, 1f), new Vector2(230, -110), new Vector2(380, 110));
             _coins = CoinsButton.GetComponentInChildren<TMP_Text>();
             _coins.SetSize(UiTheme.SmallSize);
 
-            SettingsButton = UiFactory.At(UiFactory.Button(Content, "Settings", "Settings", () => App.OpenSettings(), UiTheme.PanelLight),
+            SettingsButton = UiFactory.At(UiFactory.Button(Content, "Settings", "Settings", () => App.OpenSettings(), ButtonColor.Blue),
                 new Vector2(1f, 1f), new Vector2(-230, -110), new Vector2(380, 110));
             SettingsButton.GetComponentInChildren<TMP_Text>().SetSize(UiTheme.SmallSize);
 
@@ -45,8 +45,8 @@ namespace BlockLeague.UI
             PlayButton.gameObject.AddComponent<Pulse>();
 
             var bottom = new Vector2(0.5f, 0f);
-            ShopButton = UiFactory.At(UiFactory.Button(Content, "Shop", "SHOP", () => App.OpenShop(ShopTab.Blocks), UiTheme.PanelLight), bottom, new Vector2(-230, 260), new Vector2(400, 160));
-            DailyButton = UiFactory.At(UiFactory.Button(Content, "Daily", "DAILY", () => App.OpenDaily(), UiTheme.PanelLight), bottom, new Vector2(230, 260), new Vector2(400, 160));
+            ShopButton = UiFactory.At(UiFactory.Button(Content, "Shop", "SHOP", () => App.OpenShop(ShopTab.Blocks), ButtonColor.Blue), bottom, new Vector2(-230, 260), new Vector2(400, 160));
+            DailyButton = UiFactory.At(UiFactory.Button(Content, "Daily", "DAILY", () => App.OpenDaily(), ButtonColor.Red), bottom, new Vector2(230, 260), new Vector2(400, 160));
             ShopDot = Dot(ShopButton.transform);
             DailyDot = Dot(DailyButton.transform);
 

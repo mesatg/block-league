@@ -47,7 +47,7 @@ namespace BlockLeague.UI
         protected override void Build()
         {
             var top = new Vector2(0.5f, 1f);
-            UiFactory.At(UiFactory.Button(Content, "Back", "< BACK", () => App.LeaveShop(), UiTheme.PanelLight), new Vector2(0f, 1f), new Vector2(190, -100), new Vector2(300, 110));
+            UiFactory.At(UiFactory.Button(Content, "Back", "< BACK", () => App.LeaveShop(), ButtonColor.Blue), new Vector2(0f, 1f), new Vector2(190, -100), new Vector2(300, 110));
             UiFactory.At(UiFactory.Text(Content, "Title", "SHOP", UiTheme.TitleSize), top, new Vector2(0, -100), new Vector2(400, 130));
             _coins = UiFactory.At(UiFactory.Text(Content, "Coins", "0 coins", UiTheme.SmallSize, TextAlignmentOptions.Right), new Vector2(1f, 1f), new Vector2(-200, -100), new Vector2(340, 80));
             _coins.color = UiTheme.Gold;
@@ -56,7 +56,7 @@ namespace BlockLeague.UI
             foreach (ShopTab tab in new[] { ShopTab.Blocks, ShopTab.Fields, ShopTab.Coins })
             {
                 var t = tab;
-                _tabButtons[tab] = UiFactory.At(UiFactory.Button(Content, $"Tab{tab}", tab.ToString().ToUpperInvariant(), () => Open(t), UiTheme.PanelLight),
+                _tabButtons[tab] = UiFactory.At(UiFactory.Button(Content, $"Tab{tab}", tab.ToString().ToUpperInvariant(), () => Open(t), ButtonColor.Blue),
                     top, new Vector2(x, -250), new Vector2(320, 120));
                 x += 340;
             }
@@ -102,7 +102,7 @@ namespace BlockLeague.UI
                 HighlightedPackId = null;
             }
             foreach (var pair in _tabButtons)
-                pair.Value.GetComponent<Image>().color = pair.Key == tab ? UiTheme.Accent : UiTheme.PanelLight;
+                UiFactory.Recolor(pair.Value, pair.Key == tab ? ButtonColor.Red : ButtonColor.Blue);
             _coins.text = $"{UiFormat.Number(App.Profile.Wallet.Coins)} coins";
             Rebuild();
         }
@@ -152,15 +152,16 @@ namespace BlockLeague.UI
             {
                 case ShopButton.Buy:
                     label.text = $"BUY {UiFormat.Number(item.Price)}";
+                    UiFactory.Recolor(button, ButtonColor.Gold);
                     break;
                 case ShopButton.Equip:
                     label.text = "EQUIP";
-                    button.GetComponent<Image>().color = UiTheme.Positive;
+                    UiFactory.Recolor(button, ButtonColor.Green);
                     break;
                 default:
                     label.text = "EQUIPPED";
                     button.interactable = false;
-                    button.GetComponent<Image>().color = UiTheme.PanelLight;
+                    UiFactory.Recolor(button, ButtonColor.Gray);
                     break;
             }
             _itemButtons[item.Id] = button;
@@ -259,11 +260,11 @@ namespace BlockLeague.UI
             UiFactory.At(UiFactory.Text(ad, "Name", "Watch ad: +25 coins", UiTheme.SmallSize, TextAlignmentOptions.Left), new Vector2(0f, 0.5f), new Vector2(330, 18), new Vector2(600, 60));
             WatchAdInfo = UiFactory.At(UiFactory.Text(ad, "Left", string.Empty, 32, TextAlignmentOptions.Left), new Vector2(0f, 0.5f), new Vector2(330, -36), new Vector2(600, 50));
             WatchAdInfo.color = UiTheme.Muted;
-            WatchAdButton = UiFactory.At(UiFactory.Button(ad, "Watch", "WATCH", WatchAdForCoins, UiTheme.Positive), new Vector2(1f, 0.5f), new Vector2(-190, 0), new Vector2(320, 110));
+            WatchAdButton = UiFactory.At(UiFactory.Button(ad, "Watch", "WATCH", WatchAdForCoins, ButtonColor.Green), new Vector2(1f, 0.5f), new Vector2(-190, 0), new Vector2(320, 110));
             RefreshWatchAd();
 
             var restore = Row("restore", row++, 0.8f);
-            RestoreButton = UiFactory.Button(restore, "Restore", "Restore Purchases", () => App.RestorePurchases(), UiTheme.PanelLight);
+            RestoreButton = UiFactory.Button(restore, "Restore", "Restore Purchases", () => App.RestorePurchases(), ButtonColor.Blue);
             UiFactory.Stretch((RectTransform)RestoreButton.transform);
         }
 
@@ -279,9 +280,10 @@ namespace BlockLeague.UI
                     .color = highlighted ? UiTheme.Background : UiTheme.Text;
 
             bool owned = App.Profile.Iap.IsOwnedNonConsumable(productId);
-            var button = UiFactory.At(UiFactory.Button(card, "Buy", owned ? "OWNED" : App.Iap.LocalizedPrice(productId), () => Purchase(productId), UiTheme.Positive),
+            var button = UiFactory.At(UiFactory.Button(card, "Buy", owned ? "OWNED" : App.Iap.LocalizedPrice(productId), () => Purchase(productId), ButtonColor.Gold),
                 new Vector2(1f, 0.5f), new Vector2(-190, heightScale > 1f ? -24 : 0), new Vector2(320, 110));
             button.interactable = !owned;
+            if (owned) UiFactory.Recolor(button, ButtonColor.Gray);
             _productButtons[productId] = button;
             return card;
         }

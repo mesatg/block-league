@@ -36,7 +36,7 @@ namespace BlockLeague.UI
             _combo.color = UiTheme.Accent;
             _celebration = UiFactory.At(UiFactory.Text(Content, "Celebration", string.Empty, 120), new Vector2(0.5f, 0.5f), new Vector2(0, 260), new Vector2(1040, 200));
 
-            PauseButton = UiFactory.At(UiFactory.Button(Content, "Pause", "II", () => App.OpenPause(), UiTheme.PanelLight),
+            PauseButton = UiFactory.At(UiFactory.Button(Content, "Pause", "II", () => App.OpenPause(), ButtonColor.Blue),
                 new Vector2(1f, 1f), new Vector2(-110, -110), new Vector2(140, 140));
 
             Hint = HandHint.Create(Root);

@@ -50,7 +50,7 @@ namespace BlockLeague.UI
             }
 
             ClaimButton = UiFactory.At(UiFactory.Button(panel, "Claim", "CLAIM", Claim), new Vector2(0.5f, 0f), new Vector2(0, 300), new Vector2(560, 170));
-            CloseButton = UiFactory.At(UiFactory.Button(panel, "Close", "LATER", () => App.Router.Close(this), UiTheme.PanelLight),
+            CloseButton = UiFactory.At(UiFactory.Button(panel, "Close", "LATER", () => App.Router.Close(this), ButtonColor.Blue),
                 new Vector2(0.5f, 0f), new Vector2(0, 110), new Vector2(400, 110));
         }
 

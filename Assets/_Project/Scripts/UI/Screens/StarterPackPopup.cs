@@ -29,8 +29,8 @@ namespace BlockLeague.UI
             _timer = UiFactory.At(UiFactory.Text(panel, "Timer", string.Empty, UiTheme.SmallSize), top, new Vector2(0, -640), new Vector2(820, 70));
             _timer.color = UiTheme.Muted;
 
-            BuyButton = UiFactory.At(UiFactory.Button(panel, "Buy", "$4.99", Buy, UiTheme.Positive), top, new Vector2(0, -800), new Vector2(560, 170));
-            NoThanksButton = UiFactory.At(UiFactory.Button(panel, "NoThanks", "No thanks", Finish, UiTheme.PanelLight), top, new Vector2(0, -1010), new Vector2(420, 110));
+            BuyButton = UiFactory.At(UiFactory.Button(panel, "Buy", "$4.99", Buy, ButtonColor.Gold), top, new Vector2(0, -800), new Vector2(560, 170));
+            NoThanksButton = UiFactory.At(UiFactory.Button(panel, "NoThanks", "No thanks", Finish, ButtonColor.Blue), top, new Vector2(0, -1010), new Vector2(420, 110));
         }
 
         /// <summary>Shows the offer once and continues with <paramref name="then"/> when it closes.</summary>

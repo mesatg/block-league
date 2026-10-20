@@ -1,6 +1,7 @@
 using System.Linq;
 using BlockLeague.Data;
 using BlockLeague.Game;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -65,11 +66,15 @@ namespace BlockLeague.Editor
             game.boardView = boardView;
             game.trayView = trayView;
             game.dragController = drag;
-            game.art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/_Project/Art/ArtLibrary.asset");
+            var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/_Project/Art/ArtLibrary.asset");
+            game.art = art;
 
             var app = new GameObject("App").AddComponent<BlockLeague.UI.AppRoot>();
             app.game = game;
             app.platform = platform;
+            app.art = art;
+            app.titleFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetBuilder.TitleAssetPath);
+            app.bodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetBuilder.BodyAssetPath);
             app.wordmark = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Brand/dreamninja-wordmark-light-1024.png");
 
             drag.worldCamera = camera;

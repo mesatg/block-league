@@ -62,7 +62,7 @@ namespace BlockLeague.UI
         private static string Label(string name, bool on) => $"{name}: {(on ? "ON" : "OFF")}";
 
         private static Button Row(RectTransform panel, string label, float y, Action onClick) =>
-            UiFactory.At(UiFactory.Button(panel, label, label, onClick, UiTheme.PanelLight),
+            UiFactory.At(UiFactory.Button(panel, label, label, onClick, ButtonColor.Blue),
                 new Vector2(0.5f, 1f), new Vector2(0, y), new Vector2(780, 130));
     }
 }

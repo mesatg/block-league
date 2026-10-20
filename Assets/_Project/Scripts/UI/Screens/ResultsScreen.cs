@@ -35,9 +35,9 @@ namespace BlockLeague.UI
             CoinsText.color = UiTheme.Gold;
 
             var center = new Vector2(0.5f, 0.5f);
-            DoubleButton = UiFactory.At(UiFactory.Button(Content, "Double", "2X COINS", DoubleCoins, UiTheme.Positive), center, new Vector2(0, -60), new Vector2(640, 160));
+            DoubleButton = UiFactory.At(UiFactory.Button(Content, "Double", "2X COINS", DoubleCoins, ButtonColor.Green), center, new Vector2(0, -60), new Vector2(640, 160));
             PlayAgainButton = UiFactory.At(UiFactory.Button(Content, "PlayAgain", "PLAY AGAIN", () => Leave(App.PlayAgain)), center, new Vector2(0, -280), new Vector2(640, 170));
-            HomeButton = UiFactory.At(UiFactory.Button(Content, "Home", "HOME", () => Leave(App.GoHome), UiTheme.PanelLight), center, new Vector2(0, -480), new Vector2(640, 140));
+            HomeButton = UiFactory.At(UiFactory.Button(Content, "Home", "HOME", () => Leave(App.GoHome), ButtonColor.Blue), center, new Vector2(0, -480), new Vector2(640, 140));
         }
 
         public void Show(GameResult result)
