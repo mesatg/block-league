@@ -737,6 +737,58 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Splash_EndsWithin2_6Seconds()
+        {
+            AppRoot.SkipSplash = false;
+            SeedReturningPlayer();
+            yield return Launch();
+            Assert.IsTrue(_app.Splash.IsPlaying);
+            Assert.LessOrEqual(SplashScreen.Duration, 2.6f);
+            Time.timeScale = 10f;
+            yield return new WaitForSecondsRealtime(0.4f); // ~4 s of game time, well past 2.6 s
+            Assert.IsFalse(_app.Splash.IsPlaying);
+            Assert.AreSame(_app.Home, _app.Router.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Splash_TapSkips_Immediately()
+        {
+            AppRoot.SkipSplash = false;
+            SeedReturningPlayer();
+            yield return Launch();
+            _app.Splash.Seek(0.5f);
+            _app.Splash.Skip();
+            Assert.IsFalse(_app.Splash.IsPlaying);
+            Assert.AreSame(_app.Home, _app.Router.Current);
+        }
+
+        [UnityTest]
+        public IEnumerator Splash_FlashVisibleAtStart_GoneBy0_15()
+        {
+            AppRoot.SkipSplash = false;
+            SeedReturningPlayer();
+            yield return Launch();
+            _app.Splash.Seek(0.02f);
+            Assert.Greater(_app.Splash.FlashAlpha, 0.5f);
+            _app.Splash.Seek(0.15f);
+            Assert.AreEqual(0f, _app.Splash.FlashAlpha, 0.001f);
+            _app.Splash.Skip();
+        }
+
+        [UnityTest]
+        public IEnumerator Splash_FadeOverlayOpaqueAtEnd()
+        {
+            AppRoot.SkipSplash = false;
+            SeedReturningPlayer();
+            yield return Launch();
+            _app.Splash.Seek(1.0f);
+            Assert.AreEqual(0f, _app.Splash.FadeAlpha, 0.001f);
+            _app.Splash.Seek(SplashScreen.Duration);
+            Assert.AreEqual(1f, _app.Splash.FadeAlpha, 0.001f);
+            _app.Splash.Skip();
+        }
+
+        [UnityTest]
         public IEnumerator Splash_TapSkips()
         {
             AppRoot.SkipSplash = false;
