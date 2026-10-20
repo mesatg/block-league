@@ -13,6 +13,7 @@ namespace BlockLeague.UI
         private const float CelebrationSeconds = 1f;
 
         private TMP_Text _best;
+        private TMP_Text _coins;
         private TMP_Text _combo;
         private TMP_Text _celebration;
         private float _shownScore;
@@ -29,15 +30,18 @@ namespace BlockLeague.UI
         protected override void Build()
         {
             var top = new Vector2(0.5f, 1f);
-            ScoreText = UiFactory.At(UiFactory.Text(Content, "Score", "0", 120), top, new Vector2(0, -150), new Vector2(700, 150));
-            _best = UiFactory.At(UiFactory.Text(Content, "Best", "BEST 0", UiTheme.SmallSize), top, new Vector2(0, -250), new Vector2(700, 60));
-            _best.color = UiTheme.Gold;
-            _combo = UiFactory.At(UiFactory.Text(Content, "Combo", string.Empty, UiTheme.BodySize), top, new Vector2(0, -320), new Vector2(700, 80));
+            ScoreText = UiFactory.At(UiFactory.Text(Content, "Score", "0", 120, title: true), top, new Vector2(0, -135), new Vector2(700, 140));
+            _best = UiFactory.IconText(Content, "Best", "crown", "BEST 0", UiTheme.SmallSize + 4, UiTheme.Gold, 52);
+            UiFactory.At(_best.transform.parent, top, new Vector2(0, -225));
+            _combo = UiFactory.At(UiFactory.Text(Content, "Combo", string.Empty, 48, title: true), top, new Vector2(0, -290), new Vector2(700, 60));
             _combo.color = UiTheme.Accent;
-            _celebration = UiFactory.At(UiFactory.Text(Content, "Celebration", string.Empty, 120), new Vector2(0.5f, 0.5f), new Vector2(0, 260), new Vector2(1040, 200));
+            _celebration = UiFactory.At(UiFactory.Text(Content, "Celebration", string.Empty, 120, title: true), new Vector2(0.5f, 0.5f), new Vector2(0, 260), new Vector2(1040, 200));
 
-            PauseButton = UiFactory.At(UiFactory.Button(Content, "Pause", "II", () => App.OpenPause(), ButtonColor.Blue),
-                new Vector2(1f, 1f), new Vector2(-110, -110), new Vector2(140, 140));
+            var pill = UiFactory.CoinPill(Content, "Coins", out _coins);
+            UiFactory.At(pill, new Vector2(0f, 1f), new Vector2(190, -100), new Vector2(320, 90));
+            pill.raycastTarget = false;
+            PauseButton = UiFactory.At(UiFactory.IconButton(Content, "Pause", "pause", () => App.OpenPause()),
+                new Vector2(1f, 1f), new Vector2(-100, -100));
 
             Hint = HandHint.Create(Root);
 
@@ -47,6 +51,7 @@ namespace BlockLeague.UI
             game.Celebrated += Celebrate;
             game.DragController.DragStarted += Hint.Hide;
             game.DragController.DragEnded += RefreshHint;
+            App.Profile.Wallet.Changed += _ => RefreshCoins();
         }
 
         /// <summary>Back during a game opens Pause.</summary>
@@ -65,8 +70,13 @@ namespace BlockLeague.UI
             ScoreText.text = UiFormat.Number(Mathf.RoundToInt(_shownScore));
         }
 
+        public override void OnShow() => RefreshCoins();
+
+        private void RefreshCoins() => _coins.text = UiFormat.Number(App.Profile.Wallet.Coins);
+
         private void OnGameStarted()
         {
+            RefreshCoins();
             var session = App.Game.Session;
             _shownScore = session.Score;
             _scoreVelocity = 0f;
