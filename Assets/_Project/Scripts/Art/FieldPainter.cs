@@ -22,6 +22,8 @@ namespace BlockLeague.Art
                 case "field_night": Night(c, k); break;
                 default: Grass(c, k); break;
             }
+            // The floor sits behind the blocks: pull colours (lines included, they are already drawn) toward dark navy.
+            c.BlendToward(Palette.NavyDark, Recede);
             return c;
         }
 

@@ -79,6 +79,31 @@ namespace BlockLeague.Art.Tests
         }
 
         [Test]
+        public void Fields_AreBlendedTowardNavyDark()
+        {
+            // (10,10) at 256 px is plain grass stripe colour, clear of the pitch lines.
+            var expected = ArtColor.Lerp(ArtColor.FromHex("#3E8E3A"), Palette.NavyDark, 0.4f);
+            var actual = FieldPainter.Paint("field_grass", 256).Get(10, 10);
+            Assert.AreEqual(expected.R, actual.R, 1);
+            Assert.AreEqual(expected.G, actual.G, 1);
+            Assert.AreEqual(expected.B, actual.B, 1);
+            Assert.AreEqual(255, actual.A);
+        }
+
+        [Test]
+        public void BlendToward_MovesColoursAndKeepsAlpha()
+        {
+            var c = new RgbaCanvas(2, 2);
+            c.Clear(new ArtColor(200, 100, 0, 128));
+            c.BlendToward(new ArtColor(0, 0, 100, 255), 0.5f);
+            var px = c.Get(0, 0);
+            Assert.AreEqual(100, px.R, 1);
+            Assert.AreEqual(50, px.G, 1);
+            Assert.AreEqual(50, px.B, 1);
+            Assert.AreEqual(128, px.A);
+        }
+
+        [Test]
         public void UiPieces_Are128_AndBordersFit()
         {
             var pieces = new[]

@@ -33,7 +33,7 @@ Placeholder kareler ve gri kutular, mağaza ekran görüntüsüne konabilecek, B
 |---|---|---|
 | Lacivert zemin | `#1B2350` | Ekran arka planı (varsayılan saha) |
 | Koyu lacivert | `#141A3C` | Tahta çerçevesi, coin hapı, panel gölgesi |
-| Boş hücre | `#232C5E`, %85 opak | Sahanın üstünde 8x8 hücre |
+| Boş hücre | `#232C5E`, %92 opak (kullanıcı isteği, 2026-10-20) | Sahanın üstünde 8x8 hücre |
 | Panel | `#2A3470` | Pencereler, kartlar |
 | Altın | `#FFC531` / alt `#C99400` | Coin, "BLOCK" yazısı, combo |
 | Yeşil buton | `#3BD16F` / alt `#22994C` | PLAY, Claim, onay |
@@ -74,6 +74,8 @@ Bir blok sprite'ı = gövde + top ikonu; her skin × spor için ayrı sprite (4 
 | Gold Trophy | Altın bevel gövde, top ikonu spor renginde dolu çizilir; spor ikonun renginden tanınır |
 
 ### 4.3 Sahalar
+
+Sahalar `#141A3C` yönünde %40 koyulaştırılır (çizgiler dahil), böylece tahta arka planda kalır ve taşlar öne çıkar.
 Her saha 1024x1024 px tahta zemini ve bir ekran arka plan tonu tanımlar. Zeminin üstünde boş hücreler (§3) durur.
 
 | Saha | Zemin | Ekran tonu |
