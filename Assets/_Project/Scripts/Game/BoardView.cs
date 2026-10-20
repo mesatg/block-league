@@ -89,14 +89,31 @@ namespace BlockLeague.Game
             var trial = _board.Clone();
             trial.Place(new Piece(shape, sport), origin);
             var glow = _look.Glow;
-            foreach (var line in FullLines(trial))
-                for (int i = 0; i < (line.IsRow ? _board.Width : _board.Height); i++)
-                    Highlight(line.IsRow ? new CellPos(i, line.Index) : new CellPos(line.Index, i), glow, Color.white);
+            var lines = FullLines(trial);
+            // Rows first, so a cell where a row and a column cross keeps the row's horizontal glow (one glow, no blob).
+            foreach (var line in lines)
+                if (line.IsRow)
+                    for (int i = 0; i < _board.Width; i++)
+                        Highlight(new CellPos(i, line.Index), glow, Color.white, 0f);
+            foreach (var line in lines)
+                if (!line.IsRow)
+                    for (int i = 0; i < _board.Height; i++)
+                    {
+                        var p = new CellPos(line.Index, i);
+                        if (!_preview[p.Y * _board.Width + p.X].enabled) Highlight(p, glow, Color.white, 90f);
+                    }
 
             var block = _look.Block(sport);
             var tint = _look.BlockTint(sport);
             tint.a = 0.5f;
-            foreach (var cell in shape.Cells) Highlight(origin + cell, block, tint);
+            foreach (var cell in shape.Cells) Highlight(origin + cell, block, tint, 0f);
+        }
+
+        /// <summary>Rotation (degrees) of the preview sprite on a cell, or -1 when none is shown there (for tests).</summary>
+        public float GetPreviewRotation(CellPos p)
+        {
+            var r = _preview[p.Y * _board.Width + p.X];
+            return r.enabled ? r.transform.localEulerAngles.z : -1f;
         }
 
         public void ClearPreview()
@@ -105,12 +122,13 @@ namespace BlockLeague.Game
             foreach (var r in _preview) r.enabled = false;
         }
 
-        private void Highlight(CellPos p, Sprite sprite, Color color)
+        private void Highlight(CellPos p, Sprite sprite, Color color, float rotationZ)
         {
             var r = _preview[p.Y * _board.Width + p.X];
             r.enabled = true;
             r.sprite = sprite;
             r.color = color;
+            r.transform.localRotation = Quaternion.Euler(0f, 0f, rotationZ);
             ArtSprites.FitTo(r, _look.CellScale(sprite, cellInset), _look.CellScale(sprite, cellInset));
         }
 

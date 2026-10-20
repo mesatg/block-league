@@ -193,5 +193,25 @@ namespace BlockLeague.Game.Tests
             }
             Assert.AreSame(_app.Revive, _app.Router.TopPopup, "the revive offer returns");
         }
+
+        [UnityTest]
+        public IEnumerator LinePreview_GlowRunsAlongTheLine()
+        {
+            yield return Launch();
+            // Column 3 full except row 0; row 0 full except column 3; one cell completes both.
+            var cells = new int[64];
+            for (int i = 0; i < cells.Length; i++) cells[i] = Board.Empty;
+            for (int y = 1; y < 8; y++) cells[y * 8 + 3] = 0;
+            for (int x = 0; x < 8; x++) if (x != 3) cells[x] = 0;
+            var view = _game.BoardView;
+            view.Bind(Board.FromArray(8, 8, cells), _game.Look);
+            var dot = PieceShape.FromRows("dot", 1, "#");
+
+            view.ShowPreview(dot, 0, new CellPos(3, 0), true);
+            Assert.AreEqual(0f, view.GetPreviewRotation(new CellPos(0, 0)), 0.01f, "row-only cell: horizontal");
+            Assert.AreEqual(90f, view.GetPreviewRotation(new CellPos(3, 4)), 0.01f, "column-only cell: rotated 90");
+            Assert.AreEqual(0f, view.GetPreviewRotation(new CellPos(3, 0)), 0.01f, "crossing cell keeps the row glow, drawn once");
+            Assert.AreEqual(-1f, view.GetPreviewRotation(new CellPos(5, 5)), "no preview elsewhere");
+        }
     }
 }
