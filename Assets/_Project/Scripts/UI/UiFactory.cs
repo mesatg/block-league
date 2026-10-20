@@ -138,6 +138,75 @@ namespace BlockLeague.UI
             return image;
         }
 
+        /// <summary>Puts an icon on the left of a button's face and keeps the label clear of it (the label stays the first text).</summary>
+        public static Image ButtonIcon(Button button, string icon, float size = 64f)
+        {
+            var rect = (RectTransform)button.transform;
+            var glyph = Icon(rect, "Icon", icon, size);
+            var sprite = ArtSprite(ArtKeys.Button("green"));
+            float band = sprite != null ? ShadeBand * 100f / sprite.pixelsPerUnit : 0f;
+            At(glyph, new Vector2(0f, 0.5f), new Vector2(LabelInset + size / 2f, band / 2f));
+            var label = button.GetComponentInChildren<TMP_Text>();
+            if (label != null) ((RectTransform)label.transform).offsetMin = new Vector2(LabelInset * 1.5f + size, band);
+            return glyph;
+        }
+
+        /// <summary>A centred row of an icon followed by text (crown + best score, coin + amount). Returns the text.</summary>
+        public static TMP_Text IconText(Transform parent, string name, string icon, string text, int size, Color color,
+            float iconSize, float width = 760f)
+        {
+            var row = Group(parent, name);
+            row.sizeDelta = new Vector2(width, Mathf.Max(iconSize, size * 1.3f));
+            var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.spacing = 16f;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = layout.childForceExpandHeight = false;
+
+            var glyph = Icon(row, "Icon", icon, iconSize);
+            var fixedSize = glyph.gameObject.AddComponent<LayoutElement>();
+            fixedSize.minWidth = fixedSize.preferredWidth = fixedSize.minHeight = fixedSize.preferredHeight = iconSize;
+
+            var label = Text(row, "Text", text, size, TextAlignmentOptions.Left, title: true);
+            label.color = color;
+            label.enableWordWrapping = false;
+            return label;
+        }
+
+        /// <summary>The coin counter: a pill with a coin icon and the amount. Returns the pill; <paramref name="label"/> is the amount.</summary>
+        public static Image CoinPill(Transform parent, string name, out TMP_Text label)
+        {
+            var pill = Pill(parent, name, Color.white);
+            var rect = (RectTransform)pill.transform;
+            rect.sizeDelta = new Vector2(360f, 100f);
+            var coin = Icon(rect, "Icon", "coin", 76f);
+            At(coin, new Vector2(0f, 0.5f), new Vector2(54f, 0f));
+            label = Text(rect, "Label", "0", UiTheme.BodySize, TextAlignmentOptions.Center, title: true);
+            label.color = UiTheme.Gold;
+            label.enableWordWrapping = false;
+            Anchor((RectTransform)label.transform, Vector2.zero, Vector2.one, new Vector2(100f, 0f), new Vector2(-28f, 0f));
+            return pill;
+        }
+
+        /// <summary>
+        /// A coloured rim around a card or pill: a button-coloured sliced sprite just behind it, <paramref name="grow"/> larger on
+        /// every side (an Outline would only tint the dark sprite). Put it right after placing the target.
+        /// </summary>
+        public static Image Ring(Image target, ButtonColor color, float grow = 8f)
+        {
+            var rect = (RectTransform)target.transform;
+            var ring = Sliced(rect.parent, target.name + "Ring", ArtKeys.Button(color.ToString().ToLowerInvariant()), UiTheme.Of(color));
+            ring.raycastTarget = false;
+            var r = (RectTransform)ring.transform;
+            r.anchorMin = rect.anchorMin;
+            r.anchorMax = rect.anchorMax;
+            r.pivot = rect.pivot;
+            r.sizeDelta = rect.sizeDelta + new Vector2(grow * 2f, grow * 2f);
+            r.anchoredPosition = rect.anchoredPosition + new Vector2(grow * (2f * rect.pivot.x - 1f), grow * (2f * rect.pivot.y - 1f));
+            r.SetSiblingIndex(rect.GetSiblingIndex()); // behind the target
+            return ring;
+        }
+
         public static Image Image(Transform parent, string name, Sprite sprite, Color color)
         {
             var rect = Panel(parent, name, color);

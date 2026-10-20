@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using BlockLeague.Art;
 using BlockLeague.Core;
 using BlockLeague.Services;
 using BlockLeague.UI;
@@ -1385,6 +1386,64 @@ namespace BlockLeague.Game.Tests
             _app.Profile.State.Settings.Haptics = false;
             _app.Game.TryPlaceFromTray(0, new CellPos(6, 0));
             Assert.AreEqual(0, _haptics.LightCount + _haptics.MediumCount + _haptics.SuccessCount);
+        }
+
+        // ---- Plan 5A Task 7: screens in the arcade look ----
+
+        private static Sprite ArtSprite(string key) => UiTheme.Art.Get(key);
+
+        [UnityTest]
+        public IEnumerator ShopCards_ShowArtPreviews()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Blocks);
+            var art = UiTheme.Art;
+            Assert.IsNotNull(art, "the Main scene must carry the art library");
+            var images = _app.Shop.Preview("blocks_neon").GetComponentsInChildren<UnityEngine.UI.Image>();
+            Assert.AreEqual(5, images.Length);
+            for (int sport = 0; sport < 5; sport++)
+                Assert.AreSame(art.Block("blocks_neon", sport), images[sport].sprite, $"sport {sport}");
+
+            _app.Shop.Open(ShopTab.Fields);
+            var field = _app.Shop.Preview("field_night").GetComponentsInChildren<UnityEngine.UI.Image>();
+            Assert.AreEqual(1, field.Length);
+            Assert.AreSame(art.Field("field_night"), field[0].sprite);
+        }
+
+        [UnityTest]
+        public IEnumerator ShopButtons_ColourFollowsState()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Blocks, coins: 2000);
+            Sprite Face(string id) => _app.Shop.ItemButton(id).GetComponent<UnityEngine.UI.Image>().sprite;
+            Assert.AreSame(ArtSprite(ArtKeys.Button("gold")), Face("blocks_neon"), "not owned");
+            Assert.AreSame(ArtSprite(ArtKeys.Button("gray")), Face("blocks_classic"), "equipped");
+
+            Assert.IsTrue(_app.Profile.Shop.ConfirmBuy("blocks_neon"));
+            _app.Shop.Open(ShopTab.Blocks);
+            Assert.AreSame(ArtSprite(ArtKeys.Button("gray")), Face("blocks_neon"), "bought and equipped");
+            Assert.AreSame(ArtSprite(ArtKeys.Button("blue")), Face("blocks_classic"), "owned, not equipped");
+        }
+
+        [UnityTest]
+        public IEnumerator Home_ShowsLogoMarkAndCoinPill()
+        {
+            SeedReturningPlayer();
+            yield return Launch();
+            var home = _app.Home;
+            Assert.IsTrue(home.GetComponentsInChildren<UnityEngine.UI.Image>(true).Any(i => i.sprite == ArtSprite(ArtKeys.LogoMark)), "logo mark");
+            Assert.IsTrue(home.CoinsButton.GetComponentsInChildren<UnityEngine.UI.Image>().Any(i => i.sprite == ArtSprite(ArtKeys.Icon("coin"))), "coin icon on the pill");
+            Assert.IsTrue(home.GetComponentsInChildren<TMP_Text>().Any(t => t.text == "BLOCK"));
+            Assert.IsTrue(home.GetComponentsInChildren<TMP_Text>().Any(t => t.text == "LEAGUE"));
+        }
+
+        [UnityTest]
+        public IEnumerator Hud_PauseIsIconButton_OpensPause()
+        {
+            yield return Launch();
+            var pause = _app.Hud.PauseButton;
+            Assert.IsTrue(pause.GetComponentsInChildren<UnityEngine.UI.Image>().Any(i => i.sprite == ArtSprite(ArtKeys.Icon("pause"))));
+            Assert.AreEqual(0, pause.GetComponentsInChildren<TMP_Text>().Length, "an icon, not a text");
+            pause.onClick.Invoke();
+            Assert.AreSame(_app.Pause, _app.Router.TopPopup);
         }
     }
 }
