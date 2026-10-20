@@ -19,18 +19,19 @@ namespace BlockLeague.UI
 
         protected override void Build()
         {
-            var panel = UiFactory.Panel(Content, "Panel", UiTheme.Panel);
-            UiFactory.At(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(920, 1140));
+            var panel = UiFactory.Window(Content, "Panel").rectTransform;
+            UiFactory.At(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(920, 1300));
             var top = new Vector2(0.5f, 1f);
-            UiFactory.At(UiFactory.Text(panel, "Badge", "BEST VALUE  -80%", UiTheme.SmallSize), top, new Vector2(0, -80), new Vector2(820, 70))
+            UiFactory.At(UiFactory.Icon(panel, "Gift", "gift", 170f), top, new Vector2(0, -140));
+            UiFactory.At(UiFactory.Text(panel, "Badge", "BEST VALUE  -80%", UiTheme.SmallSize, title: true), top, new Vector2(0, -290), new Vector2(820, 70))
                 .color = UiTheme.Gold;
-            UiFactory.At(UiFactory.Text(panel, "Title", "STARTER PACK", UiTheme.TitleSize), top, new Vector2(0, -190), new Vector2(820, 140));
-            UiFactory.At(UiFactory.Text(panel, "Contents", "Remove Ads\n+1,000 coins\nNeon blocks", UiTheme.BodySize), top, new Vector2(0, -430), new Vector2(820, 280));
-            _timer = UiFactory.At(UiFactory.Text(panel, "Timer", string.Empty, UiTheme.SmallSize), top, new Vector2(0, -640), new Vector2(820, 70));
+            UiFactory.At(UiFactory.Text(panel, "Title", "STARTER PACK", UiTheme.TitleSize, title: true), top, new Vector2(0, -385), new Vector2(820, 140));
+            UiFactory.At(UiFactory.Text(panel, "Contents", "Remove Ads\n+1,000 coins\nNeon blocks", UiTheme.BodySize), top, new Vector2(0, -610), new Vector2(820, 280));
+            _timer = UiFactory.At(UiFactory.Text(panel, "Timer", string.Empty, UiTheme.SmallSize), top, new Vector2(0, -810), new Vector2(820, 70));
             _timer.color = UiTheme.Muted;
 
-            BuyButton = UiFactory.At(UiFactory.Button(panel, "Buy", "$4.99", Buy, ButtonColor.Gold), top, new Vector2(0, -800), new Vector2(560, 170));
-            NoThanksButton = UiFactory.At(UiFactory.Button(panel, "NoThanks", "No thanks", Finish, ButtonColor.Blue), top, new Vector2(0, -1010), new Vector2(420, 110));
+            BuyButton = UiFactory.At(UiFactory.Button(panel, "Buy", "$4.99", Buy, ButtonColor.Gold), top, new Vector2(0, -960), new Vector2(560, 170));
+            NoThanksButton = UiFactory.At(UiFactory.Button(panel, "NoThanks", "No thanks", Finish, ButtonColor.Blue), top, new Vector2(0, -1170), new Vector2(420, 110));
         }
 
         /// <summary>Shows the offer once and continues with <paramref name="then"/> when it closes.</summary>

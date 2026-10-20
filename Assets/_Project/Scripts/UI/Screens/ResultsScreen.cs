@@ -16,7 +16,7 @@ namespace BlockLeague.UI
         private bool _leaving;
         private bool _doubling;
         private TMP_Text _score;
-        private TMP_Text _newBest;
+        private GameObject _newBest;
 
         public override bool IsPopup => false;
         public TMP_Text CoinsText { get; private set; }
@@ -27,24 +27,27 @@ namespace BlockLeague.UI
         protected override void Build()
         {
             var top = new Vector2(0.5f, 1f);
-            UiFactory.At(UiFactory.Text(Content, "Title", "GAME OVER", UiTheme.TitleSize), top, new Vector2(0, -260), new Vector2(1000, 150));
-            _score = UiFactory.At(UiFactory.Text(Content, "Score", "0", 170), top, new Vector2(0, -480), new Vector2(1000, 220));
-            _newBest = UiFactory.At(UiFactory.Text(Content, "NewBest", "NEW BEST!", UiTheme.BodySize), top, new Vector2(0, -640), new Vector2(1000, 90));
-            _newBest.color = UiTheme.Gold;
-            CoinsText = UiFactory.At(UiFactory.Text(Content, "Coins", "+0 coins", UiTheme.BodySize), top, new Vector2(0, -780), new Vector2(1000, 90));
-            CoinsText.color = UiTheme.Gold;
+            UiFactory.At(UiFactory.Text(Content, "Title", "GAME OVER", UiTheme.TitleSize, title: true), top, new Vector2(0, -170), new Vector2(1000, 150));
+            UiFactory.At(UiFactory.Card(Content, "ScoreCard"), top, new Vector2(0, -600), new Vector2(920, 640));
+            _score = UiFactory.At(UiFactory.Text(Content, "Score", "0", 170, title: true), top, new Vector2(0, -500), new Vector2(860, 220));
+            var best = UiFactory.IconText(Content, "NewBest", "crown", "NEW BEST!", UiTheme.BodySize, UiTheme.Gold, 72);
+            _newBest = best.transform.parent.gameObject;
+            UiFactory.At(best.transform.parent, top, new Vector2(0, -680));
+            CoinsText = UiFactory.IconText(Content, "Coins", "coin", "+0 coins", UiTheme.BodySize, UiTheme.Gold, 72);
+            UiFactory.At(CoinsText.transform.parent, top, new Vector2(0, -810));
 
             var center = new Vector2(0.5f, 0.5f);
-            DoubleButton = UiFactory.At(UiFactory.Button(Content, "Double", "2X COINS", DoubleCoins, ButtonColor.Green), center, new Vector2(0, -60), new Vector2(640, 160));
-            PlayAgainButton = UiFactory.At(UiFactory.Button(Content, "PlayAgain", "PLAY AGAIN", () => Leave(App.PlayAgain)), center, new Vector2(0, -280), new Vector2(640, 170));
-            HomeButton = UiFactory.At(UiFactory.Button(Content, "Home", "HOME", () => Leave(App.GoHome), ButtonColor.Blue), center, new Vector2(0, -480), new Vector2(640, 140));
+            DoubleButton = UiFactory.At(UiFactory.Button(Content, "Double", "2X COINS", DoubleCoins, ButtonColor.Gold), center, new Vector2(0, -150), new Vector2(640, 160));
+            UiFactory.ButtonIcon(DoubleButton, "ad", 72f);
+            PlayAgainButton = UiFactory.At(UiFactory.Button(Content, "PlayAgain", "PLAY AGAIN", () => Leave(App.PlayAgain)), center, new Vector2(0, -360), new Vector2(640, 170));
+            HomeButton = UiFactory.At(UiFactory.Button(Content, "Home", "HOME", () => Leave(App.GoHome), ButtonColor.Blue), center, new Vector2(0, -560), new Vector2(640, 140));
         }
 
         public void Show(GameResult result)
         {
             _result = result;
             _score.text = UiFormat.Number(result.Score);
-            _newBest.gameObject.SetActive(result.NewBest);
+            _newBest.SetActive(result.NewBest);
             CoinsText.text = $"+{UiFormat.Number(result.Coins)} coins";
             _leaving = false;
             _doubling = false;

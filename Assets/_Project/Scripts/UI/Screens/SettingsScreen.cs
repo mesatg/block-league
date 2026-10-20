@@ -25,16 +25,16 @@ namespace BlockLeague.UI
 
         protected override void Build()
         {
-            var panel = UiFactory.Panel(Content, "Panel", UiTheme.Panel);
+            var panel = UiFactory.Window(Content, "Panel").rectTransform;
             UiFactory.At(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(920, 1500));
             var center = new Vector2(0.5f, 1f);
 
-            UiFactory.At(UiFactory.Text(panel, "Title", "SETTINGS", UiTheme.TitleSize), center, new Vector2(0, -110), new Vector2(800, 140));
+            UiFactory.At(UiFactory.Text(panel, "Title", "SETTINGS", UiTheme.TitleSize, title: true), center, new Vector2(0, -110), new Vector2(800, 140));
 
             var s = App.Profile.State.Settings;
-            SoundButton = Toggle(panel, "Sound", -300, () => s.Sound, v => s.Sound = v);
-            MusicButton = Toggle(panel, "Music", -480, () => s.Music, v => s.Music = v);
-            HapticsButton = Toggle(panel, "Haptics", -660, () => s.Haptics, v => s.Haptics = v);
+            SoundButton = Toggle(panel, "Sound", "sound", -300, () => s.Sound, v => s.Sound = v);
+            MusicButton = Toggle(panel, "Music", "music", -480, () => s.Music, v => s.Music = v);
+            HapticsButton = Toggle(panel, "Haptics", "vibrate", -660, () => s.Haptics, v => s.Haptics = v);
 
             PrivacyButton = Row(panel, "Privacy Policy", -860, () => Application.OpenURL(UiLinks.PrivacyPolicy));
             ManagePrivacyButton = Row(panel, "Manage privacy choices", -1010, () => App.RequestConsent());
@@ -46,16 +46,19 @@ namespace BlockLeague.UI
                 new Vector2(0.5f, 0f), new Vector2(0, 110), new Vector2(520, 130));
         }
 
-        private Button Toggle(RectTransform panel, string name, float y, Func<bool> get, Action<bool> set)
+        private Button Toggle(RectTransform panel, string name, string icon, float y, Func<bool> get, Action<bool> set)
         {
             Button button = null;
             button = Row(panel, Label(name, get()), y, () =>
             {
                 set(!get());
                 button.GetComponentInChildren<TMP_Text>().text = Label(name, get());
+                UiFactory.Recolor(button, get() ? ButtonColor.Blue : ButtonColor.Gray);
                 App.Profile.Save();
             });
             button.name = name;
+            UiFactory.ButtonIcon(button, icon, 68f);
+            if (!get()) UiFactory.Recolor(button, ButtonColor.Gray);
             return button;
         }
 

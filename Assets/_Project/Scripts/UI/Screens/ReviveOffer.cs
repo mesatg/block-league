@@ -30,21 +30,24 @@ namespace BlockLeague.UI
 
         protected override void Build()
         {
-            var panel = UiFactory.Panel(Content, "Panel", UiTheme.Panel);
-            UiFactory.At(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 1140));
+            var panel = UiFactory.Window(Content, "Panel").rectTransform;
+            UiFactory.At(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 1280));
             var top = new Vector2(0.5f, 1f);
-            UiFactory.At(UiFactory.Text(panel, "Title", "No space left!", UiTheme.TitleSize), top, new Vector2(0, -130), new Vector2(820, 140));
-            _countdown = UiFactory.At(UiFactory.Text(panel, "Countdown", "5", 160), top, new Vector2(0, -330), new Vector2(400, 200));
+            UiFactory.At(UiFactory.Icon(panel, "Heart", "heart", 150f), top, new Vector2(0, -130));
+            UiFactory.At(UiFactory.Text(panel, "Title", "No space left!", UiTheme.TitleSize - 12, title: true), top, new Vector2(0, -290), new Vector2(820, 130));
+            _countdown = UiFactory.At(UiFactory.Text(panel, "Countdown", "5", 160, title: true), top, new Vector2(0, -470), new Vector2(400, 200));
             _countdown.color = UiTheme.Gold;
 
             WatchButton = UiFactory.At(UiFactory.Button(panel, "Watch", "WATCH AD TO CONTINUE", Watch, ButtonColor.Green),
-                top, new Vector2(0, -560), new Vector2(760, 160));
+                top, new Vector2(0, -700), new Vector2(760, 160));
             WatchButton.GetComponentInChildren<TMP_Text>().SetSize(46);
+            UiFactory.ButtonIcon(WatchButton, "ad", 72f);
             CoinButton = UiFactory.At(UiFactory.Button(panel, "Coins", "CONTINUE", PayCoins, ButtonColor.Red),
-                top, new Vector2(0, -760), new Vector2(760, 160));
+                top, new Vector2(0, -900), new Vector2(760, 160));
             CoinButton.GetComponentInChildren<TMP_Text>().SetSize(46);
+            UiFactory.ButtonIcon(CoinButton, "coin", 72f);
             NoThanksButton = UiFactory.At(UiFactory.Button(panel, "NoThanks", "No thanks", Decline, ButtonColor.Blue),
-                top, new Vector2(0, -960), new Vector2(460, 120));
+                top, new Vector2(0, -1110), new Vector2(460, 120));
         }
 
         public override void OnShow()
