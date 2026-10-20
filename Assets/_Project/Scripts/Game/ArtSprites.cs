@@ -19,7 +19,7 @@ namespace BlockLeague.Game
             return PlaceholderSprites.Square;
         }
 
-        public static bool IsPlaceholder(Sprite sprite) => sprite == PlaceholderSprites.Square;
+        public static bool IsPlaceholder(Sprite sprite) => PlaceholderSprites.IsSquare(sprite);
 
         /// <summary>Lets tests see the warning again.</summary>
         public static void ResetWarning() => _warned = false;

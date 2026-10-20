@@ -160,6 +160,15 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator WithArt_FallbackSquareIsNeverCreated()
+        {
+            PlaceholderSprites.ReleaseForTests();
+            yield return Launch();
+            PlaceFirstFit();
+            Assert.IsFalse(PlaceholderSprites.IsCreated);
+        }
+
+        [UnityTest]
         public IEnumerator EquipDuringGame_RedrawsWithoutLosingState()
         {
             yield return Launch();

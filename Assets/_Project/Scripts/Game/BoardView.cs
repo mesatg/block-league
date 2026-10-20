@@ -178,8 +178,7 @@ namespace BlockLeague.Game
             go.transform.SetParent(transform, false);
             go.transform.localPosition = localPos;
             var r = go.AddComponent<SpriteRenderer>();
-            r.sprite = PlaceholderSprites.Square;
-            r.sortingOrder = order;
+            r.sortingOrder = order; // the sprite is assigned when the cell is drawn
             return r;
         }
     }

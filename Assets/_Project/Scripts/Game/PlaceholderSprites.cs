@@ -2,10 +2,25 @@ using UnityEngine;
 
 namespace BlockLeague.Game
 {
-    /// <summary>Runtime white square used until the procedural art of Plan 5 replaces it.</summary>
+    /// <summary>Fallback only: a runtime white square drawn when the generated art is missing. Created on first use, never when art exists.</summary>
     public static class PlaceholderSprites
     {
         private static Sprite _square;
+
+        /// <summary>True once the fallback texture has been created.</summary>
+        public static bool IsCreated => _square != null;
+
+        /// <summary>True when the sprite is the fallback square; never creates it.</summary>
+        public static bool IsSquare(Sprite sprite) => _square != null && sprite == _square;
+
+        /// <summary>Drops the fallback so tests can check it is not recreated.</summary>
+        public static void ReleaseForTests()
+        {
+            if (_square == null) return;
+            Object.Destroy(_square.texture);
+            Object.Destroy(_square);
+            _square = null;
+        }
 
         /// <summary>A 1x1 world-unit white sprite, pivot at the centre.</summary>
         public static Sprite Square
