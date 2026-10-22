@@ -43,6 +43,21 @@ namespace BlockLeague.Art.Tests
         }
 
         [Test]
+        public void Retro_OutlineRingFollowsTheSquareCorners()
+        {
+            const int size = 128;
+            int bs = (int)Math.Round(size * 0.875f), off = (size - bs) / 2;
+            var c = BlockPainter.Paint("blocks_retro", 0, Body(0), size);
+            int lo = off - 1, hi = off + bs;
+            foreach (var (x, y) in new[] { (lo, lo), (hi, lo), (lo, hi), (hi, hi) })
+            {
+                var p = c.Get(x, y);
+                Assert.Greater(p.A, 200, $"ring at {x},{y}");
+                Assert.Less(p.R + p.G + p.B, 150, $"dark ring at {x},{y}");
+            }
+        }
+
+        [Test]
         public void Palette_SportsMatchSpec()
         {
             string[] hex = { "#3BC46A", "#FF8A1F", "#FFD23F", "#2F8CFF", "#F04A3E" };

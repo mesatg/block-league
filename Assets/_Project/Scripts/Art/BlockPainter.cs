@@ -16,7 +16,8 @@ namespace BlockLeague.Art
             int ring = Math.Max(1, (int)Math.Round(size * 0.016f));
             int drop = Math.Max(1, (int)Math.Round(size * 0.03f));
             var c = new RgbaCanvas(size, size);
-            float r = bs * 0.16f;
+            // The retro body is square, so its ring and shadow follow it (a rounded ring would leave the corners bare).
+            float r = skinId == "blocks_retro" ? 1f : bs * 0.16f;
             var shadow = ArtColor.FromHex("#05081C");
             c.FillRoundedRect(off - ring + 1, off - ring - drop, bs + 2 * ring - 2, bs + 2 * ring, r + ring, shadow.WithAlpha(60));
             c.FillRoundedRect(off - ring, off - ring - drop + 1, bs + 2 * ring, bs + 2 * ring - 1, r + ring, shadow.WithAlpha(90));
