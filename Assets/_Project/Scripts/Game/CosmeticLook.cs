@@ -17,6 +17,11 @@ namespace BlockLeague.Game
         private readonly Inventory _inventory;
         private readonly ArtLibrary _art;
         private readonly IReadOnlyList<Color> _fallbackColors;
+        // The resolved block sprites of the equipped skin, so a drag does not look them up (and build the key strings) every frame.
+        private readonly Sprite[] _blockCache = new Sprite[BlockSports];
+        private string _cachedSkin;
+
+        private const int BlockSports = 5;
 
         /// <param name="art">May be null (a clone without the generated art).</param>
         /// <param name="fallbackColors">Sport colours used to tint placeholder squares.</param>
@@ -34,7 +39,14 @@ namespace BlockLeague.Game
         public string SkinId => Known(_inventory.Equipped(CosmeticCategory.Blocks), CosmeticCategory.Blocks, PlayerState.DefaultBlocks);
         public string FieldId => Known(_inventory.Equipped(CosmeticCategory.Fields), CosmeticCategory.Fields, PlayerState.DefaultField);
 
-        public Sprite Block(int sport) => ArtSprites.Resolve(_art != null ? _art.Block(SkinId, sport) : null);
+        public Sprite Block(int sport)
+        {
+            if (sport < 0 || sport >= BlockSports) return ArtSprites.Resolve(_art != null ? _art.Block(SkinId, sport) : null);
+            string equipped = _inventory.Equipped(CosmeticCategory.Blocks);
+            if (equipped != _cachedSkin) ClearBlockCache(equipped);
+            return _blockCache[sport] ??= ArtSprites.Resolve(_art != null ? _art.Block(SkinId, sport) : null);
+        }
+
         public Sprite Field => ArtSprites.Resolve(_art != null ? _art.Field(FieldId) : null);
         public Sprite Cell => ArtSprites.Resolve(Get(ArtKeys.CellEmpty));
         public Sprite Frame => ArtSprites.Resolve(Get(ArtKeys.BoardFrame));
@@ -70,7 +82,17 @@ namespace BlockLeague.Game
 
         private Sprite Get(string key) => _art != null ? _art.Get(key) : null;
 
-        private void OnEquipped(CosmeticCategory category, string id) => Changed?.Invoke();
+        private void ClearBlockCache(string equipped)
+        {
+            Array.Clear(_blockCache, 0, _blockCache.Length);
+            _cachedSkin = equipped;
+        }
+
+        private void OnEquipped(CosmeticCategory category, string id)
+        {
+            ClearBlockCache(null);
+            Changed?.Invoke();
+        }
 
         private static string Known(string id, CosmeticCategory category, string fallback) =>
             id != null && CosmeticCatalog.Exists(id) && CosmeticCatalog.ById(id).Category == category ? id : fallback;
