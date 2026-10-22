@@ -33,7 +33,7 @@ Placeholder kareler ve gri kutular, mağaza ekran görüntüsüne konabilecek, B
 |---|---|---|
 | Lacivert zemin | `#1B2350` | Ekran arka planı (varsayılan saha) |
 | Koyu lacivert | `#141A3C` | Tahta çerçevesi, coin hapı, panel gölgesi |
-| Boş hücre | `#232C5E`, %92 opak (kullanıcı isteği, 2026-10-20) | Sahanın üstünde 8x8 hücre |
+| Boş hücre | `#232C5E`, %50 opak, ince açık kenar çizgisi (kullanıcı testi, 2026-10-20: sahalar görünür kalmalı) | Sahanın üstünde 8x8 hücre |
 | Panel | `#2A3470` | Pencereler, kartlar |
 | Altın | `#FFC531` / alt `#C99400` | Coin, "BLOCK" yazısı, combo |
 | Yeşil buton | `#3BD16F` / alt `#22994C` | PLAY, Claim, onay |
@@ -75,7 +75,7 @@ Bir blok sprite'ı = gövde + top ikonu; her skin × spor için ayrı sprite (4 
 
 ### 4.3 Sahalar
 
-Sahalar `#141A3C` yönünde %40 koyulaştırılır (çizgiler dahil), böylece tahta arka planda kalır ve taşlar öne çıkar.
+Sahalar `#141A3C` yönünde yalnızca %15 koyulaştırılır (çizgiler dahil); saha net görünür kalır, taşlar öne çıkmayı kendi gölgesi ve koyu kontürüyle sağlar (kullanıcı testi, 2026-10-20: sahalar görünür kalmalı).
 Her saha 1024x1024 px tahta zemini ve bir ekran arka plan tonu tanımlar. Zeminin üstünde boş hücreler (§3) durur.
 
 | Saha | Zemin | Ekran tonu |
@@ -83,7 +83,7 @@ Her saha 1024x1024 px tahta zemini ve bir ekran arka plan tonu tanımlar. Zemini
 | Grass Pitch | `#3E8E3A`/`#47A043` dikey çim şeritleri, beyaz orta çizgi ve orta yuvarlak | `#1B2350` |
 | Hardwood Court | `#C98A4B`/`#B97A3C` yatay parke, turuncu boya alanı, açık çizgiler | `#24203F` |
 | Clay Court | `#C8643B` kiremit toprak, hafif doku, beyaz kort çizgileri | `#2A1F3A` |
-| Night Stadium | `#173A22`/`#1C4529` koyu çim şeritleri, üst köşelerden iki ışık hüzmesi | `#0E1430` |
+| Night Stadium | `#245C34`/`#2E7342` koyu çim şeritleri, üst köşelerden iki belirgin ışık hüzmesi | `#0E1430` |
 
 ### 4.4 UI parçaları
 - 9-slice kabarık buton (alt kenar koyu, köşe yarıçapı büyük), dört renk: yeşil, mavi, kırmızı, altın. Bir de pasif (gri) buton.

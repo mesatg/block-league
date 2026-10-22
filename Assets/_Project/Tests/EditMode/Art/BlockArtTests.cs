@@ -61,7 +61,7 @@ namespace BlockLeague.Art.Tests
             Assert.AreEqual(Palette.Navy, Palette.FieldBackground("field_nope"));
             Assert.AreEqual(Palette.Navy, Palette.FieldBackground(null));
             Assert.AreEqual(ArtColor.FromHex("#0E1430"), Palette.FieldBackground("field_night"));
-            Assert.AreEqual(235, Palette.EmptyCell.A);
+            Assert.AreEqual(128, Palette.EmptyCell.A, 2);
         }
 
         [Test]
@@ -116,7 +116,7 @@ namespace BlockLeague.Art.Tests
             for (int s = 0; s < 5; s++)
             {
                 var c = BlockPainter.Paint(skin, s, Body(s));
-                means[s] = skin == "blocks_neon" ? MeanInkColour(c, 39, 39, 90, 90) : MeanColour(c, 39, 39, 90, 90);
+                means[s] = skin == "blocks_neon" ? MeanInkColour(c, 45, 45, 83, 83) : MeanColour(c, 45, 45, 83, 83);
             }
             for (int a = 0; a < 5; a++)
                 for (int b = a + 1; b < 5; b++)
@@ -127,9 +127,24 @@ namespace BlockLeague.Art.Tests
         public void Block_TopEdgeLighterThanBottom()
         {
             var c = BlockPainter.Paint("blocks_classic", 0, Body(0));
-            var top = c.Get(64, 125);
-            var bottom = c.Get(64, 2);
+            var top = c.Get(64, 118);
+            var bottom = c.Get(64, 9);
             Assert.Greater(top.R + top.G + top.B, bottom.R + bottom.G + bottom.B + 60);
+        }
+
+        [Test]
+        public void Block_HasDarkShadowBandUnderBodyAndTransparentCorner()
+        {
+            foreach (var skin in Skins)
+            {
+                var c = BlockPainter.Paint(skin, 0, Body(0));
+                var shadow = c.Get(64, 3);       // below the body, inside the sprite
+                Assert.Greater(shadow.A, 40, skin + " shadow present");
+                Assert.Less(shadow.R + shadow.G + shadow.B, 120, skin + " shadow is dark");
+                Assert.AreEqual(0, c.Get(0, 127).A, skin + " top-left corner stays clear");
+                var outline = c.Get(64, 121);    // just inside the top edge: dark outline ring
+                Assert.Less(outline.R + outline.G + outline.B, 360, skin + " outline");
+            }
         }
 
         [Test]

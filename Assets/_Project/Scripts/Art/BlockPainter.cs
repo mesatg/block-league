@@ -9,6 +9,24 @@ namespace BlockLeague.Art
         /// <param name="body">The sport's body colour.</param>
         public static RgbaCanvas Paint(string skinId, int sport, ArtColor body, int size = 128)
         {
+            // The body is shrunk so a dark outline ring and a soft drop shadow fit inside the sprite: the block
+            // separates from any field. Body, ring and ball all share the sprite centre.
+            int bs = (int)Math.Round(size * 0.875f);
+            int off = (size - bs) / 2;
+            int ring = Math.Max(1, (int)Math.Round(size * 0.016f));
+            int drop = Math.Max(1, (int)Math.Round(size * 0.03f));
+            var c = new RgbaCanvas(size, size);
+            float r = bs * 0.16f;
+            var shadow = ArtColor.FromHex("#05081C");
+            c.FillRoundedRect(off - ring + 1, off - ring - drop, bs + 2 * ring - 2, bs + 2 * ring, r + ring, shadow.WithAlpha(60));
+            c.FillRoundedRect(off - ring, off - ring - drop + 1, bs + 2 * ring, bs + 2 * ring - 1, r + ring, shadow.WithAlpha(90));
+            c.FillRoundedRect(off - ring, off - ring, bs + 2 * ring, bs + 2 * ring, r + ring, shadow.WithAlpha(235));
+            c.Draw(PaintBody(skinId, sport, body, bs), off, off);
+            return c;
+        }
+
+        static RgbaCanvas PaintBody(string skinId, int sport, ArtColor body, int size)
+        {
             var c = new RgbaCanvas(size, size);
             float s = size;
             float mid = s / 2f;

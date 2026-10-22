@@ -82,12 +82,54 @@ namespace BlockLeague.Art.Tests
         public void Fields_AreBlendedTowardNavyDark()
         {
             // (10,10) at 256 px is plain grass stripe colour, clear of the pitch lines.
-            var expected = ArtColor.Lerp(ArtColor.FromHex("#3E8E3A"), Palette.NavyDark, 0.4f);
+            var expected = ArtColor.Lerp(ArtColor.FromHex("#3E8E3A"), Palette.NavyDark, 0.15f);
             var actual = FieldPainter.Paint("field_grass", 256).Get(10, 10);
             Assert.AreEqual(expected.R, actual.R, 1);
             Assert.AreEqual(expected.G, actual.G, 1);
             Assert.AreEqual(expected.B, actual.B, 1);
             Assert.AreEqual(255, actual.A);
+        }
+
+        [Test]
+        public void Fields_StayCloserToOwnColourThanToNavyDark()
+        {
+            // Rebalance (user test, 2026-10-20): fields must stay visible; the blocks carry the contrast.
+            double[] navy = { Palette.NavyDark.R, Palette.NavyDark.G, Palette.NavyDark.B };
+            foreach (var id in Palette.FieldIds)
+            {
+                var c = FieldPainter.Paint(id, 256);
+                double r = 0, g = 0, b = 0;
+                for (int y = 0; y < 256; y++)
+                    for (int x = 0; x < 256; x++) { var p = c.Get(x, y); r += p.R; g += p.G; b += p.B; }
+                r /= 65536; g /= 65536; b /= 65536;
+                double toNavy = Math.Sqrt(Math.Pow(r - navy[0], 2) + Math.Pow(g - navy[1], 2) + Math.Pow(b - navy[2], 2));
+                Assert.Greater(toNavy, 40, id + " mean must not sit near NavyDark");
+            }
+        }
+
+        [Test]
+        public void NightField_IsBrighterThanNavyButDarkerThanGrass()
+        {
+            double Lum(RgbaCanvas c)
+            {
+                double s = 0;
+                for (int y = 0; y < 256; y++)
+                    for (int x = 0; x < 256; x++) { var p = c.Get(x, y); s += 0.3 * p.R + 0.59 * p.G + 0.11 * p.B; }
+                return s / 65536;
+            }
+            double night = Lum(FieldPainter.Paint("field_night", 256)), grass = Lum(FieldPainter.Paint("field_grass", 256));
+            Assert.Less(night, grass);
+            Assert.Greater(night, 0.3 * Palette.NavyDark.R + 0.59 * Palette.NavyDark.G + 0.11 * Palette.NavyDark.B + 20);
+        }
+
+        [Test]
+        public void CellEmpty_IsHalfOpaque_WithLighterEdgeThanCentre()
+        {
+            Assert.AreEqual(128, Palette.EmptyCell.A, 2);
+            var c = UiPainter.CellEmpty();
+            var centre = c.Get(64, 64);
+            var edge = c.Get(64, 4);       // inside the rim, on the bottom edge line
+            Assert.Greater(edge.R + edge.G + edge.B, centre.R + centre.G + centre.B + 60, "rim line lighter than the tile");
         }
 
         [Test]

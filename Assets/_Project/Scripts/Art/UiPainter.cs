@@ -58,11 +58,12 @@ namespace BlockLeague.Art
             return c;
         }
 
-        /// <summary>One empty board cell: the 85% navy tile, with a hair of light on its lower rim.</summary>
+        /// <summary>One empty board cell: the 50% navy tile with a thin light edge line, so the grid reads over a bright field.</summary>
         public static RgbaCanvas CellEmpty()
         {
             var c = new RgbaCanvas(Size, Size);
             c.FillRoundedRect(3, 3, Size - 6, Size - 6, 22, Palette.EmptyCell);
+            c.StrokeRoundedRect(3, 3, Size - 6, Size - 6, 22, 3, ArtColor.White.WithAlpha(70));
             c.FillRoundedRect(3, 3, Size - 6, 8, 4, ArtColor.White.WithAlpha(14));
             return c;
         }
