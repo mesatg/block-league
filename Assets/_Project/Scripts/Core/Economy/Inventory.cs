@@ -28,13 +28,21 @@ namespace BlockLeague.Core
 
         public void Equip(string id)
         {
+            EquipWithoutEvent(id);
+            RaiseEquipped(id);
+        }
+
+        /// <summary>Changes the equipped item but does not raise <see cref="ItemEquipped"/>; the caller raises it with <see cref="RaiseEquipped"/> once its own state is settled.</summary>
+        public void EquipWithoutEvent(string id)
+        {
             var item = CosmeticCatalog.ById(id);
             if (!Owns(id)) throw new InvalidOperationException($"Cannot equip '{id}': not owned.");
 
             if (item.Category == CosmeticCategory.Blocks) _state.EquippedBlocks = id;
             else _state.EquippedField = id;
-            ItemEquipped?.Invoke(item.Category, id);
         }
+
+        public void RaiseEquipped(string id) => ItemEquipped?.Invoke(CosmeticCatalog.ById(id).Category, id);
 
         public string Equipped(CosmeticCategory category) =>
             category == CosmeticCategory.Blocks ? _state.EquippedBlocks : _state.EquippedField;

@@ -85,6 +85,14 @@ namespace BlockLeague.Game
             SetVisible(false);
         }
 
+        private void OnDestroy()
+        {
+            if (Look == null) return;
+            Look.Changed -= OnLookChanged;
+            Look.Dispose();
+            Look = null;
+        }
+
         private void OnApplicationPause(bool paused)
         {
             if (paused) Profile?.Save();

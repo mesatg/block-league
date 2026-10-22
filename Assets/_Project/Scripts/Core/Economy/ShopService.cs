@@ -52,10 +52,12 @@ namespace BlockLeague.Core
             if (_inventory.Owns(id)) return false;
             if (!CheckBuy(id).CanAfford) return false;
 
-            // Spend last: Wallet.Changed triggers a save, which must already contain the new item.
+            // Spend before the equip event: a throwing subscriber must not leave the item unpaid. The wallet save
+            // (Wallet.Changed) still comes after the grant and the equip, so it contains the new item.
             _inventory.Grant(id);
-            _inventory.Equip(id);
+            _inventory.EquipWithoutEvent(id);
             if (item.Price > 0) _wallet.TrySpend(item.Price);
+            _inventory.RaiseEquipped(id);
             return true;
         }
     }

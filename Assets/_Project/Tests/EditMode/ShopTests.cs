@@ -110,6 +110,16 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void ConfirmBuy_EquipSubscriberThrows_ItemIsPaidFor()
+        {
+            _wallet.Add(1500);
+            _inventory.ItemEquipped += (_, __) => throw new InvalidOperationException("subscriber");
+            Assert.Throws<InvalidOperationException>(() => _shop.ConfirmBuy("blocks_neon"));
+            Assert.AreEqual(0, _wallet.Coins, "never granted-but-unpaid");
+            Assert.IsTrue(_inventory.Owns("blocks_neon"));
+        }
+
+        [Test]
         public void ConfirmBuy_NotAffordable_NoChange()
         {
             _wallet.Add(100);
