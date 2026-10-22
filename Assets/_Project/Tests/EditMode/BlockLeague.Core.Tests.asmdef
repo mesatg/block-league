@@ -11,6 +11,7 @@
         "BlockLeague.Platform.Analytics",
         "BlockLeague.Platform.Haptics",
         "BlockLeague.Editor",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
