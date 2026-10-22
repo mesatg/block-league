@@ -127,7 +127,22 @@ namespace BlockLeague.Editor
             }
 
             var android = importer.GetPlatformTextureSettings("Android");
-            if (!android.overridden || android.format != TextureImporterFormat.ASTC_6x6)
+            if (e.Atlas != ArtAtlas.None)
+            {
+                // Packed sprites ship only inside their atlas, which applies ASTC once; a compressed source would be compressed twice.
+                if (importer.textureCompression != TextureImporterCompression.Uncompressed)
+                {
+                    importer.textureCompression = TextureImporterCompression.Uncompressed;
+                    dirty = true;
+                }
+                if (android.overridden)
+                {
+                    android.overridden = false;
+                    importer.SetPlatformTextureSettings(android);
+                    dirty = true;
+                }
+            }
+            else if (!android.overridden || android.format != TextureImporterFormat.ASTC_6x6)
             {
                 android.name = "Android";
                 android.overridden = true;

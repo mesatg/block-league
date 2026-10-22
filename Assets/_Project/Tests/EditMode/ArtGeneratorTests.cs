@@ -102,6 +102,40 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void Importers_PackedSourcesUncompressed_FieldsAstc()
+        {
+            ArtGenerator.Generate(Root);
+            foreach (var e in ArtManifest.Build(Palette.Sports))
+            {
+                var importer = (TextureImporter)AssetImporter.GetAtPath("Assets/_Project/" + e.Path);
+                var android = importer.GetPlatformTextureSettings("Android");
+                if (e.Path.StartsWith("Art/Generated/Fields/"))
+                {
+                    Assert.IsTrue(android.overridden, e.Path);
+                    Assert.AreEqual(TextureImporterFormat.ASTC_6x6, android.format, e.Path);
+                }
+                else if (e.Atlas != ArtAtlas.None)
+                {
+                    Assert.AreEqual(TextureImporterCompression.Uncompressed, importer.textureCompression, e.Path);
+                    Assert.IsFalse(android.overridden, e.Path);
+                }
+            }
+        }
+
+        [Test]
+        public void Atlases_StillAstc()
+        {
+            ArtGenerator.Generate(Root);
+            foreach (var path in new[] { GameAtlasPath, UiAtlasPath })
+            {
+                var importer = (UnityEditor.U2D.SpriteAtlasImporter)AssetImporter.GetAtPath(path);
+                var android = importer.GetPlatformSettings("Android");
+                Assert.IsTrue(android.overridden, path);
+                Assert.AreEqual(TextureImporterFormat.ASTC_6x6, android.format, path);
+            }
+        }
+
+        [Test]
         public void ButtonSprite_HasNineSliceBorder()
         {
             ArtGenerator.Generate(Root);
