@@ -68,5 +68,24 @@ namespace BlockLeague.Core.Tests
         {
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<GameConfigAsset>(ConfigPath), ConfigPath);
         }
+
+        [Test]
+        public void FeelConfigAsset_ExistsAndMatchesCoreDefaults()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<FeelConfigAsset>("Assets/_Project/Data/FeelConfig.asset");
+            Assert.IsNotNull(asset);
+            var a = asset.ToFeel();
+            var d = new FeelConfig();
+            CollectionAssert.AreEqual(d.ShakeByLines, a.ShakeByLines);
+            Assert.AreEqual(d.PerfectShake, a.PerfectShake);
+            Assert.AreEqual(d.MaxComboSteps, a.MaxComboSteps);
+            Assert.AreEqual(d.ScoreFlyMinPoints, a.ScoreFlyMinPoints);
+            Assert.AreEqual(d.MaxParticles, a.MaxParticles);
+            Assert.AreEqual(d.MaxVoices, a.MaxVoices);
+            Assert.AreEqual(d.MusicDuck, a.MusicDuck);
+            Assert.AreEqual(d.WaveDelay, a.WaveDelay);
+            Assert.AreEqual(d.TextDelay, a.TextDelay);
+            Assert.AreEqual(d.CelebrationDelay, a.CelebrationDelay);
+        }
     }
 }
