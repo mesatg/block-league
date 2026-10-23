@@ -91,6 +91,8 @@ namespace BlockLeague.Editor
             }
 
             asset.atlasPopulationMode = AtlasPopulationMode.Static; // build needs no source font
+            // The celebration texts switch outlines on at run time (UiFactory.Outline); the shader variant has to be in the build.
+            asset.material.EnableKeyword("OUTLINE_ON");
             EditorUtility.SetDirty(asset);
             EditorUtility.SetDirty(asset.material);
             EditorUtility.SetDirty(asset.atlasTexture);
