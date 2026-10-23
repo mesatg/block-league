@@ -289,7 +289,75 @@ namespace BlockLeague.Game.Tests
             Assert.AreEqual(Vector3.one, _app.Hud.ScoreText.rectTransform.localScale, "the label is back at rest");
         }
 
+        [UnityTest]
+        public IEnumerator DailyClaim_FliesCoins()
+        {
+            yield return Launch();
+            _app.GoHome();
+            yield return null;
+            _app.OpenDaily();
+            yield return null;
+            Assert.IsTrue(_app.Daily.ClaimButton.interactable);
+            int coinsBefore = _app.Audio.AcceptedCount(SoundId.Coins);
+
+            _app.Daily.ClaimButton.onClick.Invoke();
+            Assert.Greater(_app.Celebrations.LiveCoinFlies, 0, "coins are in the air");
+            Assert.LessOrEqual(_app.Celebrations.LiveCoinFlies, 10);
+            Assert.AreEqual(coinsBefore + 1, _app.Audio.AcceptedCount(SoundId.Coins));
+
+            yield return new WaitForSecondsRealtime(1.8f);
+            Assert.AreEqual(0, _app.Celebrations.LiveCoinFlies, "they all landed");
+            Assert.Greater(_app.Celebrations.PulseCount, 0, "the pill pulsed");
+            Assert.AreEqual(Vector3.one, _app.Home.CoinPill.localScale, "and is back at rest");
+        }
+
+        [UnityTest]
+        public IEnumerator Results_NewBest_PlaysFanfareAndConfetti()
+        {
+            yield return Launch();
+            _app.Game.SetVisible(false);
+            _app.Router.Show(_app.Results);
+            int fanfare = _app.Audio.AcceptedCount(SoundId.Fanfare);
+
+            _app.Results.Show(new GameResult(900, 40, newBest: true));
+            Assert.AreEqual(fanfare + 1, _app.Audio.AcceptedCount(SoundId.Fanfare));
+            Assert.Greater(_app.Celebrations.LiveConfetti, 0, "confetti over the results screen");
+            Assert.Greater(_app.Celebrations.LiveCoinFlies, 0, "the coins fly too");
+
+            yield return new WaitForSecondsRealtime(3.2f);
+            Assert.AreEqual(0, _app.Celebrations.LiveConfetti);
+            Assert.AreEqual(0, _app.Celebrations.LiveCoinFlies);
+        }
+
+        [UnityTest]
+        public IEnumerator Results_NoNewBest_NoConfetti()
+        {
+            yield return Launch();
+            _app.Game.SetVisible(false);
+            _app.Router.Show(_app.Results);
+            _app.Results.Show(new GameResult(900, 0, newBest: false));
+            Assert.AreEqual(0, _app.Celebrations.LiveConfetti);
+            Assert.AreEqual(0, _app.Celebrations.LiveCoinFlies, "no coins, nothing flies");
+        }
+
         // ---- no space ----
+
+        [UnityTest]
+        public IEnumerator Revive_NoSpaceTitle_ShakesInAndSettles()
+        {
+            yield return Launch();
+            _app.Router.ShowPopup(_app.Revive);
+            var title = _app.Revive.Title;
+            var rest = new Vector2(0f, -290f);
+            Assert.IsTrue(_app.Revive.IsTitleShaking);
+            yield return new WaitForSecondsRealtime(0.1f);
+            Assert.AreNotEqual(rest, title.anchoredPosition, "off its place while shaking");
+
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.IsFalse(_app.Revive.IsTitleShaking);
+            Assert.AreEqual(rest, title.anchoredPosition);
+            Assert.AreEqual(Vector3.one, title.localScale);
+        }
 
         // ---- interruptions ----
 

@@ -14,7 +14,14 @@ namespace BlockLeague.UI
     {
         public const float CountdownSeconds = 5f;
 
+        /// <summary>How long the title shakes in when the offer appears.</summary>
+        public const float ShakeSeconds = 0.3f;
+
+        private static readonly Vector2 TitleRest = new Vector2(0f, -290f);
+
         private TMP_Text _countdown;
+        private RectTransform _title;
+        private float _shakeLeft;
         private float _left;
         private bool _waitingForAd;
         private float _adStartedAt;
@@ -28,13 +35,19 @@ namespace BlockLeague.UI
         public Button CoinButton { get; private set; }
         public Button NoThanksButton { get; private set; }
 
+        /// <summary>True while the "No space left!" title is still shaking in.</summary>
+        public bool IsTitleShaking => _shakeLeft > 0f;
+
+        /// <summary>The "No space left!" title.</summary>
+        public RectTransform Title => _title;
+
         protected override void Build()
         {
             var panel = UiFactory.Window(Content, "Panel").rectTransform;
             UiFactory.At(panel, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(900, 1280));
             var top = new Vector2(0.5f, 1f);
             UiFactory.At(UiFactory.Icon(panel, "Heart", "heart", 150f), top, new Vector2(0, -130));
-            UiFactory.At(UiFactory.Text(panel, "Title", "No space left!", UiTheme.TitleSize - 12, title: true), top, new Vector2(0, -290), new Vector2(820, 130));
+            _title = UiFactory.At(UiFactory.Text(panel, "Title", "No space left!", UiTheme.TitleSize - 12, title: true), top, TitleRest, new Vector2(820, 130)).rectTransform;
             _countdown = UiFactory.At(UiFactory.Text(panel, "Countdown", "5", 160, title: true), top, new Vector2(0, -470), new Vector2(400, 200));
             _countdown.color = UiTheme.Gold;
 
@@ -66,6 +79,25 @@ namespace BlockLeague.UI
             CoinButton.GetComponentInChildren<TMP_Text>().text = $"CONTINUE  {UiFormat.Number(session.NextCoinReviveCost)} coins";
 
             _countdown.text = Mathf.CeilToInt(_left).ToString();
+            _shakeLeft = ShakeSeconds;
+            ApplyShake();
+        }
+
+        // The title drops in with a horizontal shake that dies down; it always ends exactly at rest.
+        private void ApplyShake()
+        {
+            if (_title == null) return;
+            if (_shakeLeft <= 0f)
+            {
+                _title.anchoredPosition = TitleRest;
+                _title.localScale = Vector3.one;
+                return;
+            }
+            float u = 1f - _shakeLeft / ShakeSeconds;
+            float fall = (1f - u) * (1f - u);
+            _title.anchoredPosition = TitleRest + new Vector2(Mathf.Sin(u * 52f) * 46f * fall, 0f);
+            float s = 1f + 0.3f * fall;
+            _title.localScale = new Vector3(s, s, 1f);
         }
 
         public override bool OnBack()
@@ -76,6 +108,11 @@ namespace BlockLeague.UI
 
         private void Update()
         {
+            if (_shakeLeft > 0f)
+            {
+                _shakeLeft = Mathf.Max(0f, _shakeLeft - Time.unscaledDeltaTime);
+                ApplyShake();
+            }
             if (_waitingForAd)
             {
                 // The countdown pauses while an ad is on screen, but an ad that never answers counts as failed.

@@ -349,7 +349,8 @@ namespace BlockLeague.Game
             _flash.enabled = false;
             float height = _camera.orthographicSize * 2f;
             float width = height * _camera.aspect;
-            ArtSprites.FitTo(_flash, width * 1.3f, height * 1.3f);
+            float size = Mathf.Max(width, height) * 1.5f; // a round glow from the middle, not a disc stretched to the screen's shape
+            ArtSprites.FitTo(_flash, size, size);
         }
 
         private void SetFlashAlpha(float alpha) => _flash.color = new Color(1f, 1f, 1f, alpha);

@@ -85,8 +85,9 @@ namespace BlockLeague.UI
 
             bool first = daily.IsFirstClaimEver;
             int day = daily.TodayIndex + 1;
-            daily.Claim();
+            int coins = daily.Claim();
             App.Analytics.Log(AnalyticsEvents.DailyRewardClaim, (AnalyticsEvents.Day, day));
+            App.Feel?.PlayCoins(coins, (RectTransform)ClaimButton.transform);
             App.Router.Close(this);
             App.Home.Refresh();
             App.OnDailyClaimed(App.Flow.OnDailyClaimed(first));

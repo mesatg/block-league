@@ -54,6 +54,10 @@ namespace BlockLeague.UI
             bool adReady = App.Ads.IsRewardedReady;
             DoubleButton.interactable = result.Coins > 0 && adReady;
             DoubleButton.GetComponentInChildren<TMP_Text>().text = result.Coins > 0 && !adReady ? "Ad not available" : "2X COINS";
+
+            if (App.Feel == null) return;
+            if (result.NewBest) App.Feel.PlayOnScreen(FeedbackPlanner.ForNewBest());
+            App.Feel.PlayCoins(result.Coins, (RectTransform)CoinsText.transform.parent);
         }
 
         public override bool OnBack()
@@ -76,6 +80,7 @@ namespace BlockLeague.UI
                 if (outcome == AdResult.Completed && App.Profile.Progress.TryDoubleCoins(result))
                 {
                     if (current) CoinsText.text = $"+{UiFormat.Number(result.Coins * 2)} coins";
+                    App.Feel?.PlayCoins(result.Coins, (RectTransform)DoubleButton.transform); // the doubled half
                     return;
                 }
                 if (!current) return;

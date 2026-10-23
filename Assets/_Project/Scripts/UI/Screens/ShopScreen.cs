@@ -307,11 +307,13 @@ namespace BlockLeague.UI
             if (_watching || !App.Profile.Ads.CanWatchForCoins || !App.Ads.IsRewardedReady) return;
             _watching = true;
             WatchAdButton.interactable = false;
+            var from = (RectTransform)WatchAdButton.transform;
             App.Ads.ShowRewarded(AdPlacements.ShopCoins, result =>
             {
                 _watching = false;
                 App.LogRewardedResult(AdPlacements.ShopCoins, result);
-                if (result == AdResult.Completed && App.Profile.Ads.CanWatchForCoins) App.Profile.Ads.GrantRewardedCoins();
+                if (result == AdResult.Completed && App.Profile.Ads.CanWatchForCoins)
+                    App.Feel?.PlayCoins(App.Profile.Ads.GrantRewardedCoins(), from);
                 RefreshWatchAd(failed: result != AdResult.Completed);
             });
         }
