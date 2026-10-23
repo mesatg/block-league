@@ -44,6 +44,7 @@ namespace BlockLeague.UI
                 int day = i;
                 _dayButtons[i] = box.gameObject.AddComponent<Button>();
                 _dayButtons[i].targetGraphic = box;
+                UiFactory.Feelable(_dayButtons[i].gameObject);
                 _dayButtons[i].onClick.AddListener(() => { if (day == App.Profile.Daily.TodayIndex) Claim(); });
 
                 UiFactory.At(UiFactory.Text(box.transform, "Day", $"DAY {i + 1}", UiTheme.SmallSize, title: true), top, new Vector2(0, -38), new Vector2(width, 56));

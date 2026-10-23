@@ -126,6 +126,9 @@ namespace BlockLeague.UI
             Router = new ScreenRouter(GoHome, InterceptBack);
             Router.Changed += () => game.SetInputAllowed(Router.TopPopup == null);
             Router.Changed += () => Audio.SetDucked(Router.TopPopup != null);
+            ButtonFeel.Audio = Audio;
+            Router.PopupOpened += () => Audio.Play(SoundId.PopupOpen);
+            Router.PopupClosed += () => Audio.Play(SoundId.PopupClose);
             BuildUi();
 
             Effects = new GameObject("Effects").AddComponent<EffectsController>();
@@ -279,6 +282,7 @@ namespace BlockLeague.UI
 
         private void OnDestroy()
         {
+            if (ButtonFeel.Audio == Audio) ButtonFeel.Audio = null;
             if (Iap != null)
             {
                 Iap.PurchaseCompleted -= GrantPurchase;

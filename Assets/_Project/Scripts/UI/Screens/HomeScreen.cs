@@ -32,6 +32,7 @@ namespace BlockLeague.UI
             CoinPill = pill.rectTransform;
             CoinsButton = pill.gameObject.AddComponent<Button>();
             CoinsButton.targetGraphic = pill;
+            UiFactory.Feelable(CoinsButton.gameObject);
             CoinsButton.onClick.AddListener(() => App.OpenShop(ShopTab.Coins));
 
             SettingsButton = UiFactory.At(UiFactory.IconButton(Content, "Settings", "gear", () => App.OpenSettings()),

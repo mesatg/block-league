@@ -1,9 +1,13 @@
 using System.Collections;
 using BlockLeague.Art;
+using BlockLeague.Core;
+using BlockLeague.Data;
+using BlockLeague.Services;
 using BlockLeague.UI;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
@@ -124,6 +128,105 @@ namespace BlockLeague.Game.Tests
             Assert.IsNotNull(UiFactory.Pill(_canvas.transform, "Pill", Color.white));
             Assert.IsNotNull(UiFactory.IconButton(_canvas.transform, "Ib", "gear", null));
             Assert.IsNotNull(UiFactory.Icon(_canvas.transform, "Ic", "coin", 64f));
+        }
+
+        // ---- Plan 5B Task 8: button feel ----
+
+        private static void Down(Button b) => b.GetComponent<ButtonFeel>().OnPointerDown(new PointerEventData(EventSystem.current));
+        private static void Up(Button b) => b.GetComponent<ButtonFeel>().OnPointerUp(new PointerEventData(EventSystem.current));
+
+        [Test]
+        public void ButtonPress_ScalesAndRestores()
+        {
+            Tween.KillEverything();
+            var button = UiFactory.Button(_canvas.transform, "Feel", "GO", null);
+            Assert.IsNotNull(button.GetComponent<ButtonFeel>());
+            Down(button);
+            Tween.Step(0.07f);
+            Assert.AreEqual(0.94f, button.transform.localScale.x, 0.001f);
+            Up(button);
+            Tween.Step(0.13f);
+            Assert.AreEqual(1f, button.transform.localScale.x, 0.001f);
+            Assert.AreEqual(1f, button.transform.localScale.y, 0.001f);
+        }
+
+        [Test]
+        public void ButtonFeel_OnIconButton()
+        {
+            Assert.IsNotNull(UiFactory.IconButton(_canvas.transform, "Ib", "gear", null).GetComponent<ButtonFeel>());
+        }
+
+        [Test]
+        public void DisabledButton_NoFeel()
+        {
+            Tween.KillEverything();
+            var button = UiFactory.Button(_canvas.transform, "Off", "GO", null);
+            button.interactable = false;
+            Down(button);
+            Tween.Step(0.07f);
+            Assert.AreEqual(1f, button.transform.localScale.x, 0.0001f);
+            Assert.AreEqual(0, Tween.Active);
+        }
+
+        [Test]
+        public void ButtonFeel_DoesNotChangeClickActions()
+        {
+            Tween.KillEverything();
+            int clicks = 0;
+            var button = UiFactory.Button(_canvas.transform, "Click", "GO", () => clicks++);
+            Down(button);
+            Up(button);
+            button.onClick.Invoke();
+            Assert.AreEqual(1, clicks);
+        }
+
+        [UnityTest]
+        public IEnumerator ButtonDown_PlaysSound_AndPopupOpen_PlaysPopupSound()
+        {
+            var saveDir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "bl-feel8-" + System.Guid.NewGuid().ToString("N"));
+            PlayerProfile.SaveDirectoryOverride = saveDir;
+            AppRoot.SkipSplash = true;
+            AppRoot.ServicesOverride = new AppServices
+            {
+                Ads = new FakeAdsService(), Iap = new FakeIapService(),
+                Consent = new FakeConsentService(), Analytics = new FakeAnalyticsService(),
+                Haptics = new FakeHapticsService(), Clock = new TestClock(),
+            };
+            try
+            {
+                var profile = new PlayerProfile(new TestClock());
+                profile.State.Consent.Completed = true;
+                profile.Save();
+                SceneManager.LoadScene("Main");
+                yield return null;
+                yield return null;
+                var app = Object.FindFirstObjectByType<AppRoot>();
+                Assert.AreSame(app.Audio, ButtonFeel.Audio);
+
+                int open = app.Audio.AcceptedCount(SoundId.PopupOpen);
+                app.OpenSettings();
+                Assert.AreEqual(open + 1, app.Audio.AcceptedCount(SoundId.PopupOpen));
+
+                int close = app.Audio.AcceptedCount(SoundId.PopupClose);
+                yield return null;
+                app.Router.ClosePopup();
+                Assert.AreEqual(close + 1, app.Audio.AcceptedCount(SoundId.PopupClose));
+
+                int down = app.Audio.AcceptedCount(SoundId.ButtonDown);
+                yield return null;
+                Down(app.Home.SettingsButton);
+                Assert.AreEqual(down + 1, app.Audio.AcceptedCount(SoundId.ButtonDown));
+                int up = app.Audio.AcceptedCount(SoundId.ButtonUp);
+                Up(app.Home.SettingsButton);
+                Assert.AreEqual(up + 1, app.Audio.AcceptedCount(SoundId.ButtonUp));
+            }
+            finally
+            {
+                AppRoot.SkipSplash = false;
+                AppRoot.ServicesOverride = null;
+                PlayerProfile.SaveDirectoryOverride = null;
+                if (System.IO.Directory.Exists(saveDir)) System.IO.Directory.Delete(saveDir, true);
+            }
         }
     }
 }

@@ -13,11 +13,16 @@ namespace BlockLeague.UI
         private readonly Func<bool> _backInterceptor;
         private readonly Action _goHome;
         private UiScreen _home;
+        private bool _showing;
 
         public UiScreen Current { get; private set; }
 
         /// <summary>Raised after any screen or popup change.</summary>
         public event Action Changed;
+        /// <summary>A popup was opened (for its sound).</summary>
+        public event Action PopupOpened;
+        /// <summary>A popup was closed on its own; not raised when a screen change sweeps popups away.</summary>
+        public event Action PopupClosed;
         public UiScreen TopPopup => _popups.Count > 0 ? _popups[_popups.Count - 1] : null;
 
         /// <param name="backInterceptor">Returns true when something (e.g. a locked guide) swallows Back.</param>
@@ -31,14 +36,16 @@ namespace BlockLeague.UI
 
         public void Show(UiScreen screen)
         {
-            CloseAllPopups();
+            while (TopPopup != null) ClosePopup(false);
             if (Current != null && Current != screen) Current.gameObject.SetActive(false);
             Current = screen;
             if (screen != null)
             {
                 screen.gameObject.SetActive(true);
                 screen.transform.SetAsLastSibling();
-                screen.OnShow();
+                _showing = true; // a popup a screen opens by itself (the daily reward on Home) is part of the arrival, not a tap
+                try { screen.OnShow(); }
+                finally { _showing = false; }
             }
             Changed?.Invoke();
         }
@@ -53,15 +60,19 @@ namespace BlockLeague.UI
             popup.gameObject.SetActive(true);
             popup.transform.SetAsLastSibling();
             popup.OnShow();
+            if (!_showing) PopupOpened?.Invoke();
             Changed?.Invoke();
         }
 
-        public void ClosePopup()
+        public void ClosePopup() => ClosePopup(true);
+
+        private void ClosePopup(bool announce)
         {
             var top = TopPopup;
             if (top == null) return;
             _popups.RemoveAt(_popups.Count - 1);
             top.gameObject.SetActive(false);
+            if (announce) PopupClosed?.Invoke();
             Changed?.Invoke();
         }
 
@@ -69,6 +80,7 @@ namespace BlockLeague.UI
         {
             if (!_popups.Remove(popup)) return;
             popup.gameObject.SetActive(false);
+            PopupClosed?.Invoke();
             Changed?.Invoke();
         }
 

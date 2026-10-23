@@ -74,6 +74,7 @@ namespace BlockLeague.UI
                 UiFactory.At(tabPill, top, new Vector2(x, -250), new Vector2(320, 100));
                 var button = tabPill.gameObject.AddComponent<Button>();
                 button.targetGraphic = tabPill;
+                UiFactory.Feelable(button.gameObject);
                 button.onClick.AddListener(() => Open(t));
                 var label = UiFactory.Text(tabPill.transform, "Label", tab.ToString().ToUpperInvariant(), UiTheme.BodySize - 8, title: true);
                 label.enableWordWrapping = false;

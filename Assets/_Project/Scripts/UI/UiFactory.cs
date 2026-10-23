@@ -73,6 +73,7 @@ namespace BlockLeague.UI
             Skin(image, sprite, UiTheme.Of(color));
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
+            Feelable(button.gameObject);
             if (onClick != null) button.onClick.AddListener(() => onClick());
 
             var text = Text(rect, "Label", label, UiTheme.BodySize, title: true);
@@ -80,6 +81,13 @@ namespace BlockLeague.UI
             var band = sprite != null ? ShadeBand * 100f / sprite.pixelsPerUnit : 0f; // the label sits on the face, above the shade
             Anchor((RectTransform)text.transform, Vector2.zero, Vector2.one, new Vector2(LabelInset, band), new Vector2(-LabelInset, 0f));
             return button;
+        }
+
+        /// <summary>Gives a button object the press squash and sounds (once). Returns the component.</summary>
+        public static ButtonFeel Feelable(GameObject button)
+        {
+            var feel = button.GetComponent<ButtonFeel>();
+            return feel != null ? feel : button.AddComponent<ButtonFeel>();
         }
 
         /// <summary>Switches an existing button to another colour (sprite, or plain tint without art).</summary>
@@ -99,6 +107,7 @@ namespace BlockLeague.UI
             image.color = UiTheme.Of(color);
             var button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
+            Feelable(button.gameObject);
             if (onClick != null) button.onClick.AddListener(() => onClick());
 
             var glyph = Icon(rect, "Icon", icon, rect.sizeDelta.x * 0.55f);
