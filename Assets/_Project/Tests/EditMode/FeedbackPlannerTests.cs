@@ -139,17 +139,25 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
-        public void ForMove_CleanSheet_ReplacesPraise_Flies300()
+        public void ForMove_CleanSheet_ReplacesPraise_FliesTotalOnce()
         {
-            var cues = Move(Outcome(lines: 2, total: 300, cleanSheet: 300));
+            var cues = Move(Outcome(lines: 2, total: 302, cleanSheet: 300));
             Assert.AreEqual("CLEAN SHEET!", Of(cues, CueKind.BigText).Single().Text);
             Assert.AreEqual(0, Of(cues, CueKind.SmallText).Count);
             Assert.AreEqual(1, Of(cues, CueKind.Flash).Count);
             var fly = Of(cues, CueKind.ScoreFly).Single();
-            Assert.AreEqual(300, fly.Value);
+            Assert.AreEqual(302, fly.Value);
             CollectionAssert.Contains(Sounds(cues), SoundId.Fanfare);
             CollectionAssert.DoesNotContain(Sounds(cues), SoundId.Praise);
             CollectionAssert.Contains(Of(cues, CueKind.Haptic).Select(c => c.Haptic).ToList(), HapticKind.Success);
+        }
+
+        [Test]
+        public void ForMove_CleanSheetWithOtherPoints_SingleScoreFly()
+        {
+            var cues = Move(Outcome(lines: 4, combo: 3, total: 900, cleanSheet: 300));
+            var fly = Of(cues, CueKind.ScoreFly).Single();
+            Assert.AreEqual(900, fly.Value);
         }
 
         [Test]

@@ -6,8 +6,6 @@ namespace BlockLeague.Core
     /// <summary>Decides which sounds, particles, shakes, texts and haptics play for each game moment.</summary>
     public static class FeedbackPlanner
     {
-        private const int CleanSheetFly = 300;
-
         public static IReadOnlyList<FeedbackCue> ForMove(PlaceOutcome outcome, FeelConfig config, IReadOnlyList<string> sportCelebrations)
         {
             var cues = new List<FeedbackCue>(24);
@@ -67,7 +65,6 @@ namespace BlockLeague.Core
             {
                 cues.Add(FeedbackCue.FlashOf(config.TextDelay));
                 texts.Add((PraiseTable.CleanSheet, -1));
-                cues.Add(FeedbackCue.ScoreFlyOf(CleanSheetFly, config.TextDelay));
                 cues.Add(FeedbackCue.Play(SoundId.Fanfare, config.TextDelay));
                 cues.Add(FeedbackCue.Buzz(HapticKind.Success, config.TextDelay));
             }
@@ -84,7 +81,8 @@ namespace BlockLeague.Core
             }
 
             int total = outcome.Score.Total;
-            if (total >= config.ScoreFlyMinPoints && !(cleanSheet && total == CleanSheetFly))
+            // On a Clean Sheet move the total already includes the bonus, so one fly covers it.
+            if (cleanSheet || total >= config.ScoreFlyMinPoints)
                 cues.Add(FeedbackCue.ScoreFlyOf(total, config.TextDelay));
 
             SortStable(cues);
