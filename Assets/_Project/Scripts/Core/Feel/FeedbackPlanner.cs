@@ -66,7 +66,7 @@ namespace BlockLeague.Core
                 cues.Add(FeedbackCue.FlashOf(config.TextDelay));
                 texts.Add((PraiseTable.CleanSheet, -1));
                 cues.Add(FeedbackCue.Play(SoundId.Fanfare, config.TextDelay));
-                cues.Add(FeedbackCue.Buzz(HapticKind.Success, config.TextDelay));
+                if (!bonus.HasValue) cues.Add(FeedbackCue.Buzz(HapticKind.Success, config.TextDelay)); // one Success per move
             }
             else if (n >= 2)
             {

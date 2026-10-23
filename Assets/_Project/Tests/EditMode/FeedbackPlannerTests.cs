@@ -139,6 +139,16 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void ForMove_BonusAndCleanSheet_OneSuccessHaptic()
+        {
+            var bonus = new SportBonus(new Line(true, 0), 0, true);
+            var cues = Move(Outcome(lines: 1, total: 400, cleanSheet: 300, bonuses: bonus));
+            Assert.AreEqual(1, Of(cues, CueKind.Haptic).Count(c => c.Haptic == HapticKind.Success));
+            Assert.AreEqual(1, Of(Move(Outcome(lines: 2, total: 302, cleanSheet: 300)), CueKind.Haptic).Count(c => c.Haptic == HapticKind.Success),
+                "a Clean Sheet without a bonus still buzzes once");
+        }
+
+        [Test]
         public void ForMove_CleanSheet_ReplacesPraise_FliesTotalOnce()
         {
             var cues = Move(Outcome(lines: 2, total: 302, cleanSheet: 300));

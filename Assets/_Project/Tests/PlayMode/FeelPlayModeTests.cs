@@ -124,14 +124,55 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator SuccessBuzzes_WithinAFewFrames_AreMerged()
+        public IEnumerator FinalMove_AfterGameWasHidden_StillPlaysSoundAndHaptics()
         {
             yield return Launch();
-            _app.Feel.Play(new[] { FeedbackCue.Buzz(HapticKind.Success), FeedbackCue.Buzz(HapticKind.Success) });
-            Assert.AreEqual(1, _haptics.SuccessCount);
+            // The last move of a game reports after Results took over (board hidden): audio and haptics must still play.
+            _app.Game.SetVisible(false);
+            Assert.IsTrue(_app.Game.TryPlaceFromTray(0, new CellPos(6, 0)));
+
+            Assert.AreEqual(1, _app.Audio.AcceptedCount(SoundId.Place));
+            Assert.AreEqual(1, _app.Audio.AcceptedCount(SoundId.Clear1));
+            Assert.AreEqual(1, _haptics.LightCount);
+            Assert.AreEqual(1, _haptics.MediumCount);
+        }
+
+        [UnityTest]
+        public IEnumerator FinalMove_AfterGameWasHidden_SkipsVisualCues()
+        {
+            yield return Launch();
+            var board = new FakeBoardFeel();
+            var texts = new FakeCelebrations();
+            _app.Feel.Animator = board;
+            _app.Feel.Celebrations = texts;
+            _app.Game.SetVisible(false);
+            _app.Game.TryPlaceFromTray(0, new CellPos(6, 0));
             yield return new WaitForSecondsRealtime(0.3f);
-            _app.Feel.Play(new[] { FeedbackCue.Buzz(HapticKind.Success) });
-            Assert.AreEqual(2, _haptics.SuccessCount, "a later buzz plays again");
+            Assert.AreEqual(0, board.Bounces + board.Waves);
+            Assert.AreEqual(0, texts.Played.Count);
+            Assert.AreEqual(0, _app.Effects.LiveParticles);
+        }
+
+        [UnityTest]
+        public IEnumerator Revive_CancelsInFlightCues()
+        {
+            yield return Launch();
+            var board = new FakeBoardFeel();
+            var texts = new FakeCelebrations();
+            _app.Feel.Animator = board;
+            _app.Feel.Celebrations = texts;
+            _app.Feel.Play(new[] { FeedbackCue.Play(SoundId.Coins, 0.2f) });
+            Assert.AreEqual(1, _app.Feel.PendingCount);
+
+            var onRevived = typeof(FeelPlayer).GetMethod("OnRevived", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            onRevived.Invoke(_app.Feel, new object[] { new Board(8, 8), new List<Line> { new Line(true, 0) } });
+
+            Assert.AreEqual(1, board.Clears);
+            Assert.AreEqual(1, texts.Clears);
+            Assert.AreEqual(1, _app.Audio.AcceptedCount(SoundId.Revive), "the revive cues still play");
+            Assert.AreEqual(1, board.Waves);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.AreEqual(0, _app.Audio.AcceptedCount(SoundId.Coins), "the pending cue from before the revive never fires");
         }
 
         [UnityTest]

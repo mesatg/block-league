@@ -23,9 +23,6 @@ namespace BlockLeague.UI
     /// </summary>
     public sealed class FeelPlayer : MonoBehaviour
     {
-        // A perfect sport row that also empties the board plans two Success buzzes a few frames apart; one is enough.
-        private const float SuccessMinGap = 0.12f;
-
         private struct Pending
         {
             public FeedbackCue Cue;
@@ -42,7 +39,6 @@ namespace BlockLeague.UI
         private ScreenRouter _router;
         private readonly List<Pending> _pending = new List<Pending>(64);
         private readonly List<FeedbackCue> _due = new List<FeedbackCue>(16);
-        private float _lastSuccess = float.NegativeInfinity;
 
         /// <summary>Board bounce and clear waves (Task 6); null until registered.</summary>
         public IBoardFeel Animator { get; set; }
@@ -106,11 +102,15 @@ namespace BlockLeague.UI
         private void OnMoveFeedback(MoveContext move)
         {
             // The last move of a game ends the session before it reports the move; the results screen is already up.
-            if (!_game.IsVisible) return;
-            Play(FeedbackPlanner.ForMove(move.Outcome, _config, _celebrations), move.Before);
+            // Its sounds and haptics still play; the visual cues would only draw over Results.
+            Play(FeedbackPlanner.ForMove(move.Outcome, _config, _celebrations), move.Before, soundAndHapticOnly: !_game.IsVisible);
         }
 
-        private void OnRevived(Board before, IReadOnlyList<Line> lines) => Play(FeedbackPlanner.ForRevive(lines), before);
+        private void OnRevived(Board before, IReadOnlyList<Line> lines)
+        {
+            CancelAll(); // a revive interrupts whatever the last move left running
+            Play(FeedbackPlanner.ForRevive(lines), before);
+        }
 
         private void OnNoSpace() => Play(FeedbackPlanner.ForNoSpace());
 
@@ -128,13 +128,14 @@ namespace BlockLeague.UI
         // ---- playing ----
 
         /// <summary>Plays cues now or after their delay. <paramref name="before"/> is the board before the move, for the clear wave.</summary>
-        public void Play(IReadOnlyList<FeedbackCue> cues, Board before = null)
+        public void Play(IReadOnlyList<FeedbackCue> cues, Board before = null, bool soundAndHapticOnly = false)
         {
             if (cues == null) return;
             float now = Time.unscaledTime;
             for (int i = 0; i < cues.Count; i++)
             {
                 var cue = cues[i];
+                if (soundAndHapticOnly && cue.Kind != CueKind.Sound && cue.Kind != CueKind.Haptic) continue;
                 if (cue.Kind == CueKind.BoardWave)
                 {
                     // The animator needs the pre-move board, which is only valid right now, and handles the delay itself.
@@ -211,12 +212,7 @@ namespace BlockLeague.UI
             {
                 case HapticKind.Light: _haptics.Light(); break;
                 case HapticKind.Medium: _haptics.Medium(); break;
-                default:
-                    float now = Time.unscaledTime;
-                    if (now - _lastSuccess < SuccessMinGap) break;
-                    _lastSuccess = now;
-                    _haptics.Success();
-                    break;
+                default: _haptics.Success(); break;
             }
         }
 
@@ -224,7 +220,6 @@ namespace BlockLeague.UI
         public void CancelAll()
         {
             _pending.Clear();
-            _lastSuccess = float.NegativeInfinity;
             if (_effects != null) _effects.StopAll();
             Animator?.Clear();
             Celebrations?.Clear();
