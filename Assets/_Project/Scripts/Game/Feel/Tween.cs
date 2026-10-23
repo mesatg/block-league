@@ -87,6 +87,11 @@ namespace BlockLeague.Game
             {
                 var e = _entries[i];
                 if (!e.Active) continue;
+                if (e.Target == null) // destroyed since it started: nothing left to stop
+                {
+                    Release(e);
+                    continue;
+                }
                 if (e.Target == owner || (ownerGo != null && GameObjectOf(e.Target) == ownerGo)) Release(e);
             }
         }

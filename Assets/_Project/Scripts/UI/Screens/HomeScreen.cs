@@ -21,11 +21,15 @@ namespace BlockLeague.UI
         public GameObject ShopDot { get; private set; }
         public GameObject DailyDot { get; private set; }
 
+        /// <summary>The coin counter at the top left (coin flies land in it).</summary>
+        public RectTransform CoinPill { get; private set; }
+
         protected override void Build()
         {
             var top = new Vector2(0.5f, 1f);
             var pill = UiFactory.CoinPill(Content, "Coins", out _coins);
             UiFactory.At(pill, new Vector2(0f, 1f), new Vector2(210, -100));
+            CoinPill = pill.rectTransform;
             CoinsButton = pill.gameObject.AddComponent<Button>();
             CoinsButton.targetGraphic = pill;
             CoinsButton.onClick.AddListener(() => App.OpenShop(ShopTab.Coins));

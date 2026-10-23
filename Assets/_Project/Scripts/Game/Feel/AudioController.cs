@@ -159,6 +159,12 @@ namespace BlockLeague.Game
 
         private void OnApplicationPause(bool paused) => SetAppPaused(paused);
 
+        /// <summary>Stops every effect sound that is playing (an interruption: Home, Pause, Restart); the music keeps playing.</summary>
+        public void StopEffects()
+        {
+            if (_voices != null) StopVoices();
+        }
+
         private void StopVoices()
         {
             for (int i = 0; i < _voices.Length; i++)

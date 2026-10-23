@@ -43,6 +43,9 @@ namespace BlockLeague.UI
         public string HighlightedPackId { get; private set; }
         public TMP_Text ShortfallText { get; private set; }
         public Button WatchAdButton { get; private set; }
+
+        /// <summary>The coin counter at the top right (coin flies land in it).</summary>
+        public RectTransform CoinPill { get; private set; }
         public TMP_Text WatchAdInfo { get; private set; }
         public Button RestoreButton { get; private set; }
 
@@ -61,6 +64,7 @@ namespace BlockLeague.UI
             var pill = UiFactory.CoinPill(Content, "CoinPill", out _coins);
             UiFactory.At(pill, new Vector2(1f, 1f), new Vector2(-210, -100), new Vector2(340, 90));
             pill.raycastTarget = false;
+            CoinPill = pill.rectTransform;
 
             float x = -340;
             foreach (ShopTab tab in new[] { ShopTab.Blocks, ShopTab.Fields, ShopTab.Coins })

@@ -86,6 +86,7 @@ namespace BlockLeague.UI
         public EffectsController Effects { get; private set; }
         public FeelPlayer Feel { get; private set; }
         public BoardAnimator BoardAnimator { get; private set; }
+        public CelebrationPlayer Celebrations { get; private set; }
         public GameController Game => game;
 
         public SplashScreen Splash { get; private set; }
@@ -138,6 +139,10 @@ namespace BlockLeague.UI
             BoardAnimator.Init(game.BoardView, game.trayView, game.Look, feel, game);
             BoardAnimator.Effects = Effects;
             Feel.Animator = BoardAnimator;
+            Celebrations = new GameObject("Celebrations").AddComponent<CelebrationPlayer>();
+            Celebrations.transform.SetParent(transform, false);
+            Celebrations.Init(this, feel);
+            Feel.Celebrations = Celebrations;
 
             game.ReviveOffered += () => Router.ShowPopup(Revive);
             game.GameFinished += ShowResults;

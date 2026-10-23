@@ -27,6 +27,7 @@ namespace BlockLeague.UI
         {
             public FeedbackCue Cue;
             public float Due;
+            public bool OnScreen;
         }
 
         private AppRoot _app;
@@ -39,6 +40,7 @@ namespace BlockLeague.UI
         private ScreenRouter _router;
         private readonly List<Pending> _pending = new List<Pending>(64);
         private readonly List<FeedbackCue> _due = new List<FeedbackCue>(16);
+        private readonly List<bool> _dueOnScreen = new List<bool>(16);
 
         /// <summary>Board bounce and clear waves (Task 6); null until registered.</summary>
         public IBoardFeel Animator { get; set; }
@@ -128,7 +130,8 @@ namespace BlockLeague.UI
         // ---- playing ----
 
         /// <summary>Plays cues now or after their delay. <paramref name="before"/> is the board before the move, for the clear wave.</summary>
-        public void Play(IReadOnlyList<FeedbackCue> cues, Board before = null, bool soundAndHapticOnly = false)
+        /// <param name="onScreen">Particle cues become screen confetti instead of world particles (a screen covers the world, e.g. Results).</param>
+        public void Play(IReadOnlyList<FeedbackCue> cues, Board before = null, bool soundAndHapticOnly = false, bool onScreen = false)
         {
             if (cues == null) return;
             float now = Time.unscaledTime;
@@ -148,11 +151,11 @@ namespace BlockLeague.UI
                 }
                 else if (cue.Delay <= 0f)
                 {
-                    Route(in cue);
+                    Route(in cue, onScreen);
                 }
                 else
                 {
-                    _pending.Add(new Pending { Cue = cue, Due = now + cue.Delay });
+                    _pending.Add(new Pending { Cue = cue, Due = now + cue.Delay, OnScreen = onScreen });
                 }
             }
         }
@@ -173,6 +176,17 @@ namespace BlockLeague.UI
             return wave ? strength : 0f;
         }
 
+        /// <summary>Plays cues over a screen that covers the game world (Results): particle cues become screen confetti.</summary>
+        public void PlayOnScreen(IReadOnlyList<FeedbackCue> cues) => Play(cues, null, false, onScreen: true);
+
+        /// <summary>The coin moment: <paramref name="amount"/> coins fly from <paramref name="from"/> to the coin pill, with the coin sound and buzz.</summary>
+        public void PlayCoins(int amount, RectTransform from)
+        {
+            if (amount <= 0) return;
+            if (Celebrations is CelebrationPlayer player) player.CoinOrigin = from;
+            Play(FeedbackPlanner.ForCoins(amount));
+        }
+
         private void Update()
         {
             if (_pending.Count == 0) return;
@@ -180,23 +194,31 @@ namespace BlockLeague.UI
 
             // Collect first: a routed cue may cancel or add cues.
             _due.Clear();
+            _dueOnScreen.Clear();
             int keep = 0;
             for (int i = 0; i < _pending.Count; i++)
             {
                 var p = _pending[i];
-                if (p.Due <= now) _due.Add(p.Cue);
-                else _pending[keep++] = p;
+                if (p.Due <= now)
+                {
+                    _due.Add(p.Cue);
+                    _dueOnScreen.Add(p.OnScreen);
+                }
+                else
+                {
+                    _pending[keep++] = p;
+                }
             }
             _pending.RemoveRange(keep, _pending.Count - keep);
 
             for (int i = 0; i < _due.Count; i++)
             {
                 var cue = _due[i];
-                Route(in cue);
+                Route(in cue, _dueOnScreen[i]);
             }
         }
 
-        private void Route(in FeedbackCue cue)
+        private void Route(in FeedbackCue cue, bool onScreen = false)
         {
             switch (cue.Kind)
             {
@@ -207,7 +229,8 @@ namespace BlockLeague.UI
                     Buzz(cue.Haptic);
                     break;
                 case CueKind.Particles:
-                    if (_effects != null) _effects.Burst(cue.Particles, cue.Strength, cue.Lines, cue.Sport);
+                    if (onScreen) Celebrations?.Play(in cue);
+                    else if (_effects != null) _effects.Burst(cue.Particles, cue.Strength, cue.Lines, cue.Sport);
                     break;
                 case CueKind.Shake:
                     if (_effects != null) _effects.Shake(cue.Strength);
@@ -241,6 +264,7 @@ namespace BlockLeague.UI
         public void CancelAll()
         {
             _pending.Clear();
+            if (_audio != null) _audio.StopEffects();
             if (_effects != null) _effects.StopAll();
             Animator?.Clear();
             Celebrations?.Clear();

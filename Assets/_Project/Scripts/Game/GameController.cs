@@ -67,9 +67,6 @@ namespace BlockLeague.Game
         /// <summary>Raised after every placement (score and combo are already updated).</summary>
         public event Action<PlaceOutcome> MovePlayed;
 
-        /// <summary>Raised with the text to celebrate ("GOAL!", "PERFECT SWISH!").</summary>
-        public event Action<string> Celebrated;
-
         /// <summary>Raised after <see cref="MovePlayed"/> for the feel layer; the context's board is only valid during the event.</summary>
         public event Action<MoveContext> MoveFeedback;
 
@@ -200,13 +197,6 @@ namespace BlockLeague.Game
             MovePlayed?.Invoke(outcome);
             MoveFeedback?.Invoke(new MoveContext(outcome, _before));
             _before.CopyFrom(Session.Board);
-
-            if (outcome.Score.Bonuses.Count > 0)
-            {
-                var bonus = outcome.Score.Bonuses[0];
-                string text = mode.sports[bonus.Sport].celebration;
-                Celebrated?.Invoke(bonus.Perfect ? $"PERFECT {text}" : text);
-            }
         }
 
         private void OnRevived(IReadOnlyList<Line> lines)

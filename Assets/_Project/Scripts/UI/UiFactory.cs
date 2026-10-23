@@ -216,6 +216,18 @@ namespace BlockLeague.UI
             return image;
         }
 
+        /// <summary>
+        /// A coloured outline around a text, on the text's own material instance. The mobile SDF shader draws no outline until
+        /// OUTLINE_ON is switched on, and setting the outline properties alone leaves it off.
+        /// </summary>
+        public static void Outline(TMP_Text text, Color color, float width)
+        {
+            var material = text.fontMaterial;
+            material.EnableKeyword("OUTLINE_ON");
+            material.SetFloat("_OutlineWidth", width);
+            material.SetColor("_OutlineColor", color);
+        }
+
         /// <summary>Sets the size of an auto-sizing text (the largest it may grow to; it can shrink to half).</summary>
         public static void SetSize(this TMP_Text text, float size)
         {
