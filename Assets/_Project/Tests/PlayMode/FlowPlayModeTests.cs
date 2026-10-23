@@ -385,6 +385,16 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator WatchAdForCoins_StillGrants_WhenNoFeelPlayer()
+        {
+            yield return OpenShopAsReturningPlayer(ShopTab.Coins);
+            typeof(AppRoot).GetField("<Feel>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(_app, null);
+            Assert.IsNull(_app.Feel);
+            _app.Shop.WatchAdButton.onClick.Invoke();
+            Assert.AreEqual(25, _app.Profile.State.Coins, "the grant never depends on the visual");
+        }
+
+        [UnityTest]
         public IEnumerator Restore_GrantsOwnedEntitlements()
         {
             yield return OpenShopAsReturningPlayer(ShopTab.Coins);

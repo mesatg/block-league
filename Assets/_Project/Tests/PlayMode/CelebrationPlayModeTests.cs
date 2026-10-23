@@ -408,6 +408,23 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator GameFinished_KeepsTheGameOverSound_PauseStopsIt()
+        {
+            yield return Launch();
+            var onFinished = typeof(FeelPlayer).GetMethod("OnGameFinished", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            int before = _app.Audio.AcceptedCount(SoundId.NoSpace);
+
+            // The same call that ends a game without a revive plays NoSpace and then reports GameFinished.
+            _app.Feel.Play(FeedbackPlanner.ForNoSpace());
+            onFinished.Invoke(_app.Feel, new object[] { new GameResult(10, 0, false) });
+            Assert.AreEqual(before + 1, _app.Audio.AcceptedCount(SoundId.NoSpace));
+            Assert.Greater(_app.Audio.ActiveVoices, 0, "the game-over sound keeps playing");
+
+            _app.OpenPause();
+            Assert.AreEqual(0, _app.Audio.ActiveVoices, "Pause still stops the effect sounds");
+        }
+
+        [UnityTest]
         public IEnumerator Pause_MidCelebration_ClearsTexts()
         {
             yield return Launch();

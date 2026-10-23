@@ -120,7 +120,8 @@ namespace BlockLeague.UI
 
         private void OnDropRejected(int slot) => Play(FeedbackPlanner.ForInvalidDrop());
 
-        private void OnGameFinished(GameResult result) => CancelAll();
+        // The game-over sound (NoSpace) plays in the same call that ends the game; it must not be cut.
+        private void OnGameFinished(GameResult result) => Cancel(stopSounds: false);
 
         private void OnRouterChanged()
         {
@@ -261,10 +262,12 @@ namespace BlockLeague.UI
         }
 
         /// <summary>Drops pending cues and stops everything that is running (new game, Home, Pause, game end).</summary>
-        public void CancelAll()
+        public void CancelAll() => Cancel(stopSounds: true);
+
+        private void Cancel(bool stopSounds)
         {
             _pending.Clear();
-            if (_audio != null) _audio.StopEffects();
+            if (stopSounds && _audio != null) _audio.StopEffects();
             if (_effects != null) _effects.StopAll();
             Animator?.Clear();
             Celebrations?.Clear();
