@@ -22,6 +22,7 @@ namespace BlockLeague.Game
         private long[] _voiceStart;    // start order, for reusing the oldest
         private int[] _lastFrame;      // per sound id: the frame it last started in
         private bool[] _warned;
+        private int[] _accepted;       // per sound id: how many plays passed the gates (for tests and diagnostics)
         private long _sequence;
         private AudioSource _music;
         private bool _wantMusic;
@@ -63,6 +64,7 @@ namespace BlockLeague.Game
             int ids = Enum.GetValues(typeof(SoundId)).Length;
             _lastFrame = new int[ids];
             _warned = new bool[ids];
+            _accepted = new int[ids];
             for (int i = 0; i < ids; i++) _lastFrame[i] = -1;
             _music = NewSource("Music", true);
         }
@@ -85,6 +87,7 @@ namespace BlockLeague.Game
             int key = (int)id;
             int frame = Time.frameCount;
             if (_lastFrame[key] == frame) return;
+            _accepted[key]++;
 
             var clip = id == SoundId.Combo ? _library?.ComboNote(value) : _library?.Pick(id);
             if (clip == null)
@@ -103,6 +106,9 @@ namespace BlockLeague.Game
             _voiceEnd[slot] = Time.unscaledTime + clip.length;
             _voiceStart[slot] = ++_sequence;
         }
+
+        /// <summary>How many plays of this sound passed the Sound setting, the pause and the one-per-frame rule (a missing clip still counts).</summary>
+        public int AcceptedCount(SoundId id) => _accepted != null ? _accepted[(int)id] : 0;
 
         private int FreeVoice()
         {

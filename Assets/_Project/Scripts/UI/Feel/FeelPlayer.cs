@@ -1,0 +1,233 @@
+using System;
+using System.Collections.Generic;
+using BlockLeague.Core;
+using BlockLeague.Game;
+using UnityEngine;
+
+namespace BlockLeague.UI
+{
+    /// <summary>Text, praise, sport celebration and fly-up feel (Plan 5B Task 7).</summary>
+    public interface ICelebrationFeel
+    {
+        /// <summary>Called when the cue is due: the cue's Delay has already been waited out by the FeelPlayer.</summary>
+        void Play(in FeedbackCue cue);
+
+        /// <summary>Stop everything and leave nothing on screen.</summary>
+        void Clear();
+    }
+
+    /// <summary>
+    /// Schedules the planner's feedback cues and routes each one: sounds to the <see cref="AudioController"/>, haptics to the
+    /// haptics gate, particles / shake / flash to the <see cref="EffectsController"/>, board motion to <see cref="Animator"/>
+    /// and texts to <see cref="Celebrations"/>. Cues never touch game state; a cue whose target is not registered is skipped.
+    /// </summary>
+    public sealed class FeelPlayer : MonoBehaviour
+    {
+        // A perfect sport row that also empties the board plans two Success buzzes a few frames apart; one is enough.
+        private const float SuccessMinGap = 0.12f;
+
+        private struct Pending
+        {
+            public FeedbackCue Cue;
+            public float Due;
+        }
+
+        private AppRoot _app;
+        private FeelConfig _config = new FeelConfig();
+        private AudioController _audio;
+        private EffectsController _effects;
+        private IHapticsService _haptics;
+        private string[] _celebrations = Array.Empty<string>();
+        private GameController _game;
+        private ScreenRouter _router;
+        private readonly List<Pending> _pending = new List<Pending>(64);
+        private readonly List<FeedbackCue> _due = new List<FeedbackCue>(16);
+        private float _lastSuccess = float.NegativeInfinity;
+
+        /// <summary>Board bounce and clear waves (Task 6); null until registered.</summary>
+        public IBoardFeel Animator { get; set; }
+
+        /// <summary>Texts, sport celebration and fly-ups (Task 7); null until registered.</summary>
+        public ICelebrationFeel Celebrations { get; set; }
+
+        /// <summary>Cues waiting for their delay.</summary>
+        public int PendingCount => _pending.Count;
+
+        public void Init(AppRoot app, FeelConfig config, AudioController audio, EffectsController effects, IHapticsService haptics)
+        {
+            Unsubscribe();
+            _app = app;
+            _config = config ?? new FeelConfig();
+            _audio = audio;
+            _effects = effects;
+            _haptics = haptics;
+            _game = app != null ? app.Game : null;
+            _router = app != null ? app.Router : null;
+            if (_game == null) return;
+
+            var sports = _game.mode.sports;
+            _celebrations = new string[sports.Length];
+            for (int i = 0; i < sports.Length; i++) _celebrations[i] = sports[i].celebration;
+
+            _game.MoveFeedback += OnMoveFeedback;
+            _game.Revived += OnRevived;
+            _game.NoSpace += OnNoSpace;
+            _game.GameStarted += CancelAll;
+            _game.GameFinished += OnGameFinished;
+            _game.dragController.PickedUp += OnPickedUp;
+            _game.dragController.DropRejected += OnDropRejected;
+            if (_router != null) _router.Changed += OnRouterChanged;
+        }
+
+        private void OnDestroy() => Unsubscribe();
+
+        private void Unsubscribe()
+        {
+            if (_game != null)
+            {
+                _game.MoveFeedback -= OnMoveFeedback;
+                _game.Revived -= OnRevived;
+                _game.NoSpace -= OnNoSpace;
+                _game.GameStarted -= CancelAll;
+                _game.GameFinished -= OnGameFinished;
+                if (_game.dragController != null)
+                {
+                    _game.dragController.PickedUp -= OnPickedUp;
+                    _game.dragController.DropRejected -= OnDropRejected;
+                }
+            }
+            if (_router != null) _router.Changed -= OnRouterChanged;
+            _game = null;
+            _router = null;
+        }
+
+        // ---- game events ----
+
+        private void OnMoveFeedback(MoveContext move)
+        {
+            // The last move of a game ends the session before it reports the move; the results screen is already up.
+            if (!_game.IsVisible) return;
+            Play(FeedbackPlanner.ForMove(move.Outcome, _config, _celebrations), move.Before);
+        }
+
+        private void OnRevived(Board before, IReadOnlyList<Line> lines) => Play(FeedbackPlanner.ForRevive(lines), before);
+
+        private void OnNoSpace() => Play(FeedbackPlanner.ForNoSpace());
+
+        private void OnPickedUp(int slot) => Play(FeedbackPlanner.ForPickUp());
+
+        private void OnDropRejected(int slot) => Play(FeedbackPlanner.ForInvalidDrop());
+
+        private void OnGameFinished(GameResult result) => CancelAll();
+
+        private void OnRouterChanged()
+        {
+            if (_app != null && _router != null && _app.Pause != null && _router.TopPopup == _app.Pause) CancelAll();
+        }
+
+        // ---- playing ----
+
+        /// <summary>Plays cues now or after their delay. <paramref name="before"/> is the board before the move, for the clear wave.</summary>
+        public void Play(IReadOnlyList<FeedbackCue> cues, Board before = null)
+        {
+            if (cues == null) return;
+            float now = Time.unscaledTime;
+            for (int i = 0; i < cues.Count; i++)
+            {
+                var cue = cues[i];
+                if (cue.Kind == CueKind.BoardWave)
+                {
+                    // The animator needs the pre-move board, which is only valid right now, and handles the delay itself.
+                    Animator?.Wave(before, cue.Lines, cue.Delay);
+                }
+                else if (cue.Delay <= 0f)
+                {
+                    Route(in cue);
+                }
+                else
+                {
+                    _pending.Add(new Pending { Cue = cue, Due = now + cue.Delay });
+                }
+            }
+        }
+
+        private void Update()
+        {
+            if (_pending.Count == 0) return;
+            float now = Time.unscaledTime;
+
+            // Collect first: a routed cue may cancel or add cues.
+            _due.Clear();
+            int keep = 0;
+            for (int i = 0; i < _pending.Count; i++)
+            {
+                var p = _pending[i];
+                if (p.Due <= now) _due.Add(p.Cue);
+                else _pending[keep++] = p;
+            }
+            _pending.RemoveRange(keep, _pending.Count - keep);
+
+            for (int i = 0; i < _due.Count; i++)
+            {
+                var cue = _due[i];
+                Route(in cue);
+            }
+        }
+
+        private void Route(in FeedbackCue cue)
+        {
+            switch (cue.Kind)
+            {
+                case CueKind.Sound:
+                    if (_audio != null) _audio.Play(cue.Sound, cue.Value);
+                    break;
+                case CueKind.Haptic:
+                    Buzz(cue.Haptic);
+                    break;
+                case CueKind.Particles:
+                    if (_effects != null) _effects.Burst(cue.Particles, cue.Strength, cue.Lines, cue.Sport);
+                    break;
+                case CueKind.Shake:
+                    if (_effects != null) _effects.Shake(cue.Strength);
+                    break;
+                case CueKind.Flash:
+                    if (_effects != null) _effects.Flash();
+                    break;
+                case CueKind.PlaceBounce:
+                    Animator?.Bounce();
+                    break;
+                case CueKind.BoardWave:
+                    break; // handled in Play with the pre-move board
+                default: // texts, sport celebration, score and coin fly-ups
+                    Celebrations?.Play(in cue);
+                    break;
+            }
+        }
+
+        private void Buzz(HapticKind kind)
+        {
+            if (_haptics == null) return;
+            switch (kind)
+            {
+                case HapticKind.Light: _haptics.Light(); break;
+                case HapticKind.Medium: _haptics.Medium(); break;
+                default:
+                    float now = Time.unscaledTime;
+                    if (now - _lastSuccess < SuccessMinGap) break;
+                    _lastSuccess = now;
+                    _haptics.Success();
+                    break;
+            }
+        }
+
+        /// <summary>Drops pending cues and stops everything that is running (new game, Home, Pause, game end).</summary>
+        public void CancelAll()
+        {
+            _pending.Clear();
+            _lastSuccess = float.NegativeInfinity;
+            if (_effects != null) _effects.StopAll();
+            Animator?.Clear();
+            Celebrations?.Clear();
+        }
+    }
+}

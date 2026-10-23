@@ -43,6 +43,8 @@ namespace BlockLeague.Game
 
         private bool _inputAllowed = true;
         private float _startedAt;
+        private Board _before;                 // board before the latest move; refreshed after each one
+        private SessionState _lastState;
 
         /// <summary>True when the game bound last was continued from the save rather than started fresh.</summary>
         public bool IsResumed { get; private set; }
@@ -67,6 +69,15 @@ namespace BlockLeague.Game
 
         /// <summary>Raised with the text to celebrate ("GOAL!", "PERFECT SWISH!").</summary>
         public event Action<string> Celebrated;
+
+        /// <summary>Raised after <see cref="MovePlayed"/> for the feel layer; the context's board is only valid during the event.</summary>
+        public event Action<MoveContext> MoveFeedback;
+
+        /// <summary>Raised after a revive emptied lines: the board as it was (only valid during the event) and the lines.</summary>
+        public event Action<Board, IReadOnlyList<Line>> Revived;
+
+        /// <summary>Raised when no tray piece fits any more: the session awaits a revive, or ended without offering one.</summary>
+        public event Action NoSpace;
 
         public void Init(PlayerProfile profile)
         {
@@ -150,6 +161,7 @@ namespace BlockLeague.Game
             {
                 Handle.Session.Placed -= OnPlaced;
                 Handle.Session.StateChanged -= OnStateChanged;
+                Handle.Session.Revived -= OnRevived;
             }
 
             Handle = handle;
@@ -157,6 +169,12 @@ namespace BlockLeague.Game
             _startedAt = Time.unscaledTime;
             Session.Placed += OnPlaced;
             Session.StateChanged += OnStateChanged;
+            Session.Revived += OnRevived;
+            var board = Session.Board;
+            if (_before == null || _before.Width != board.Width || _before.Height != board.Height)
+                _before = new Board(board.Width, board.Height);
+            _before.CopyFrom(board);
+            _lastState = Session.State;
 
             boardView.Bind(Session.Board, Look);
             trayView.Show(Session.Tray, Look);
@@ -180,6 +198,8 @@ namespace BlockLeague.Game
             trayView.Show(Session.Tray, Look);
             if (Session.State == SessionState.Playing) SaveActiveGame();
             MovePlayed?.Invoke(outcome);
+            MoveFeedback?.Invoke(new MoveContext(outcome, _before));
+            _before.CopyFrom(Session.Board);
 
             if (outcome.Score.Bonuses.Count > 0)
             {
@@ -189,8 +209,19 @@ namespace BlockLeague.Game
             }
         }
 
+        private void OnRevived(IReadOnlyList<Line> lines)
+        {
+            Revived?.Invoke(_before, lines);
+            _before.CopyFrom(Session.Board);
+        }
+
         private void OnStateChanged(SessionState state)
         {
+            var previous = _lastState;
+            _lastState = state;
+            if (state == SessionState.AwaitingRevive || (state == SessionState.Ended && previous != SessionState.AwaitingRevive))
+                NoSpace?.Invoke();
+
             if (state == SessionState.AwaitingRevive)
             {
                 if (ReviveOffered != null) ReviveOffered.Invoke();

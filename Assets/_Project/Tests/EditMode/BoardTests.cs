@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using NUnit.Framework;
@@ -169,6 +170,46 @@ namespace BlockLeague.Core.Tests
 
             Assert.AreEqual(8 + 7 + 6, board.ClearFullestLines(3));
             Assert.AreEqual(5, board.FilledCount, "the least filled row stays");
+        }
+
+        [Test]
+        public void Board_CopyFrom_IsIndependentCopy()
+        {
+            var source = new Board(8, 8);
+            source.Place(new Piece(S("1x1"), 2), new CellPos(3, 4));
+            var copy = new Board(8, 8);
+            copy.Place(new Piece(S("1x1"), 0), new CellPos(0, 0)); // stale content must be replaced
+
+            copy.CopyFrom(source);
+
+            Assert.AreEqual(2, copy.Get(new CellPos(3, 4)));
+            Assert.AreEqual(Board.Empty, copy.Get(new CellPos(0, 0)));
+            Assert.AreEqual(1, copy.FilledCount);
+
+            source.Place(new Piece(S("1x1"), 1), new CellPos(5, 5));
+            Assert.AreEqual(Board.Empty, copy.Get(new CellPos(5, 5)), "later changes of the source do not leak into the copy");
+            Assert.AreEqual(1, copy.FilledCount);
+        }
+
+        [Test]
+        public void Board_CopyFrom_DifferentSize_Throws()
+        {
+            Assert.Throws<System.ArgumentException>(() => new Board(8, 8).CopyFrom(new Board(6, 6)));
+        }
+
+        [Test]
+        public void ClearFullestLines_ReportsTheClearedLines()
+        {
+            var board = new Board(8, 8);
+            for (int x = 0; x < 7; x++) board.Place(new Piece(S("1x1"), 0), new CellPos(x, 4));
+            for (int x = 0; x < 5; x++) board.Place(new Piece(S("1x1"), 1), new CellPos(x, 7));
+
+            var lines = new List<Line>();
+            board.ClearFullestLines(3, lines);
+
+            Assert.AreEqual(2, lines.Count, "only lines that held cells are reported");
+            Assert.IsTrue(lines[0].IsRow && lines[0].Index == 4);
+            Assert.IsTrue(lines[1].IsRow && lines[1].Index == 7);
         }
 
         [Test]

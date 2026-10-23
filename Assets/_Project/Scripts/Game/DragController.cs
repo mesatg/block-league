@@ -33,6 +33,12 @@ namespace BlockLeague.Game
         /// <summary>The held piece was released or cancelled (placed or not).</summary>
         public event System.Action DragEnded;
 
+        /// <summary>A piece was picked up from this tray slot.</summary>
+        public event System.Action<int> PickedUp;
+
+        /// <summary>The piece from this tray slot was released where it does not fit and went back to the tray.</summary>
+        public event System.Action<int> DropRejected;
+
         private void Update()
         {
             PollTouches();
@@ -92,6 +98,7 @@ namespace BlockLeague.Game
             view.SetDragging(true);
             MoveDrag(pointerId, screen);
             DragStarted?.Invoke();
+            PickedUp?.Invoke(slot);
         }
 
         public void MoveDrag(int pointerId, Vector2 screen)
@@ -116,8 +123,10 @@ namespace BlockLeague.Game
             ActivePointerId = NoPointer;
             boardView.ClearPreview();
 
-            if (!game.TryPlaceFromTray(slot, origin)) trayView.ReturnHome(slot);
+            bool placed = game.TryPlaceFromTray(slot, origin);
+            if (!placed) trayView.ReturnHome(slot);
             DragEnded?.Invoke();
+            if (!placed) DropRejected?.Invoke(slot);
         }
 
         /// <summary>Screen point at the centre of a tray slot (used by tests and the tutorial hand hint).</summary>

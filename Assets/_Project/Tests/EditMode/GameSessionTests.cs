@@ -172,6 +172,31 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void Revive_RaisesRevivedWithClearedLines()
+        {
+            var session = Session(FullBoard(new CellPos(0, 0)), new[] { P("O2"), P("O2"), P("O2") });
+            IReadOnlyList<Line> lines = null;
+            SessionState stateAtEvent = default;
+            session.Revived += l => { lines = l; stateAtEvent = session.State; };
+
+            session.Revive(ReviveSource.Ad);
+
+            Assert.IsNotNull(lines);
+            Assert.AreEqual(GameSession.ReviveClearedLines, lines.Count);
+            Assert.AreEqual(SessionState.Playing, stateAtEvent, "raised once the session is playing again");
+        }
+
+        [Test]
+        public void Revive_WhenNotAwaiting_DoesNotRaiseRevived()
+        {
+            var session = Session(new Board(8, 8), Ones());
+            bool raised = false;
+            session.Revived += _ => raised = true;
+            session.Revive(ReviveSource.Ad);
+            Assert.IsFalse(raised);
+        }
+
+        [Test]
         public void Revive_SecondGameOver_Ends()
         {
             // Same stuck-after-refill board as Place_RefillThatFitsNowhere_TriggersGameOver, but the revive is spent.

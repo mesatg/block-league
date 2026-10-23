@@ -83,6 +83,8 @@ namespace BlockLeague.UI
         public IHapticsService Haptics { get; private set; }
         public ScreenRouter Router { get; private set; }
         public AudioController Audio { get; private set; }
+        public EffectsController Effects { get; private set; }
+        public FeelPlayer Feel { get; private set; }
         public GameController Game => game;
 
         public SplashScreen Splash { get; private set; }
@@ -116,18 +118,24 @@ namespace BlockLeague.UI
             game.Init(Profile);
 
             Audio = gameObject.AddComponent<AudioController>();
-            Audio.Init(sounds, () => Profile.State.Settings.Sound, () => Profile.State.Settings.Music,
-                feelConfig != null ? feelConfig.ToFeel() : new FeelConfig());
+            var feel = feelConfig != null ? feelConfig.ToFeel() : new FeelConfig();
+            Audio.Init(sounds, () => Profile.State.Settings.Sound, () => Profile.State.Settings.Music, feel);
 
             Router = new ScreenRouter(GoHome, InterceptBack);
             Router.Changed += () => game.SetInputAllowed(Router.TopPopup == null);
             Router.Changed += () => Audio.SetDucked(Router.TopPopup != null);
             BuildUi();
 
+            Effects = new GameObject("Effects").AddComponent<EffectsController>();
+            Effects.transform.SetParent(transform, false);
+            Effects.Init(art, feel, game.worldCamera, game.BoardView);
+            Effects.SportColors = game.SportColors;
+            Feel = gameObject.AddComponent<FeelPlayer>();
+            Feel.Init(this, feel, Audio, Effects, Haptics);
+
             game.ReviveOffered += () => Router.ShowPopup(Revive);
             game.GameFinished += ShowResults;
             game.GameStarted += OnGameStarted;
-            game.MovePlayed += OnMovePlayed;
             game.GameFinished += LogGameEnd;
 
             Iap.PurchaseCompleted += GrantPurchase;
@@ -150,6 +158,7 @@ namespace BlockLeague.UI
 
         public void GoHome()
         {
+            Feel?.CancelAll();
             game.SetVisible(false);
             Router.Show(Home);
         }
@@ -172,6 +181,7 @@ namespace BlockLeague.UI
         /// <summary>Pause → Restart (confirmed): the abandoned game is not counted.</summary>
         public void RestartGame()
         {
+            Feel?.CancelAll();
             Router.Show(Hud);
             game.StartNew();
         }
@@ -181,14 +191,6 @@ namespace BlockLeague.UI
         private void OnGameStarted()
         {
             if (!game.IsResumed) Analytics.Log(AnalyticsEvents.GameStart);
-        }
-
-        /// <summary>Light on every placement, Medium when it cleared a line, Success on a sport bonus.</summary>
-        private void OnMovePlayed(PlaceOutcome outcome)
-        {
-            Haptics.Light();
-            if (outcome.Clear.Lines.Count > 0) Haptics.Medium();
-            if (outcome.Score.Bonuses.Count > 0) Haptics.Success();
         }
 
         private void LogGameEnd(GameResult result)

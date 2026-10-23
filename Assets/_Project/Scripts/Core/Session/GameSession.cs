@@ -43,6 +43,9 @@ namespace BlockLeague.Core
         public event Action<PlaceOutcome> Placed;
         public event Action<SessionState> StateChanged;
 
+        /// <summary>Raised by a revive with the lines it emptied, once the session is playing again (before the game-over re-check).</summary>
+        public event Action<IReadOnlyList<Line>> Revived;
+
         public GameSession(Board board, ITraySource source, ScoringConfig scoring)
             : this(board, source, scoring, drawFirstTray: true)
         {
@@ -106,9 +109,11 @@ namespace BlockLeague.Core
                 CoinRevivesUsed++;
             }
 
-            Board.ClearFullestLines(ReviveClearedLines); // open up the board, no points for it
+            var cleared = new List<Line>(ReviveClearedLines);
+            Board.ClearFullestLines(ReviveClearedLines, cleared); // open up the board, no points for it
             Fill(_source.NextTray(Board, true));
             SetState(SessionState.Playing);
+            Revived?.Invoke(cleared);
             CheckGameOver();
         }
 

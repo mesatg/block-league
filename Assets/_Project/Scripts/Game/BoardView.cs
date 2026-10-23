@@ -29,6 +29,12 @@ namespace BlockLeague.Game
 
         public Vector3 Origin => transform.position;
 
+        /// <summary>Board width in cells, 0 before a board is bound.</summary>
+        public int Columns => _board != null ? _board.Width : 0;
+
+        /// <summary>Board height in cells, 0 before a board is bound.</summary>
+        public int Rows => _board != null ? _board.Height : 0;
+
         /// <summary>The sprite drawn behind the cells.</summary>
         public Sprite FieldSprite => _field.sprite;
 

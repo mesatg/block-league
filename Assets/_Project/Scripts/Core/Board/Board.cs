@@ -43,6 +43,17 @@ namespace BlockLeague.Core
 
         public Board Clone() => FromArray(Width, Height, _cells);
 
+        /// <summary>Overwrites this board with the contents of another one of the same size (a reusable snapshot, no allocation).</summary>
+        public void CopyFrom(Board other)
+        {
+            if (other == null) throw new ArgumentNullException(nameof(other));
+            if (other.Width != Width || other.Height != Height)
+                throw new ArgumentException($"Board sizes differ: {Width}x{Height} vs {other.Width}x{other.Height}.", nameof(other));
+
+            Array.Copy(other._cells, _cells, _cells.Length);
+            FilledCount = other.FilledCount;
+        }
+
         public bool InBounds(CellPos p) => p.X >= 0 && p.Y >= 0 && p.X < Width && p.Y < Height;
 
         public int Get(CellPos p) => _cells[Index(p)];
@@ -110,9 +121,10 @@ namespace BlockLeague.Core
 
         /// <summary>
         /// Empties the most filled rows or columns, one at a time (ties: rows first, then the lower index), without
-        /// scoring. Used by Revive to open up a stuck board. Returns how many cells were emptied.
+        /// scoring. Used by Revive to open up a stuck board. Returns how many cells were emptied; the lines that held
+        /// cells are added to <paramref name="clearedLines"/> when given.
         /// </summary>
-        public int ClearFullestLines(int count)
+        public int ClearFullestLines(int count, List<Line> clearedLines = null)
         {
             int cleared = 0;
             for (int n = 0; n < count; n++)
@@ -131,6 +143,7 @@ namespace BlockLeague.Core
                 }
                 if (bestFilled == 0) break;
 
+                clearedLines?.Add(best);
                 foreach (var p in CellsOf(best))
                 {
                     int i = Index(p);

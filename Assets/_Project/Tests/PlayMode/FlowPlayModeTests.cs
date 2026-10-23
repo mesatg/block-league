@@ -1450,6 +1450,7 @@ namespace BlockLeague.Game.Tests
             _app.Game.TryPlaceFromTray(1, new CellPos(6, 1)); // completes the all-football row: a sport bonus
             Assert.AreEqual(2, _haptics.LightCount);
             Assert.AreEqual(2, _haptics.MediumCount);
+            yield return new WaitForSecondsRealtime(0.4f); // the celebration's Success buzz comes a beat after the clear
             Assert.AreEqual(1, _haptics.SuccessCount);
         }
 
