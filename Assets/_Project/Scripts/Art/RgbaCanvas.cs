@@ -45,6 +45,20 @@ namespace BlockLeague.Art
                     Array.Clear(_px, (py * Width + px) * 4, 4);
         }
 
+        /// <summary>Makes everything outside the circle transparent, with a one pixel soft edge (the pixels inside are untouched).</summary>
+        public void ClipToCircle(float cx, float cy, float radius)
+        {
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                {
+                    float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
+                    float keep = Math.Max(0f, Math.Min(1f, radius - (float)Math.Sqrt(dx * dx + dy * dy) + 0.5f));
+                    if (keep >= 1f) continue;
+                    int i = (y * Width + x) * 4 + 3;
+                    _px[i] = (byte)(_px[i] * keep + 0.5f);
+                }
+        }
+
         public ArtColor Get(int x, int y)
         {
             int i = Index(x, y);

@@ -78,6 +78,12 @@ namespace BlockLeague.Art
                 list.Add(Entry(ArtKeys.Fx(fx), $"{GameFolder}fx_{fx}.png", ArtAtlas.Game, () => EffectPainter.Paint(name)));
             }
 
+            for (int s = 0; s < 5; s++)
+            {
+                int sport = s;
+                list.Add(Entry(ArtKeys.Ball(s), $"{GameFolder}ball_{s}.png", ArtAtlas.Game, () => PaintBall(sport)));
+            }
+
             list.Add(Entry(ArtKeys.LogoMark, UiFolder + "logo_mark.png", ArtAtlas.Ui, () => LogoMarkPainter.Paint(256)));
             list.Add(Entry(ArtKeys.SplashSmoke, UiFolder + "splash_smoke.png", ArtAtlas.Ui, () => SplashPainter.Smoke()));
             list.Add(Entry(ArtKeys.SplashCrescent, UiFolder + "splash_crescent.png", ArtAtlas.Ui, () => SplashPainter.Crescent()));
@@ -87,6 +93,19 @@ namespace BlockLeague.Art
             list.Add(Entry("appicon/android_background", AppIconFolder + "android_background.png", ArtAtlas.None, AppIconPainter.AndroidBackground));
 
             return list;
+        }
+
+        const int BallSize = 192;
+
+        /// <summary>A natural-style ball filling the sprite, with the ring BallPainter draws around it, clipped to a clean circle.</summary>
+        static RgbaCanvas PaintBall(int sport)
+        {
+            var c = new RgbaCanvas(BallSize, BallSize);
+            float mid = BallSize / 2f;
+            float r = mid - 2f;
+            BallPainter.Paint(c, sport, mid, mid, r, BallStyle.Natural, ArtColor.White);
+            c.ClipToCircle(mid, mid, r); // the football's edge patches reach past the ring
+            return c;
         }
 
         static void AddButton(List<ArtEntry> list, string color, ArtColor face, ArtColor shade)

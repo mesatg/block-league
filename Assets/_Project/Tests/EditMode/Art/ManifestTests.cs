@@ -27,7 +27,31 @@ namespace BlockLeague.Art.Tests
                 Assert.IsTrue(keys.Contains(key), key);
             foreach (var fx in EffectPainter.Names)
                 Assert.IsTrue(keys.Contains(ArtKeys.Fx(fx)), fx);
-            Assert.AreEqual(70, Build().Count);
+            for (int sport = 0; sport < 5; sport++)
+                Assert.IsTrue(keys.Contains(ArtKeys.Ball(sport)), "ball " + sport);
+            Assert.AreEqual(75, Build().Count);
+        }
+
+        [Test]
+        public void Manifest_BallSprites_AreRoundOnTransparent()
+        {
+            var entries = Build();
+            for (int sport = 0; sport < 5; sport++)
+            {
+                var entry = entries.First(e => e.Key == ArtKeys.Ball(sport));
+                Assert.AreEqual(ArtAtlas.Game, entry.Atlas);
+                var c = entry.Paint();
+                Assert.AreEqual(0, c.Get(2, 2).A, "corner is transparent, sport " + sport);
+                Assert.AreEqual(255, c.Get(c.Width / 2, c.Height / 2).A, "centre is the ball, sport " + sport);
+                Assert.AreEqual(255, c.Get(c.Width / 2, 6).A, "the ball reaches its rim, sport " + sport);
+                // Nothing outside the circle, even where the football's patches stick out of the ring.
+                for (int y = 0; y < c.Height; y++)
+                    for (int x = 0; x < c.Width; x++)
+                    {
+                        float dx = x + 0.5f - c.Width / 2f, dy = y + 0.5f - c.Height / 2f;
+                        if (System.Math.Sqrt(dx * dx + dy * dy) > c.Width / 2f) Assert.AreEqual(0, c.Get(x, y).A, $"outside the ball at {x},{y}, sport {sport}");
+                    }
+            }
         }
 
         [Test]

@@ -141,6 +141,16 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 2050e78fce2009442bad21c26f1675f3, type: 3}
   - key: fx/ring
     sprite: {fileID: 21300000, guid: 00f1a45cc756a4142b1b464f9f1e0d29, type: 3}
+  - key: ball/0
+    sprite: {fileID: 21300000, guid: 03655346e4f011846bb7b3efb9ff6326, type: 3}
+  - key: ball/1
+    sprite: {fileID: 21300000, guid: 53aea4651eab90640ae3ec8140fc715e, type: 3}
+  - key: ball/2
+    sprite: {fileID: 21300000, guid: e0bd17d39f582ce4aae67cbb17d9b311, type: 3}
+  - key: ball/3
+    sprite: {fileID: 21300000, guid: 942d579f2a4ad714186ba42d7a179bf6, type: 3}
+  - key: ball/4
+    sprite: {fileID: 21300000, guid: f87d28457e6b6d4449c4199f79d957d6, type: 3}
   - key: logo/mark
     sprite: {fileID: 21300000, guid: d198cd32998522a4fb50b4e40716f999, type: 3}
   - key: splash/smoke
