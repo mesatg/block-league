@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &7176632
+--- !u!1 &456245134
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,60 +127,42 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 7176635}
-  - component: {fileID: 7176634}
-  - component: {fileID: 7176633}
+  - component: {fileID: 456245136}
+  - component: {fileID: 456245135}
   m_Layer: 0
-  m_Name: Game
+  m_Name: App
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &7176633
+--- !u!114 &456245135
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7176632}
+  m_GameObject: {fileID: 456245134}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0aba43ad6401e4746a698dc6b8ca6ffc, type: 3}
+  m_Script: {fileID: 11500000, guid: 4998d86b69a40904fbf387a4c44dd9d3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: BlockLeague.Game::BlockLeague.Game.GameController
-  mode: {fileID: 11400000, guid: 4d1b2f4ef16ec4f4abec1a47ea66dcba, type: 2}
-  config: {fileID: 11400000, guid: 66e69c7ee6720854c8ad604ea8e4b53f, type: 2}
-  worldCamera: {fileID: 519261137}
-  boardView: {fileID: 2138280255}
-  trayView: {fileID: 1497579710}
-  dragController: {fileID: 7176634}
+  m_EditorClassIdentifier: BlockLeague.UI::BlockLeague.UI.AppRoot
+  game: {fileID: 493550029}
+  platform: {fileID: 11400000, guid: 0d17a9d1466d477459f3f5ec9677ba6d, type: 2}
+  wordmark: {fileID: 21300000, guid: 5234dbb7e9d306743ab3138464435fa9, type: 3}
+  titleFont: {fileID: 11400000, guid: fc1e0dd4eebd7944f8ddd1bd9eb1cf71, type: 2}
+  bodyFont: {fileID: 11400000, guid: 0fd473fe763164a4997dfae8457b0344, type: 2}
   art: {fileID: 11400000, guid: 1e12985b76312614bbb79494e7f0a1dc, type: 2}
-  boardScreenShare: 0.9
---- !u!114 &7176634
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7176632}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cc3ef198a0fc2f7458e21ade745f1b52, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: BlockLeague.Game::BlockLeague.Game.DragController
-  worldCamera: {fileID: 519261137}
-  game: {fileID: 7176633}
-  boardView: {fileID: 2138280255}
-  trayView: {fileID: 1497579710}
-  liftCells: 1.5
---- !u!4 &7176635
+  sounds: {fileID: 11400000, guid: 445239eae884ec54d95f48e88dc5d608, type: 2}
+  feelConfig: {fileID: 11400000, guid: 56fbb6ac78b81654c8de3c085afa8937, type: 2}
+--- !u!4 &456245136
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7176632}
+  m_GameObject: {fileID: 456245134}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -189,7 +171,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &519261136
+--- !u!1 &493550028
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -197,9 +179,79 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 519261139}
-  - component: {fileID: 519261137}
-  - component: {fileID: 519261138}
+  - component: {fileID: 493550031}
+  - component: {fileID: 493550030}
+  - component: {fileID: 493550029}
+  m_Layer: 0
+  m_Name: Game
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &493550029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493550028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0aba43ad6401e4746a698dc6b8ca6ffc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BlockLeague.Game::BlockLeague.Game.GameController
+  mode: {fileID: 11400000, guid: 4d1b2f4ef16ec4f4abec1a47ea66dcba, type: 2}
+  config: {fileID: 11400000, guid: 66e69c7ee6720854c8ad604ea8e4b53f, type: 2}
+  worldCamera: {fileID: 769128977}
+  boardView: {fileID: 1902303184}
+  trayView: {fileID: 1343270576}
+  dragController: {fileID: 493550030}
+  art: {fileID: 11400000, guid: 1e12985b76312614bbb79494e7f0a1dc, type: 2}
+  boardScreenShare: 0.9
+--- !u!114 &493550030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493550028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc3ef198a0fc2f7458e21ade745f1b52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: BlockLeague.Game::BlockLeague.Game.DragController
+  worldCamera: {fileID: 769128977}
+  game: {fileID: 493550029}
+  boardView: {fileID: 1902303184}
+  trayView: {fileID: 1343270576}
+  liftCells: 1.5
+--- !u!4 &493550031
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 493550028}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &769128976
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 769128979}
+  - component: {fileID: 769128977}
+  - component: {fileID: 769128978}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -207,13 +259,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!20 &519261137
+--- !u!20 &769128977
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 519261136}
+  m_GameObject: {fileID: 769128976}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
@@ -258,13 +310,13 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!114 &519261138
+--- !u!114 &769128978
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 519261136}
+  m_GameObject: {fileID: 769128976}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
@@ -302,13 +354,13 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
---- !u!4 &519261139
+--- !u!4 &769128979
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 519261136}
+  m_GameObject: {fileID: 769128976}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 2.5, z: -10}
@@ -317,7 +369,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1360757581
+--- !u!1 &1343270575
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -325,58 +377,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1360757583}
-  - component: {fileID: 1360757582}
-  m_Layer: 0
-  m_Name: App
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1360757582
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1360757581}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4998d86b69a40904fbf387a4c44dd9d3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: BlockLeague.UI::BlockLeague.UI.AppRoot
-  game: {fileID: 7176633}
-  platform: {fileID: 11400000, guid: 0d17a9d1466d477459f3f5ec9677ba6d, type: 2}
-  wordmark: {fileID: 21300000, guid: 5234dbb7e9d306743ab3138464435fa9, type: 3}
-  titleFont: {fileID: 11400000, guid: fc1e0dd4eebd7944f8ddd1bd9eb1cf71, type: 2}
-  bodyFont: {fileID: 11400000, guid: 0fd473fe763164a4997dfae8457b0344, type: 2}
-  art: {fileID: 11400000, guid: 1e12985b76312614bbb79494e7f0a1dc, type: 2}
---- !u!4 &1360757583
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1360757581}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1497579709
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1497579711}
-  - component: {fileID: 1497579710}
+  - component: {fileID: 1343270577}
+  - component: {fileID: 1343270576}
   m_Layer: 0
   m_Name: Tray
   m_TagString: Untagged
@@ -384,13 +386,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1497579710
+--- !u!114 &1343270576
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1497579709}
+  m_GameObject: {fileID: 1343270575}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0294a71739c57824fa1dda2dea3a9e12, type: 3}
@@ -400,13 +402,13 @@ MonoBehaviour:
   trayScale: 0.6
   slotHalfSize: 1.5
   cellInset: 0.9
---- !u!4 &1497579711
+--- !u!4 &1343270577
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1497579709}
+  m_GameObject: {fileID: 1343270575}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: -2.5, z: 0}
@@ -415,7 +417,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1929340022
+--- !u!1 &1731845026
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -423,8 +425,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1929340024}
-  - component: {fileID: 1929340023}
+  - component: {fileID: 1731845028}
+  - component: {fileID: 1731845027}
   m_Layer: 0
   m_Name: Global Light 2D
   m_TagString: Untagged
@@ -432,13 +434,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1929340023
+--- !u!114 &1731845027
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1929340022}
+  m_GameObject: {fileID: 1731845026}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 073797afb82c5a1438f328866b10b3f0, type: 3}
@@ -484,13 +486,13 @@ MonoBehaviour:
   - {x: 0.5, y: -0.5, z: 0}
   - {x: 0.5, y: 0.5, z: 0}
   - {x: -0.5, y: 0.5, z: 0}
---- !u!4 &1929340024
+--- !u!4 &1731845028
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1929340022}
+  m_GameObject: {fileID: 1731845026}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -499,7 +501,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2138280254
+--- !u!1 &1902303183
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -507,8 +509,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2138280256}
-  - component: {fileID: 2138280255}
+  - component: {fileID: 1902303185}
+  - component: {fileID: 1902303184}
   m_Layer: 0
   m_Name: Board
   m_TagString: Untagged
@@ -516,13 +518,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &2138280255
+--- !u!114 &1902303184
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2138280254}
+  m_GameObject: {fileID: 1902303183}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 20c45ac0b1dcaf044a333e2877e41579, type: 3}
@@ -531,13 +533,13 @@ MonoBehaviour:
   frameColor: {r: 0.0627451, g: 0.09411765, b: 0.14117648, a: 1}
   cellInset: 0.9
   frameMargin: 0.3
---- !u!4 &2138280256
+--- !u!4 &1902303185
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2138280254}
+  m_GameObject: {fileID: 1902303183}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -4, y: 0, z: 0}
@@ -550,9 +552,9 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 519261139}
-  - {fileID: 1929340024}
-  - {fileID: 2138280256}
-  - {fileID: 1497579711}
-  - {fileID: 7176635}
-  - {fileID: 1360757583}
+  - {fileID: 769128979}
+  - {fileID: 1731845028}
+  - {fileID: 1902303185}
+  - {fileID: 1343270577}
+  - {fileID: 493550031}
+  - {fileID: 456245136}

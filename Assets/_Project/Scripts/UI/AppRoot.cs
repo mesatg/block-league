@@ -63,6 +63,10 @@ namespace BlockLeague.UI
         public TMPro.TMP_FontAsset bodyFont;
         [Tooltip("The generated sprites, the same asset as GameController.art.")]
         public ArtLibrary art;
+        [Tooltip("The sound effects and the music clip.")]
+        public SoundLibrary sounds;
+        [Tooltip("Feedback numbers (voice count, music duck); empty uses the defaults.")]
+        public FeelConfigAsset feelConfig;
 
         private RectTransform _canvas;
         private bool _launching = true;
@@ -76,6 +80,7 @@ namespace BlockLeague.UI
         public IAnalyticsService Analytics { get; private set; }
         public IHapticsService Haptics { get; private set; }
         public ScreenRouter Router { get; private set; }
+        public AudioController Audio { get; private set; }
         public GameController Game => game;
 
         public SplashScreen Splash { get; private set; }
@@ -108,8 +113,13 @@ namespace BlockLeague.UI
             Flow = new AppFlow(Profile.State, Profile.Daily, Profile.Offers, Profile.Ads, Consent);
             game.Init(Profile);
 
+            Audio = gameObject.AddComponent<AudioController>();
+            Audio.Init(sounds, () => Profile.State.Settings.Sound, () => Profile.State.Settings.Music,
+                feelConfig != null ? feelConfig.ToFeel() : new FeelConfig());
+
             Router = new ScreenRouter(GoHome, InterceptBack);
             Router.Changed += () => game.SetInputAllowed(Router.TopPopup == null);
+            Router.Changed += () => Audio.SetDucked(Router.TopPopup != null);
             BuildUi();
 
             game.ReviveOffered += () => Router.ShowPopup(Revive);
@@ -409,11 +419,13 @@ namespace BlockLeague.UI
             {
                 case LaunchStep.FirstGame:
                     _launching = false;
+                    Audio.SetMusic(true);
                     Router.Show(Hud);
                     game.StartNew();
                     break;
                 default:
                     _launching = false;
+                    Audio.SetMusic(true);
                     GoHome();
                     break;
             }

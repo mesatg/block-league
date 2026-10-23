@@ -55,6 +55,7 @@ namespace BlockLeague.UI
                 button.GetComponentInChildren<TMP_Text>().text = Label(name, get());
                 UiFactory.Recolor(button, get() ? ButtonColor.Blue : ButtonColor.Gray);
                 App.Profile.Save();
+                App.Audio?.ApplySettings();
             });
             button.name = name;
             UiFactory.ButtonIcon(button, icon, 68f);

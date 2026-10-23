@@ -1,0 +1,181 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Text.RegularExpressions;
+using BlockLeague.Core;
+using BlockLeague.Data;
+using BlockLeague.Services;
+using BlockLeague.UI;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace BlockLeague.Game.Tests
+{
+    /// <summary>Pooled effect sounds and the music loop honour the Sound/Music settings (Plan 5B Task 3).</summary>
+    public class AudioPlayModeTests
+    {
+        private string _saveDir;
+        private AppRoot _app;
+        private readonly List<GameObject> _spawned = new List<GameObject>();
+
+        [SetUp]
+        public void SetUp()
+        {
+            _saveDir = Path.Combine(Path.GetTempPath(), "bl-audio-" + Guid.NewGuid().ToString("N"));
+            PlayerProfile.SaveDirectoryOverride = _saveDir;
+            AppRoot.ServicesOverride = new AppServices
+            {
+                Ads = new FakeAdsService(), Iap = new FakeIapService(), Consent = new FakeConsentService(),
+                Analytics = new FakeAnalyticsService(), Haptics = new FakeHapticsService(), Clock = new TestClock(),
+            };
+            AppRoot.SkipSplash = true;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var go in _spawned)
+                if (go != null) UnityEngine.Object.Destroy(go);
+            _spawned.Clear();
+            AppRoot.ServicesOverride = null;
+            AppRoot.SkipSplash = false;
+            PlayerProfile.SaveDirectoryOverride = null;
+            if (Directory.Exists(_saveDir)) Directory.Delete(_saveDir, true);
+        }
+
+        private IEnumerator Launch(Action<PlayerProfile> seed = null)
+        {
+            var profile = new PlayerProfile(new TestClock());
+            profile.State.Consent.Completed = true;
+            seed?.Invoke(profile);
+            profile.Save();
+            SceneManager.LoadScene("Main");
+            yield return null;
+            yield return null;
+            _app = UnityEngine.Object.FindFirstObjectByType<AppRoot>();
+            Assert.IsNotNull(_app.Audio);
+        }
+
+        private AudioController NewController(SoundLibrary library, Func<bool> sound, Func<bool> music)
+        {
+            var go = new GameObject("Audio test");
+            _spawned.Add(go);
+            var audio = go.AddComponent<AudioController>();
+            audio.Init(library, sound, music, new FeelConfig());
+            return audio;
+        }
+
+        [UnityTest]
+        public IEnumerator Play_SoundOff_NoVoiceStarts()
+        {
+            yield return Launch();
+            var audio = NewController(_app.sounds, () => false, () => true);
+            audio.Play(SoundId.Place);
+            Assert.AreEqual(0, audio.ActiveVoices);
+        }
+
+        [UnityTest]
+        public IEnumerator Play_SameIdTwiceInOneFrame_OneVoice()
+        {
+            yield return Launch();
+            var audio = NewController(_app.sounds, () => true, () => true);
+            audio.Play(SoundId.Place);
+            audio.Play(SoundId.Place);
+            Assert.AreEqual(1, audio.ActiveVoices);
+        }
+
+        [UnityTest]
+        public IEnumerator Play_MoreThanMaxVoices_ReusesOldest()
+        {
+            yield return Launch();
+            var audio = NewController(_app.sounds, () => true, () => true);
+            foreach (SoundId id in Enum.GetValues(typeof(SoundId)))
+                if (id != SoundId.Music) audio.Play(id);
+            Assert.LessOrEqual(audio.ActiveVoices, new FeelConfig().MaxVoices);
+            Assert.Greater(audio.ActiveVoices, 0);
+        }
+
+        [UnityTest]
+        public IEnumerator Music_OffInSettings_DoesNotPlay()
+        {
+            yield return Launch(p => p.State.Settings.Music = false);
+            Assert.IsFalse(_app.Audio.MusicPlaying);
+        }
+
+        [UnityTest]
+        public IEnumerator Music_OnInSettings_PlaysAfterLaunch()
+        {
+            yield return Launch();
+            Assert.IsTrue(_app.Audio.MusicPlaying);
+        }
+
+        [UnityTest]
+        public IEnumerator Music_ToggledInSettings_StopsAndStartsImmediately()
+        {
+            yield return Launch();
+            _app.OpenSettings();
+            Assert.IsTrue(_app.Audio.MusicPlaying);
+            _app.Settings.MusicButton.onClick.Invoke();
+            Assert.IsFalse(_app.Audio.MusicPlaying);
+            _app.Settings.MusicButton.onClick.Invoke();
+            Assert.IsTrue(_app.Audio.MusicPlaying);
+        }
+
+        [UnityTest]
+        public IEnumerator PopupOpen_DucksMusicTo40Percent()
+        {
+            yield return Launch();
+            _app.Router.CloseAllPopups();
+            float full = _app.Audio.MusicVolume;
+            Assert.Greater(full, 0f);
+            _app.OpenPause();
+            Assert.AreEqual(full * 0.4f, _app.Audio.MusicVolume, 0.001f);
+            _app.Router.ClosePopup();
+            Assert.AreEqual(full, _app.Audio.MusicVolume, 0.001f);
+        }
+
+        [UnityTest]
+        public IEnumerator AppPause_SilencesAndResumeRespectsSettings()
+        {
+            yield return Launch();
+            var audio = _app.Audio;
+            audio.SetAppPaused(true);
+            Assert.IsFalse(audio.MusicPlaying);
+            audio.Play(SoundId.Place);
+            Assert.AreEqual(0, audio.ActiveVoices, "effects requested while paused are dropped");
+            audio.SetAppPaused(false);
+            Assert.IsTrue(audio.MusicPlaying);
+            Assert.AreEqual(0, audio.ActiveVoices, "no effect queued while paused plays after resume");
+
+            _app.Profile.State.Settings.Music = false;
+            audio.SetAppPaused(true);
+            audio.SetAppPaused(false);
+            Assert.IsFalse(audio.MusicPlaying, "resume respects Music off");
+        }
+
+        [UnityTest]
+        public IEnumerator MissingClip_SkipsWithOneWarning()
+        {
+            yield return Launch();
+            var empty = ScriptableObject.CreateInstance<SoundLibrary>();
+            var audio = NewController(empty, () => true, () => true);
+            int warnings = 0;
+            void Count(string text, string stack, LogType type) { if (type == LogType.Warning) warnings++; }
+            Application.logMessageReceived += Count;
+            try
+            {
+                LogAssert.Expect(LogType.Warning, new Regex("Place"));
+                audio.Play(SoundId.Place);
+                yield return null;
+                audio.Play(SoundId.Place);
+            }
+            finally { Application.logMessageReceived -= Count; }
+            Assert.AreEqual(1, warnings);
+            Assert.AreEqual(0, audio.ActiveVoices);
+            UnityEngine.Object.Destroy(empty);
+        }
+    }
+}

@@ -73,6 +73,8 @@ namespace BlockLeague.Editor
             app.game = game;
             app.platform = platform;
             app.art = art;
+            app.sounds = AssetDatabase.LoadAssetAtPath<SoundLibrary>("Assets/_Project/Audio/SoundLibrary.asset");
+            app.feelConfig = AssetDatabase.LoadAssetAtPath<FeelConfigAsset>("Assets/_Project/Data/FeelConfig.asset");
             app.titleFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetBuilder.TitleAssetPath);
             app.bodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetBuilder.BodyAssetPath);
             app.wordmark = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Brand/dreamninja-wordmark-light-1024.png");
