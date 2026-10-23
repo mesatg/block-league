@@ -93,6 +93,9 @@ namespace BlockLeague.Core.Tests
             Assert.AreEqual(0.4f, lib.Volume(SoundId.Tap));
         }
 
+        static bool NormalizeOn(AudioImporter importer) =>
+            new SerializedObject(importer).FindProperty("m_Normalize").boolValue;
+
         [Test]
         public void GeneratedImport_MusicStreams_SfxDecompressOnLoad()
         {
@@ -102,6 +105,7 @@ namespace BlockLeague.Core.Tests
                 var importer = (AudioImporter)AssetImporter.GetAtPath(GeneratedPath(id + ".wav"));
                 var s = importer.defaultSampleSettings;
                 Assert.IsTrue(importer.forceToMono, id.ToString());
+                Assert.IsFalse(NormalizeOn(importer), id + " keeps its headroom");
                 Assert.AreEqual(AudioCompressionFormat.Vorbis, s.compressionFormat, id.ToString());
                 Assert.AreEqual(id == SoundId.Music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad, s.loadType, id.ToString());
             }

@@ -102,6 +102,17 @@ namespace BlockLeague.Editor
 
             if (!importer.forceToMono) { importer.forceToMono = true; dirty = true; }
 
+            // Unity normalises mono clips to full scale on import by default; that would undo the recipes' headroom and the music/effects balance.
+            // AudioImporter has no public property for it, so it goes through the serialized field.
+            var so = new SerializedObject(importer);
+            var normalize = so.FindProperty("m_Normalize");
+            if (normalize != null && normalize.boolValue)
+            {
+                normalize.boolValue = false;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                dirty = true;
+            }
+
             var s = importer.defaultSampleSettings;
             var want = s;
             want.loadType = music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
