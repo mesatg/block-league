@@ -18,3 +18,19 @@ Licence texts downloaded from:
 The Nunito static weights come from the Google Fonts host because the upstream `googlefonts/nunito` repository only
 ships a variable font. The in-game TMP assets are built from `LilitaOne-Regular.ttf` and `Nunito-ExtraBold.ttf`
 (`Block League > Build Font Assets`); `Nunito-Bold.ttf` is kept as the lighter weight for later use.
+
+## Sounds
+
+Sound effects are either CC0 files by Kenney (https://kenney.nl, licence CC0 1.0 Universal, no attribution required) or
+generated in-project by `SoundRecipes` (`Block League > Generate Sounds`). The CC0 files sit in
+`Assets/_Project/Audio/CC0/` under their original names.
+
+| Pack | Source | Files used (SoundId) |
+|---|---|---|
+| Interface Sounds 1.0 | https://kenney.nl/assets/interface-sounds | `tick_004.ogg` (Tap), `select_007.ogg` (ButtonDown), `select_008.ogg` (ButtonUp), `open_001.ogg` (PopupOpen), `close_001.ogg` (PopupClose), `pluck_001.ogg` (PickUp), `error_001.ogg` (Invalid) |
+| Impact Sounds 1.0 | https://kenney.nl/assets/impact-sounds | `impactSoft_medium_000.ogg` (Place), `impactWood_light_000.ogg` (Clear1), `impactWood_medium_000.ogg` (Clear2), `impactWood_heavy_000.ogg` (Clear3), `impactPlate_heavy_001.ogg` (Clear4), `impactSoft_heavy_000.ogg` (NoSpace), `impactPunch_heavy_002.ogg` (Spike) |
+| Casino Audio | https://kenney.nl/assets/casino-audio | `chips-handle-4.ogg` (Coins) |
+| Music Jingles | https://kenney.nl/assets/music-jingles | `jingles_HIT15.ogg` (Fanfare), `jingles_HIT01.ogg` (Praise), `jingles_SAX15.ogg` (Revive) |
+
+Each pack's `License.txt` states CC0 (Creative Commons Zero). Generated in-project: the combo notes, Whistle, CrowdShort,
+CrowdLong, Swish, Racket, BatCrack and Music.

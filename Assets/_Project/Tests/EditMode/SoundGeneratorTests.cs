@@ -81,6 +81,29 @@ namespace BlockLeague.Core.Tests
             }
         }
 
+        static readonly SoundId[] Cc0Ids =
+        {
+            SoundId.Tap, SoundId.ButtonDown, SoundId.ButtonUp, SoundId.PopupOpen, SoundId.PopupClose, SoundId.PickUp, SoundId.Invalid,
+            SoundId.Place, SoundId.Clear1, SoundId.Clear2, SoundId.Clear3, SoundId.Clear4, SoundId.NoSpace, SoundId.Spike,
+            SoundId.Coins, SoundId.Fanfare, SoundId.Praise, SoundId.Revive,
+        };
+
+        [Test]
+        public void Generate_KeepsCc0Entries()
+        {
+            SoundGenerator.Generate(Root);
+            var lib = LoadLibrary();
+            foreach (var id in Cc0Ids)
+            {
+                var clip = lib.Pick(id);
+                Assert.IsNotNull(clip, id.ToString());
+                StringAssert.StartsWith("Assets/_Project/Audio/CC0/", AssetDatabase.GetAssetPath(clip), id.ToString());
+            }
+            Assert.AreEqual(0, SoundGenerator.Generate(Root));
+            foreach (var id in Cc0Ids)
+                StringAssert.StartsWith("Assets/_Project/Audio/CC0/", AssetDatabase.GetAssetPath(LoadLibrary().Pick(id)), id.ToString());
+        }
+
         [Test]
         public void Library_MissingId_ReturnsNull()
         {
