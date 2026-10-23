@@ -41,6 +41,7 @@ namespace BlockLeague.Editor
             camera.backgroundColor = new Color32(0x0B, 0x12, 0x1C, 0xFF);
             cameraGo.transform.position = new Vector3(0f, 2.5f, -10f);
             cameraGo.AddComponent<UniversalAdditionalCameraData>();
+            cameraGo.AddComponent<AudioListener>(); // the only listener: without one nothing is audible
 
             var lightGo = new GameObject("Global Light 2D");
             var light = lightGo.AddComponent<Light2D>();

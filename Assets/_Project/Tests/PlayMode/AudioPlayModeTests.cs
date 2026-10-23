@@ -69,6 +69,18 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator MainScene_HasExactlyOneAudioListener()
+        {
+            yield return Launch();
+            yield return null;
+            var listeners = UnityEngine.Object.FindObjectsByType<AudioListener>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.AreEqual(1, listeners.Length);
+            Assert.IsTrue(listeners[0].enabled && listeners[0].gameObject.activeInHierarchy);
+            Assert.IsFalse(AudioListener.pause);
+            Assert.AreEqual(1f, AudioListener.volume);
+        }
+
+        [UnityTest]
         public IEnumerator Play_SoundOff_NoVoiceStarts()
         {
             yield return Launch();
