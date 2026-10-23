@@ -26,8 +26,9 @@ namespace BlockLeague.Game
         /// <summary>
         /// Animate the lines that were emptied. <paramref name="before"/> is the board before the move and is only valid
         /// during this call (copy what you need); the board itself already shows the true new state.
+        /// <paramref name="burstStrength"/> above 0 asks for a particle burst on each cell as the wave reaches it.
         /// </summary>
-        void Wave(Board before, System.Collections.Generic.IReadOnlyList<Line> lines, float delay);
+        void Wave(Board before, System.Collections.Generic.IReadOnlyList<Line> lines, float delay, float burstStrength = 0f);
 
         /// <summary>Stop everything and leave the board showing the true state.</summary>
         void Clear();

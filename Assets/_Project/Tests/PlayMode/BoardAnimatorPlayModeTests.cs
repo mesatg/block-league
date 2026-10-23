@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using BlockLeague.Core;
+using CoreBoard = BlockLeague.Core.Board;
 using BlockLeague.Services;
 using BlockLeague.UI;
 using NUnit.Framework;
@@ -185,6 +186,44 @@ namespace BlockLeague.Game.Tests
             Assert.AreEqual(0, _app.BoardAnimator.LiveGhosts);
             var p = new CellPos(7, 0);
             Assert.AreEqual(Board.CellBaseScale(p), Board.GetCellScale(p));
+        }
+
+        [UnityTest]
+        public IEnumerator ClearBurst_FollowsTheWave()
+        {
+            yield return Launch();
+            var game = _app.Game;
+            var session = game.Session;
+            int w = session.Board.Width, h = session.Board.Height;
+            int slot = Enumerable.Range(0, 3).First(i => session.Tray[i].HasValue);
+            var shape = session.Tray[slot].Value.Shape;
+            var covered = shape.Cells.Select(c => c.X + c.Y * w).ToHashSet();
+            var cells = new int[w * h];
+            for (int i = 0; i < cells.Length; i++) cells[i] = CoreBoard.Empty;
+            for (int y = 0; y < 2; y++)
+                for (int x = 0; x < w; x++)
+                    if (!covered.Contains(x + y * w)) cells[x + y * w] = (x + y * 2) % 5;
+            var fill = CoreBoard.FromArray(w, h, cells);
+            session.Board.CopyFrom(fill);
+            var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            var before = (CoreBoard)typeof(GameController).GetField("_before", flags).GetValue(game);
+            before.CopyFrom(fill);
+            game.BoardView.Refresh();
+
+            var fx = _app.Effects;
+            fx.StopAll();
+            Assert.IsTrue(game.TryPlaceFromTray(slot, new CellPos(0, 0)));
+            Assert.AreEqual(0, fx.LiveParticles, "no burst on cells the wave has not reached");
+
+            _app.BoardAnimator.Step(0.06f); // the first column flashes
+            int first = fx.LiveParticles;
+            Assert.Greater(first, 0);
+            _app.BoardAnimator.Step(0.1f);
+            int middle = fx.LiveParticles;
+            Assert.Greater(middle, first);
+            _app.BoardAnimator.Step(0.3f);
+            Assert.Greater(fx.LiveParticles, middle);
+            Assert.LessOrEqual(fx.LiveParticles, new FeelConfig().MaxParticles);
         }
     }
 }

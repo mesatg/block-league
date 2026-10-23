@@ -237,6 +237,15 @@ namespace BlockLeague.Game
 
         public void BurstAt(ParticleKind kind, Vector3 world, float strength) => BurstAt(kind, world, strength, -1);
 
+        /// <summary>A small burst for one board cell in the colour of the sport that was there (the clear wave calls it cell by cell).</summary>
+        public void BurstCell(ParticleKind kind, Vector3 world, float strength, int sport)
+        {
+            var ps = SystemOf(kind);
+            if (ps == null) return;
+            int n = Mathf.Min(PerCell(kind, Mathf.Clamp01(strength)) * 2, Room(ps, kind));
+            Emit(ps, world, ColorFor(kind, sport), n);
+        }
+
         private void BurstAt(ParticleKind kind, Vector3 world, float strength, int sport)
         {
             var ps = SystemOf(kind);

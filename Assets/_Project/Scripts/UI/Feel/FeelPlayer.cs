@@ -132,6 +132,7 @@ namespace BlockLeague.UI
         {
             if (cues == null) return;
             float now = Time.unscaledTime;
+            float waveBurst = Animator != null && !soundAndHapticOnly ? WaveBurstStrength(cues) : 0f;
             for (int i = 0; i < cues.Count; i++)
             {
                 var cue = cues[i];
@@ -139,7 +140,11 @@ namespace BlockLeague.UI
                 if (cue.Kind == CueKind.BoardWave)
                 {
                     // The animator needs the pre-move board, which is only valid right now, and handles the delay itself.
-                    Animator?.Wave(before, cue.Lines, cue.Delay);
+                    Animator?.Wave(before, cue.Lines, cue.Delay, waveBurst);
+                }
+                else if (waveBurst > 0f && IsLineBurst(cue))
+                {
+                    // The animator bursts each cell as its wave reaches it.
                 }
                 else if (cue.Delay <= 0f)
                 {
@@ -150,6 +155,22 @@ namespace BlockLeague.UI
                     _pending.Add(new Pending { Cue = cue, Due = now + cue.Delay });
                 }
             }
+        }
+
+        private static bool IsLineBurst(in FeedbackCue cue) =>
+            cue.Kind == CueKind.Particles && cue.Particles == ParticleKind.Burst && cue.Lines != null && cue.Lines.Count > 0;
+
+        /// <summary>Strength of the move's line Burst cue when the same cues also hold a board wave, else 0.</summary>
+        private static float WaveBurstStrength(IReadOnlyList<FeedbackCue> cues)
+        {
+            bool wave = false;
+            float strength = 0f;
+            for (int i = 0; i < cues.Count; i++)
+            {
+                if (cues[i].Kind == CueKind.BoardWave) wave = true;
+                else if (IsLineBurst(cues[i])) strength = Mathf.Max(strength, cues[i].Strength);
+            }
+            return wave ? strength : 0f;
         }
 
         private void Update()

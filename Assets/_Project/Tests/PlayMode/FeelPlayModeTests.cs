@@ -78,7 +78,7 @@ namespace BlockLeague.Game.Tests
             public void Bounce() => Bounces++;
             public void Clear() => Clears++;
 
-            public void Wave(Board before, IReadOnlyList<Line> lines, float delay)
+            public void Wave(Board before, IReadOnlyList<Line> lines, float delay, float burstStrength = 0f)
             {
                 Waves++;
                 Before = before;

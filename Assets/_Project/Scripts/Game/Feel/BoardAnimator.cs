@@ -39,6 +39,9 @@ namespace BlockLeague.Game
             public CellPos Pos;
             public int Index = -1;
             public bool Live;
+            public int Sport;
+            public float BurstStrength;
+            public float BurstIn = -1f;     // seconds until this cell's particles fire; negative when none are due
             public Action Shrink, Release;
         }
 
@@ -186,7 +189,7 @@ namespace BlockLeague.Game
         /// Draws the emptied cells of the cleared lines as ghosts of the old blocks that flash and shrink away, left to right
         /// (columns bottom to top). <paramref name="before"/> is only read during this call.
         /// </summary>
-        public void Wave(Board before, IReadOnlyList<Line> lines, float delay)
+        public void Wave(Board before, IReadOnlyList<Line> lines, float delay, float burstStrength = 0f)
         {
             if (before == null || lines == null || lines.Count == 0 || _board == null || Look == null || _board.Columns == 0) return;
             EnsureRoot();
@@ -225,7 +228,7 @@ namespace BlockLeague.Game
                 int sport = before.InBounds(p) ? before.Get(p) : Board.Empty;
                 if (sport == Board.Empty && placedNow) sport = PlacedSportAt(p);
                 if (sport == Board.Empty || _board.IsFilled(p)) continue;
-                Spawn(ci, p, sport, delay + stagger * _order[ci]);
+                Spawn(ci, p, sport, delay + stagger * _order[ci], burstStrength);
             }
         }
 
@@ -256,7 +259,7 @@ namespace BlockLeague.Game
             _root = go.transform;
         }
 
-        private void Spawn(int ci, CellPos p, int sport, float delay)
+        private void Spawn(int ci, CellPos p, int sport, float delay, float burstStrength)
         {
             if (_ghostAt[ci] != null && _ghostAt[ci].Live) ReleaseGhost(_ghostAt[ci]); // a second clear over the same cell
             var g = Rent();
@@ -267,6 +270,9 @@ namespace BlockLeague.Game
             g.Pos = p;
             g.Index = ci;
             g.Live = true;
+            g.Sport = sport;
+            g.BurstStrength = burstStrength;
+            g.BurstIn = burstStrength > 0f && Effects != null ? delay : -1f;
             _ghostAt[ci] = g;
             _live++;
 
@@ -326,6 +332,7 @@ namespace BlockLeague.Game
         {
             if (!g.Live) return;
             g.Live = false;
+            g.BurstIn = -1f;
             _live--;
             if (g.Index >= 0 && g.Index < _ghostAt.Length && _ghostAt[g.Index] == g) _ghostAt[g.Index] = null;
             g.Index = -1;
@@ -334,6 +341,21 @@ namespace BlockLeague.Game
             Tween.KillAll(g.Flash);
             g.Main.enabled = false;
             g.Flash.enabled = false;
+        }
+
+        /// <summary>Fires each cell's particles when its flash starts, so the burst travels along with the wave.</summary>
+        private void UpdateBursts(float dt)
+        {
+            if (_live == 0 || Effects == null || _board == null) return;
+            for (int i = 0; i < _ghosts.Count; i++)
+            {
+                var g = _ghosts[i];
+                if (!g.Live || g.BurstIn < 0f) continue;
+                g.BurstIn -= dt;
+                if (g.BurstIn > 0f) continue;
+                g.BurstIn = -1f;
+                Effects.BurstCell(ParticleKind.Burst, _board.CellToWorld(g.Pos), g.BurstStrength, g.Sport);
+            }
         }
 
         /// <summary>Drops every ghost whose cell holds a real block again.</summary>
@@ -469,6 +491,7 @@ namespace BlockLeague.Game
         public void Step(float dt)
         {
             SweepGhosts();
+            UpdateBursts(dt);
             UpdateBounce(dt);
             UpdateSlots(dt);
         }
