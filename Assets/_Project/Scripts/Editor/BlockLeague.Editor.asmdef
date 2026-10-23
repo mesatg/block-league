@@ -4,6 +4,7 @@
     "references": [
         "BlockLeague.Core",
         "BlockLeague.Art",
+        "BlockLeague.Sound",
         "BlockLeague.Data",
         "BlockLeague.Game",
         "BlockLeague.UI",
