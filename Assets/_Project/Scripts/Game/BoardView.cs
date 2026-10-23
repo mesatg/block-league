@@ -80,6 +80,39 @@ namespace BlockLeague.Game
 
         public Sprite GetCellSprite(CellPos p) => _cells[p.Y * _board.Width + p.X].sprite;
 
+        /// <summary>Tint of a drawn cell (for tests).</summary>
+        public Color GetCellColor(CellPos p) => _cells[p.Y * _board.Width + p.X].color;
+
+        /// <summary>Local scale of a drawn cell (for tests).</summary>
+        public Vector3 GetCellScale(CellPos p) => _cells[p.Y * _board.Width + p.X].transform.localScale;
+
+        /// <summary>Sorting order of the cells the board draws; ghosts of cleared blocks go one above.</summary>
+        public int GhostSortingOrder => FilledOrder + 1;
+
+        /// <summary>True when the board really holds a block there now (the true state, whatever is still animating).</summary>
+        public bool IsFilled(CellPos p) => _board != null && _board.InBounds(p) && _board.Get(p) != Board.Empty;
+
+        /// <summary>The scale a cell rests at: its sprite fitted to a cell.</summary>
+        public Vector3 CellBaseScale(CellPos p) => FittedScale(_cells[p.Y * _board.Width + p.X].sprite);
+
+        /// <summary>Scale a sprite needs to cover one cell (with the inset for placeholder squares).</summary>
+        public Vector3 FittedScale(Sprite sprite)
+        {
+            float size = _look.CellScale(sprite, cellInset);
+            var bounds = sprite.bounds.size;
+            return new Vector3(size / bounds.x, size / bounds.y, 1f);
+        }
+
+        /// <summary>Squashes a cell's transform around its resting scale (animation only; sprite and colour stay untouched).</summary>
+        public void SquashCell(CellPos p, float x, float y)
+        {
+            var rest = CellBaseScale(p);
+            _cells[p.Y * _board.Width + p.X].transform.localScale = new Vector3(rest.x * x, rest.y * y, 1f);
+        }
+
+        /// <summary>Puts a cell's transform back at exactly its resting scale.</summary>
+        public void ResetCellScale(CellPos p) => _cells[p.Y * _board.Width + p.X].transform.localScale = CellBaseScale(p);
+
         public Vector3 CellToWorld(CellPos p) => Origin + new Vector3(p.X + 0.5f, p.Y + 0.5f, 0f);
 
         public bool TryWorldToCell(Vector3 world, out CellPos p)

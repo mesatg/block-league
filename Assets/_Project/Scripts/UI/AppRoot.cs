@@ -85,6 +85,7 @@ namespace BlockLeague.UI
         public AudioController Audio { get; private set; }
         public EffectsController Effects { get; private set; }
         public FeelPlayer Feel { get; private set; }
+        public BoardAnimator BoardAnimator { get; private set; }
         public GameController Game => game;
 
         public SplashScreen Splash { get; private set; }
@@ -132,6 +133,11 @@ namespace BlockLeague.UI
             Effects.SportColors = game.SportColors;
             Feel = gameObject.AddComponent<FeelPlayer>();
             Feel.Init(this, feel, Audio, Effects, Haptics);
+            BoardAnimator = new GameObject("BoardAnimator").AddComponent<BoardAnimator>();
+            BoardAnimator.transform.SetParent(transform, false);
+            BoardAnimator.Init(game.BoardView, game.trayView, game.Look, feel, game);
+            BoardAnimator.Effects = Effects;
+            Feel.Animator = BoardAnimator;
 
             game.ReviveOffered += () => Router.ShowPopup(Revive);
             game.GameFinished += ShowResults;

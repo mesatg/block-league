@@ -16,6 +16,9 @@ namespace BlockLeague.Game
 
         public float TrayScale => trayScale;
 
+        /// <summary>A piece was put back in its slot at tray size (any move animation of it must stop).</summary>
+        public event System.Action<int> ReturnedHome;
+
         public void Show(IReadOnlyList<Piece?> tray, CosmeticLook look)
         {
             for (int i = 0; i < _pieces.Length; i++)
@@ -59,12 +62,16 @@ namespace BlockLeague.Game
             return -1;
         }
 
+        /// <summary>Where a piece's transform sits when it rests in its slot at tray size.</summary>
+        public Vector3 HomePosition(int index) => SlotCenter(index) - Get(index).LocalCenter * trayScale;
+
         public void ReturnHome(int index)
         {
             var view = Get(index);
             view.transform.localScale = Vector3.one * trayScale;
-            view.transform.position = SlotCenter(index) - view.LocalCenter * trayScale;
+            view.transform.position = HomePosition(index);
             view.SetDragging(false);
+            ReturnedHome?.Invoke(index);
         }
     }
 }

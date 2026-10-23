@@ -27,6 +27,15 @@ namespace BlockLeague.Game
         public int ActivePointerId { get; private set; } = NoPointer;
         public int DraggedSlot => _slot;
 
+        /// <summary>World point the held piece's shape is centred on (finger plus lift); valid while dragging.</summary>
+        public Vector3 HeldCenter { get; private set; }
+
+        /// <summary>
+        /// True when a listener (the BoardAnimator) glides a rejected piece back itself on <see cref="DropRejected"/>;
+        /// otherwise the piece snaps home at once.
+        /// </summary>
+        public bool SmoothReturn { get; set; }
+
         /// <summary>A piece was picked up from the tray.</summary>
         public event System.Action DragStarted;
 
@@ -106,9 +115,11 @@ namespace BlockLeague.Game
             if (!IsDragging || pointerId != ActivePointerId) return;
 
             var view = trayView.Get(_slot);
-            view.transform.position = PieceCornerFor(view, screen);
+            HeldCenter = ScreenToWorld(screen) + new Vector3(0f, liftCells, 0f);
+            // The piece may still be popping up from its tray size: keep its centre on the finger at whatever scale it has now.
+            view.transform.position = HeldCenter - view.LocalCenter * view.transform.localScale.x;
             var piece = view.Piece;
-            var origin = OriginFor(view.transform.position);
+            var origin = OriginFor(HeldCenter - view.LocalCenter);
             boardView.ShowPreview(piece.Shape, piece.Sport, origin, game.Session.Board.CanPlace(piece.Shape, origin));
         }
 
@@ -118,13 +129,13 @@ namespace BlockLeague.Game
 
             MoveDrag(pointerId, screen);
             int slot = _slot;
-            var origin = OriginFor(trayView.Get(slot).transform.position);
+            var origin = OriginFor(HeldCenter - trayView.Get(slot).LocalCenter);
             _slot = -1;
             ActivePointerId = NoPointer;
             boardView.ClearPreview();
 
             bool placed = game.TryPlaceFromTray(slot, origin);
-            if (!placed) trayView.ReturnHome(slot);
+            if (!placed && !SmoothReturn) trayView.ReturnHome(slot);
             DragEnded?.Invoke();
             if (!placed) DropRejected?.Invoke(slot);
         }
@@ -138,12 +149,6 @@ namespace BlockLeague.Game
             var corner = boardView.Origin + new Vector3(origin.X, origin.Y, 0f);
             var finger = corner + new Vector3(shape.Width / 2f, shape.Height / 2f, 0f) - new Vector3(0f, liftCells, 0f);
             return worldCamera.WorldToScreenPoint(finger);
-        }
-
-        private Vector3 PieceCornerFor(PieceView view, Vector2 screen)
-        {
-            var finger = ScreenToWorld(screen);
-            return finger + new Vector3(0f, liftCells, 0f) - view.LocalCenter;
         }
 
         private CellPos OriginFor(Vector3 corner)
