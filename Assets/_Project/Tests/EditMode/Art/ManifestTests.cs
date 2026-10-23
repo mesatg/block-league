@@ -25,7 +25,9 @@ namespace BlockLeague.Art.Tests
             foreach (var key in new[] { ArtKeys.CellEmpty, ArtKeys.BoardFrame, ArtKeys.LineGlow, ArtKeys.Panel, ArtKeys.Card,
                          ArtKeys.Pill, ArtKeys.Circle, ArtKeys.LogoMark, ArtKeys.SplashSmoke, ArtKeys.SplashCrescent })
                 Assert.IsTrue(keys.Contains(key), key);
-            Assert.AreEqual(59, Build().Count);
+            foreach (var fx in EffectPainter.Names)
+                Assert.IsTrue(keys.Contains(ArtKeys.Fx(fx)), fx);
+            Assert.AreEqual(70, Build().Count);
         }
 
         [Test]

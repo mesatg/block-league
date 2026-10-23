@@ -26,6 +26,25 @@ namespace BlockLeague.Art
             _px = new byte[width * height * 4];
         }
 
+        /// <summary>A canvas holding <paramref name="rgba"/> (width x height x 4 bytes, first row = top of the image).</summary>
+        public static RgbaCanvas FromRgbaTopDown(byte[] rgba, int width, int height)
+        {
+            if (rgba == null || rgba.Length != width * height * 4) throw new ArgumentException("Pixel data does not match the size.", nameof(rgba));
+            var c = new RgbaCanvas(width, height);
+            int stride = width * 4;
+            for (int y = 0; y < height; y++)
+                Buffer.BlockCopy(rgba, y * stride, c._px, (height - 1 - y) * stride, stride);
+            return c;
+        }
+
+        /// <summary>Makes every pixel of the rectangle (bottom-left x,y; clipped to the canvas) fully transparent.</summary>
+        public void ClearRect(int x, int y, int w, int h)
+        {
+            for (int py = Math.Max(0, y); py < Math.Min(Height, y + h); py++)
+                for (int px = Math.Max(0, x); px < Math.Min(Width, x + w); px++)
+                    Array.Clear(_px, (py * Width + px) * 4, 4);
+        }
+
         public ArtColor Get(int x, int y)
         {
             int i = Index(x, y);

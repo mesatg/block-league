@@ -737,6 +737,28 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Splash_UsesCrescentFreeWordmark_CrescentHiddenBefore1_2s()
+        {
+            AppRoot.SkipSplash = false;
+            SeedReturningPlayer();
+            yield return Launch();
+            Assert.IsNotNull(_app.splashWordmark, "the scene assigns the crescent-free wordmark");
+            Assert.AreSame(_app.splashWordmark, _app.Splash.WordmarkSprite);
+            Assert.AreNotSame(_app.wordmark, _app.Splash.WordmarkSprite);
+            StringAssert.Contains("nocrescent", _app.Splash.WordmarkSprite.name);
+
+            _app.Splash.Seek(1.0f);
+            Assert.AreEqual(0f, _app.Splash.CrescentScale, 0.0001f, "no crescent before 1.2 s");
+            _app.Splash.Seek(1.19f);
+            Assert.AreEqual(0f, _app.Splash.CrescentScale, 0.0001f);
+            _app.Splash.Seek(1.3f);
+            Assert.Greater(_app.Splash.CrescentScale, 0.5f, "crescent appears from 1.2 s");
+            _app.Splash.Seek(1.45f);
+            Assert.AreEqual(1f, _app.Splash.CrescentScale, 0.001f);
+            _app.Splash.Skip();
+        }
+
+        [UnityTest]
         public IEnumerator Splash_EndsWithin2_6Seconds()
         {
             AppRoot.SkipSplash = false;

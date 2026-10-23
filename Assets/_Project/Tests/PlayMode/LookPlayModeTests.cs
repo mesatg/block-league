@@ -222,5 +222,21 @@ namespace BlockLeague.Game.Tests
             Assert.AreEqual(0f, view.GetPreviewRotation(new CellPos(3, 0)), 0.01f, "crossing cell keeps the row glow, drawn once");
             Assert.AreEqual(-1f, view.GetPreviewRotation(new CellPos(5, 5)), "no preview elsewhere");
         }
+
+        [UnityTest]
+        public IEnumerator LineGlow_IsSoft()
+        {
+            yield return Launch();
+            var cells = new int[64];
+            for (int i = 0; i < cells.Length; i++) cells[i] = Board.Empty;
+            for (int x = 1; x < 8; x++) cells[x] = 0;
+            var view = _game.BoardView;
+            view.Bind(Board.FromArray(8, 8, cells), _game.Look);
+            view.ShowPreview(PieceShape.FromRows("dot", 1, "#"), 0, new CellPos(0, 0), true);
+            float alpha = view.GetPreviewAlpha(new CellPos(4, 0));
+            Assert.AreEqual(BoardView.LineGlowAlpha, alpha, 0.001f);
+            Assert.LessOrEqual(alpha, 0.5f, "glow renderer alpha");
+            Assert.Greater(alpha, 0f);
+        }
     }
 }

@@ -31,6 +31,21 @@ namespace BlockLeague.UI
         private static readonly Vector2 CrescentOffset = new Vector2(4687.9f / 6621f - 0.5f, 0.5f - 275.6f / 1314f);
         private const float CrescentSize = 34f; // 251 / 1314 of the wordmark height, a hair larger so it covers the PNG's dot
 
+        /// <summary>
+        /// The crescent's bounding box (bottom-left origin, y up) in the pixels of the wordmark PNG, padded by
+        /// <paramref name="pad"/>: the area to clear from the PNG so the overlay is the only crescent before 1.2 s.
+        /// </summary>
+        public static RectInt CrescentPixelBox(int pngWidth, int pngHeight, int pad)
+        {
+            float k = pngWidth / WordmarkWidth; // PNG pixels per splash unit
+            float cx = pngWidth * 0.5f + CrescentOffset.x * WordmarkWidth * k;
+            float cy = pngHeight * 0.5f + CrescentOffset.y * WordmarkHeight * k;
+            float half = CrescentSize * 0.5f * k + pad;
+            int x0 = Mathf.Max(0, Mathf.FloorToInt(cx - half)), x1 = Mathf.Min(pngWidth, Mathf.CeilToInt(cx + half));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt(cy - half)), y1 = Mathf.Min(pngHeight, Mathf.CeilToInt(cy + half));
+            return new RectInt(x0, y0, x1 - x0, y1 - y0);
+        }
+
         private static readonly Color SmokeColor = new Color(0.62f, 0.62f, 0.6f, 1f);
 
         private readonly RectTransform[] _puffs = new RectTransform[Puffs];
@@ -51,6 +66,10 @@ namespace BlockLeague.UI
         public float FlashAlpha => _flash.color.a;
         /// <summary>Alpha of the closing overlay in the Home colour (0 until 2.2 s, 1 at the end).</summary>
         public float FadeAlpha => _fade.color.a;
+        /// <summary>The sprite the wordmark image shows (the crescent-free one when the app has it).</summary>
+        public Sprite WordmarkSprite => _logo.sprite;
+        /// <summary>Scale of the red crescent overlay: 0 until 1.2 s, then pops up and settles at 1.</summary>
+        public float CrescentScale => _crescent.rectTransform.localScale.x;
 
         protected override void Build()
         {
@@ -68,7 +87,7 @@ namespace BlockLeague.UI
                 _puffs[i].anchorMin = _puffs[i].anchorMax = new Vector2(0.5f, 0.5f);
             }
 
-            _logo = UiFactory.Image(Content, "Wordmark", App.wordmark, new Color(1f, 1f, 1f, 0f));
+            _logo = UiFactory.Image(Content, "Wordmark", App.splashWordmark != null ? App.splashWordmark : App.wordmark, new Color(1f, 1f, 1f, 0f));
             _logo.raycastTarget = false;
             UiFactory.At(_logo, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(WordmarkWidth, WordmarkHeight));
 

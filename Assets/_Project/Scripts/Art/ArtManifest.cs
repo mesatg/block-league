@@ -72,6 +72,12 @@ namespace BlockLeague.Art
                 list.Add(Entry(ArtKeys.Icon(icon), $"{UiFolder}icon_{icon}.png", ArtAtlas.Ui, () => IconPainter.Paint(name)));
             }
 
+            foreach (var fx in EffectPainter.Names)
+            {
+                string name = fx;
+                list.Add(Entry(ArtKeys.Fx(fx), $"{GameFolder}fx_{fx}.png", ArtAtlas.Game, () => EffectPainter.Paint(name)));
+            }
+
             list.Add(Entry(ArtKeys.LogoMark, UiFolder + "logo_mark.png", ArtAtlas.Ui, () => LogoMarkPainter.Paint(256)));
             list.Add(Entry(ArtKeys.SplashSmoke, UiFolder + "splash_smoke.png", ArtAtlas.Ui, () => SplashPainter.Smoke()));
             list.Add(Entry(ArtKeys.SplashCrescent, UiFolder + "splash_crescent.png", ArtAtlas.Ui, () => SplashPainter.Crescent()));

@@ -102,6 +102,61 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void Generate_IncludesFxInGameAtlas()
+        {
+            ArtGenerator.Generate(Root);
+            var atlas = AssetDatabase.LoadAssetAtPath<UnityEngine.U2D.SpriteAtlas>(GameAtlasPath);
+            foreach (var name in EffectPainter.Names)
+            {
+                var sprite = LoadLibrary().Get(ArtKeys.Fx(name));
+                Assert.IsNotNull(sprite, name);
+                Assert.IsTrue(AssetDatabase.GetAssetPath(sprite).StartsWith("Assets/_Project/Art/Generated/Game/"), name);
+                Assert.IsTrue(atlas.CanBindTo(sprite), name + " must pack into the GameAtlas");
+            }
+        }
+
+        static Color32[] LoadPixels(string path, out int width, out int height)
+        {
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            Assert.IsTrue(ImageConversion.LoadImage(tex, File.ReadAllBytes(Path.Combine(Root, path)), false), path);
+            width = tex.width;
+            height = tex.height;
+            var px = tex.GetPixels32();
+            UnityEngine.Object.DestroyImmediate(tex);
+            return px;
+        }
+
+        [Test]
+        public void NoCrescentWordmark_CrescentBoxTransparent_RestUnchanged()
+        {
+            SplashWordmarkBuilder.Build();
+            var src = LoadPixels(SplashWordmarkBuilder.SourcePath, out int w, out int h);
+            var dst = LoadPixels(SplashWordmarkBuilder.OutputPath, out int w2, out int h2);
+            Assert.AreEqual((w, h), (w2, h2));
+            var box = BlockLeague.UI.SplashScreen.CrescentPixelBox(w, h, SplashWordmarkBuilder.Padding);
+            Assert.Greater(box.width, 30);
+
+            bool crescentWasThere = false;
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    var a = src[y * w + x];
+                    var b = dst[y * w + x];
+                    if (box.Contains(new Vector2Int(x, y)))
+                    {
+                        Assert.AreEqual(0, b.a, $"{x},{y} inside the crescent box");
+                        if (a.a > 128 && a.r > 150 && a.g < 100) crescentWasThere = true;
+                    }
+                    else
+                    {
+                        Assert.AreEqual(a, b, $"{x},{y} outside the box must not change");
+                        Assert.IsFalse(b.a > 128 && b.r > 150 && b.g < 100, $"{x},{y} red pixel left outside the box");
+                    }
+                }
+            Assert.IsTrue(crescentWasThere, "the box must cover the red crescent of the source");
+        }
+
+        [Test]
         public void Importers_PackedSourcesUncompressed_FieldsAstc()
         {
             ArtGenerator.Generate(Root);

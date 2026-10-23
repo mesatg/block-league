@@ -15,6 +15,9 @@ namespace BlockLeague.Game
         [Tooltip("How far the frame reaches beyond the board on every side, in cells.")]
         public float frameMargin = 0.3f;
 
+        /// <summary>Opacity of the glow on rows/columns the previewed piece would complete; soft enough to read the icons under it.</summary>
+        public const float LineGlowAlpha = 0.45f;
+
         private const int FrameOrder = -3, FieldOrder = -2, EmptyOrder = -1, FilledOrder = 0, PreviewOrder = 1;
 
         private Board _board;
@@ -89,18 +92,19 @@ namespace BlockLeague.Game
             var trial = _board.Clone();
             trial.Place(new Piece(shape, sport), origin);
             var glow = _look.Glow;
+            var glowTint = new Color(1f, 1f, 1f, LineGlowAlpha);
             var lines = FullLines(trial);
             // Rows first, so a cell where a row and a column cross keeps the row's horizontal glow (one glow, no blob).
             foreach (var line in lines)
                 if (line.IsRow)
                     for (int i = 0; i < _board.Width; i++)
-                        Highlight(new CellPos(i, line.Index), glow, Color.white, 0f);
+                        Highlight(new CellPos(i, line.Index), glow, glowTint, 0f);
             foreach (var line in lines)
                 if (!line.IsRow)
                     for (int i = 0; i < _board.Height; i++)
                     {
                         var p = new CellPos(line.Index, i);
-                        if (!_preview[p.Y * _board.Width + p.X].enabled) Highlight(p, glow, Color.white, 90f);
+                        if (!_preview[p.Y * _board.Width + p.X].enabled) Highlight(p, glow, glowTint, 90f);
                     }
 
             var block = _look.Block(sport);
@@ -114,6 +118,13 @@ namespace BlockLeague.Game
         {
             var r = _preview[p.Y * _board.Width + p.X];
             return r.enabled ? r.transform.localEulerAngles.z : -1f;
+        }
+
+        /// <summary>Alpha of the preview sprite on a cell, or -1 when none is shown there (for tests).</summary>
+        public float GetPreviewAlpha(CellPos p)
+        {
+            var r = _preview[p.Y * _board.Width + p.X];
+            return r.enabled ? r.color.a : -1f;
         }
 
         public void ClearPreview()

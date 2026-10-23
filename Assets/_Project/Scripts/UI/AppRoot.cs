@@ -57,6 +57,8 @@ namespace BlockLeague.UI
         public PlatformConfig platform;
         [Tooltip("Dream Ninja wordmark for the splash (light version, for dark backgrounds).")]
         public Sprite wordmark;
+        [Tooltip("The same wordmark without the red crescent, so the splash can pop it in at 1.2 s; falls back to the wordmark.")]
+        public Sprite splashWordmark;
         [Tooltip("Lilita One: titles, buttons and the score.")]
         public TMPro.TMP_FontAsset titleFont;
         [Tooltip("Nunito: body text.")]

@@ -119,6 +119,28 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: dcaef64b56590054f800dbf09d786b7c, type: 3}
   - key: icon/vibrate
     sprite: {fileID: 21300000, guid: d5d9a112fda34d147aad36ccaa5d6142, type: 3}
+  - key: fx/spark
+    sprite: {fileID: 21300000, guid: 7bcde9a37b8a3a44986b0d6dbced3ce3, type: 3}
+  - key: fx/star
+    sprite: {fileID: 21300000, guid: 9625ed87747b3264892a154cc6d1cc4b, type: 3}
+  - key: fx/confetti_a
+    sprite: {fileID: 21300000, guid: ee9176ab08b1d204fabe741e317f03a6, type: 3}
+  - key: fx/confetti_b
+    sprite: {fileID: 21300000, guid: 955b8d95fd4e2a149baa75edad92979b, type: 3}
+  - key: fx/confetti_c
+    sprite: {fileID: 21300000, guid: 5fc5553ab87c1aa4db7de0b03e23ca70, type: 3}
+  - key: fx/dust
+    sprite: {fileID: 21300000, guid: f7fd69213f15c84418b7ea571c73db64, type: 3}
+  - key: fx/trail
+    sprite: {fileID: 21300000, guid: 059bfa4d0f9aaa841ab455ee43fa0894, type: 3}
+  - key: fx/net
+    sprite: {fileID: 21300000, guid: fd6d0d490cb85844db5d3e0a4a4aab1e, type: 3}
+  - key: fx/hoop
+    sprite: {fileID: 21300000, guid: 59e0f6fff2df04f4abdccc0e82df9bbd, type: 3}
+  - key: fx/flash
+    sprite: {fileID: 21300000, guid: 2050e78fce2009442bad21c26f1675f3, type: 3}
+  - key: fx/ring
+    sprite: {fileID: 21300000, guid: 00f1a45cc756a4142b1b464f9f1e0d29, type: 3}
   - key: logo/mark
     sprite: {fileID: 21300000, guid: d198cd32998522a4fb50b4e40716f999, type: 3}
   - key: splash/smoke

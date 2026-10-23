@@ -23,5 +23,8 @@ namespace BlockLeague.Art
 
         /// <summary>Icon names: coin, coins, crown, gear, pause, play, home, restart, heart, lock, check, close, ad, gift, sound, music, vibrate.</summary>
         public static string Icon(string name) => $"icon/{name}";
+
+        /// <summary>Effect sprite names: spark, star, confetti_a, confetti_b, confetti_c, dust, trail, net, hoop, flash, ring.</summary>
+        public static string Fx(string name) => $"fx/{name}";
     }
 }

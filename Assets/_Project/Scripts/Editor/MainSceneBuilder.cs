@@ -78,6 +78,7 @@ namespace BlockLeague.Editor
             app.titleFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetBuilder.TitleAssetPath);
             app.bodyFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetBuilder.BodyAssetPath);
             app.wordmark = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Brand/dreamninja-wordmark-light-1024.png");
+            app.splashWordmark = AssetDatabase.LoadAssetAtPath<Sprite>(SplashWordmarkBuilder.OutputPath);
 
             drag.worldCamera = camera;
             drag.game = game;
