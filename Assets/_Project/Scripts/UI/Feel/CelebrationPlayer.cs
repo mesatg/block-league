@@ -22,11 +22,15 @@ namespace BlockLeague.UI
         private const float BigScale = 1.2f, LongTextScale = 1.1f; // a text that fills the board would run off the screen at 1.2
         private const int BigSize = 128;
         private const float BigY = 260f;
-        private const int MaxCoins = 10, MaxScoreFlies = 4, ConfettiCount = 56;
+        private const int MaxCoins = 10, MaxScoreFlies = 4, BurstConfetti = 56, ConfettiCount = 90; // the extra pieces only join the Clean Sheet rain
+        private const float RainbowCycleSeconds = 0.6f, WaveSeconds = 0.9f, FirePulseSeconds = 0.6f;
 
         private static readonly Color White = Color.white;
         private static readonly Color ComboGold = new Color32(0xFF, 0xC5, 0x31, 0xFF);
         private static readonly Color ComboRed = new Color32(0xF0, 0x4A, 0x3E, 0xFF);
+        private static readonly Color ComboOrange = new Color32(0xFF, 0x8A, 0x1F, 0xFF);
+        private static readonly Color GoldTop = new Color32(0xFF, 0xF4, 0xB0, 0xFF), GoldBottom = new Color32(0xFF, 0xB2, 0x00, 0xFF);
+        private static readonly Color GoldOutline = new Color32(0x9A, 0x4A, 0x00, 0xFF), Navy = new Color32(0x14, 0x1A, 0x3C, 0xFF);
 
         private enum FlyKind { Score, Coin }
 
@@ -46,6 +50,7 @@ namespace BlockLeague.UI
             public bool Live;
             public Vector2 Position, Velocity;
             public float Spin, Rotation, Age, Life;
+            public float Delay, Gravity, Drag, Sway; // Delay: waiting off screen (the rain); Sway: side flutter
             public Image Image;
         }
 
@@ -64,6 +69,12 @@ namespace BlockLeague.UI
         private Vector3 _pulseRest = Vector3.one;
         private Sprite _coinSprite;
         private Sprite[] _confettiSprites;
+        private Image _glow, _edgeL, _edgeR, _comboGlow;  // the halo behind a Perfect / Clean Sheet text; the glow wave (Clean Sheet) and fire pulse (combo x6+) from the board edges
+        private float _clock;                 // runs the colour cycles
+        private bool _rainbowText, _goldText;
+        private float _waveAge = -1f, _waveSeconds, _wavePeak, _waveWidth;
+        private bool _waveFire;
+        private float _comboAge;
 
         private float _bigY = BigY;
         private bool _bigShown, _smallShown, _comboShown;
@@ -84,6 +95,18 @@ namespace BlockLeague.UI
         public bool ComboVisible => _comboShown;
         public string ComboLabel => _comboShown ? _combo.text : string.Empty;
         public Color ComboColor => _combo != null ? _combo.color : White;
+        /// <summary>The big text is a Perfect (gold face and halo).</summary>
+        public bool GoldTextActive => _bigShown && _goldText;
+        /// <summary>The big text is the Clean Sheet (per-letter colour cycle, rainbow halo).</summary>
+        public bool RainbowTextActive => _bigShown && _rainbowText;
+        /// <summary>A glow wave (Clean Sheet) or fire pulse (combo x6+) from the board edges is running.</summary>
+        public bool EdgeGlowActive => _waveAge >= 0f;
+        public bool EdgeGlowIsFire => _waveAge >= 0f && _waveFire;
+        /// <summary>0..1: how hard the last fire pulse was (grows with the combo step, capped at x13).</summary>
+        public float FirePulseStrength { get; private set; }
+        public bool MotionShowsBat => _motions != null && _motions.BatVisible;
+        public bool MotionShowsVolleyNet => _motions != null && _motions.VolleyNetVisible;
+        public bool MotionShowsContactFlash => _motions != null && _motions.ContactFlashVisible;
         public bool IsMotionPlaying => _motions != null && _motions.IsPlaying;
         public int ActiveMotionObjects => _motions != null ? _motions.ActiveObjects : 0;
         public int LiveScoreFlies => LiveFlyers(FlyKind.Score);
@@ -179,6 +202,12 @@ namespace BlockLeague.UI
                 _confetti[i].Image = image;
             }
 
+            var flashSprite = Fx(art, "flash");
+            _edgeL = NewGlow("EdgeGlowL", flashSprite);
+            _edgeR = NewGlow("EdgeGlowR", flashSprite);
+            _glow = NewGlow("TextGlow", flashSprite);
+            Canvas.willRenderCanvases += ColourLetters;
+
             _small = NewText("SmallText", BigSize * 6 / 10);
             _big = NewText("BigText", BigSize);
             _big.gameObject.SetActive(false);
@@ -187,9 +216,16 @@ namespace BlockLeague.UI
             _combo = UiFactory.At(UiFactory.Text(hud.Content, "Combo", string.Empty, 60, title: true), new Vector2(0.5f, 1f), new Vector2(0, -295), new Vector2(700, 80));
             UiFactory.Outline(_combo, new Color32(0x14, 0x1A, 0x3C, 0xFF), 0.3f);
             _combo.gameObject.SetActive(false);
+            _comboGlow = UiFactory.Image(hud.Content, "ComboGlow", flashSprite, White);
+            _comboGlow.raycastTarget = false;
+            _comboGlow.preserveAspect = false;
+            if (flashSprite == null) _comboGlow.enabled = false;
+            UiFactory.At(_comboGlow, new Vector2(0.5f, 1f), new Vector2(0, -295), new Vector2(640, 240));
+            _comboGlow.gameObject.SetActive(false);
+            _combo.transform.SetAsLastSibling(); // the glow sits behind the text
 
             _bigSettle = () => Tween.Scale(_big.rectTransform, Vector3.one, PunchSettleSeconds, Ease.OutBack);
-            _bigDone = () => { _bigShown = false; _big.gameObject.SetActive(false); };
+            _bigDone = () => { _bigShown = false; _big.gameObject.SetActive(false); EndTextStyle(); };
             _smallDone = () => { _smallShown = false; _small.gameObject.SetActive(false); };
             _pulseBack = () => { if (_pulseTarget != null) Tween.Scale(_pulseTarget, _pulseRest, 0.12f, Ease.OutCubic, 0f, _pulseDone); };
             _pulseDone = () => { if (_pulseTarget != null) _pulseTarget.localScale = _pulseRest; };
@@ -210,6 +246,17 @@ namespace BlockLeague.UI
 
         private static Sprite Fx(ArtLibrary art, string name) => art != null ? art.Get(ArtKeys.Fx(name)) : null;
 
+        private Image NewGlow(string name, Sprite sprite)
+        {
+            var image = UiFactory.Image(_layer, name, sprite, White);
+            image.raycastTarget = false;
+            image.preserveAspect = false;
+            if (sprite == null) image.enabled = false;
+            image.rectTransform.anchorMin = image.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            image.gameObject.SetActive(false);
+            return image;
+        }
+
         private TMP_Text NewText(string name, int size)
         {
             // Narrower than the board, so a long text such as "PERFECT SWISH!" shrinks to fit instead of running off the screen.
@@ -227,6 +274,7 @@ namespace BlockLeague.UI
 
         private void OnDestroy()
         {
+            Canvas.willRenderCanvases -= ColourLetters;
             if (_game != null)
             {
                 _game.MoveFeedback -= OnMoveFeedback;
@@ -276,8 +324,14 @@ namespace BlockLeague.UI
             bool perfect = text.StartsWith("PERFECT", StringComparison.Ordinal);
             bool cleanSheet = text == PraiseTable.CleanSheet;
             _big.text = text;
-            _big.color = perfect || cleanSheet ? UiTheme.Gold : White;
-            UiFactory.Outline(_big, sport >= 0 ? SportColor(sport) : (cleanSheet ? UiTheme.Accent : UiTheme.Blue), 0.35f);
+            _big.color = White;
+            _goldText = perfect;
+            _rainbowText = cleanSheet;
+            _big.enableVertexGradient = perfect; // Perfect: a gold face, light on top; Clean Sheet: the letters are coloured one by one
+            if (perfect) _big.colorGradient = new VertexGradient(GoldTop, GoldTop, GoldBottom, GoldBottom);
+            UiFactory.Outline(_big, perfect ? GoldOutline : (cleanSheet ? Navy : (sport >= 0 ? SportColor(sport) : UiTheme.Blue)), perfect ? 0.4f : 0.35f);
+            if (perfect || cleanSheet) ShowGlow(); else HideGlow();
+            if (cleanSheet) StartCleanSheetFx();
             var rt = _big.rectTransform;
             _bigY = TextRow();
             rt.anchoredPosition = new Vector2(0f, _bigY);
@@ -289,6 +343,26 @@ namespace BlockLeague.UI
             Tween.Fade(_big, 0f, FadeSeconds, Ease.OutCubic, PunchUpSeconds + PunchSettleSeconds + HoldSeconds, _bigDone);
         }
 
+        private void EndTextStyle()
+        {
+            _goldText = _rainbowText = false;
+            _big.enableVertexGradient = false;
+            HideGlow();
+        }
+
+        private void ShowGlow()
+        {
+            _glow.rectTransform.sizeDelta = new Vector2(1100f, 520f);
+            _glow.rectTransform.anchoredPosition = new Vector2(0f, _bigY);
+            _glow.rectTransform.localScale = Vector3.zero;
+            _glow.gameObject.SetActive(_glow.enabled);
+        }
+
+        private void HideGlow()
+        {
+            if (_glow != null) _glow.gameObject.SetActive(false);
+        }
+
         /// <summary>A smaller text under the big one (in the middle when alone), shown for as long as the big text would be.</summary>
         public void SmallText(string text)
         {
@@ -297,6 +371,7 @@ namespace BlockLeague.UI
             _small.text = text;
             _small.color = White;
             UiFactory.Outline(_small, UiTheme.Blue, 0.35f);
+            if (text == PraiseTable.CleanSheet) StartCleanSheetFx(); // a Clean Sheet under a sport celebration still rains
             var rt = _small.rectTransform;
             rt.anchoredPosition = new Vector2(0f, _bigShown ? _bigY - 125f : TextRow(0.5f));
             rt.localScale = Vector3.zero;
@@ -343,7 +418,12 @@ namespace BlockLeague.UI
             _combo.color = ComboColorFor(combo);
             _combo.gameObject.SetActive(true);
             _comboShown = true;
+            _comboAge = 0f;
             var rt = _combo.rectTransform;
+            rt.localEulerAngles = Vector3.zero;
+            _comboGlow.color = ComboRed * new Color(1f, 1f, 1f, 0f); // the flicker brings it up
+            _comboGlow.gameObject.SetActive(combo >= 6 && _comboGlow.enabled);
+            if (pop && combo >= 6) FirePulse(combo);
             if (pop)
             {
                 rt.localScale = Vector3.one * 1.45f;
@@ -361,7 +441,154 @@ namespace BlockLeague.UI
             Tween.KillAll(_combo);
             _comboShown = false;
             _comboValue = 0;
+            _combo.rectTransform.localEulerAngles = Vector3.zero;
             _combo.gameObject.SetActive(false);
+            if (_comboGlow != null) _comboGlow.gameObject.SetActive(false);
+        }
+
+        /// <summary>Combo x6+ on a new step: the board edges flare red-orange and the screen shakes a little; both grow with the step (capped at x13).</summary>
+        private void FirePulse(int combo)
+        {
+            float strength = Mathf.Clamp01(0.3f + 0.1f * (combo - 6));
+            FirePulseStrength = strength;
+            if (TryBoardRect(out var board))
+            {
+                _waveFire = true;
+                _waveAge = 0f;
+                _waveSeconds = FirePulseSeconds;
+                _wavePeak = 0.35f + 0.4f * strength;
+                _waveWidth = board.width * (0.35f + 0.35f * strength);
+                _edgeL.gameObject.SetActive(_edgeL.enabled);
+                _edgeR.gameObject.SetActive(_edgeR.enabled);
+            }
+            if (_app != null && _app.Effects != null) _app.Effects.Shake(0.1f + 0.25f * strength);
+        }
+
+        /// <summary>The Clean Sheet: a rainbow of confetti rains from the top of the screen and a glow sweeps in from the board edges.</summary>
+        private void StartCleanSheetFx()
+        {
+            ConfettiRain();
+            if (!TryBoardRect(out var board)) return;
+            _waveFire = false;
+            _waveAge = 0f;
+            _waveSeconds = WaveSeconds;
+            _wavePeak = 0.5f;
+            _waveWidth = board.width * 0.45f;
+            _edgeL.gameObject.SetActive(_edgeL.enabled);
+            _edgeR.gameObject.SetActive(_edgeR.enabled);
+        }
+
+        private void EndWave()
+        {
+            _waveAge = -1f;
+            if (_edgeL != null) _edgeL.gameObject.SetActive(false);
+            if (_edgeR != null) _edgeR.gameObject.SetActive(false);
+        }
+
+        private void TickWave(float dt)
+        {
+            if (_waveAge < 0f) return;
+            _waveAge += dt;
+            if (_waveAge >= _waveSeconds || !TryBoardRect(out var board))
+            {
+                EndWave();
+                return;
+            }
+            float u = _waveAge / _waveSeconds;
+            float height = board.height * 1.35f;
+            float y = board.center.y;
+            float xl, xr, alpha;
+            Color cl, cr;
+            if (_waveFire)
+            {
+                xl = board.xMin;
+                xr = board.xMax;
+                alpha = _wavePeak * (1f - u) * (1f - u);
+                float f = 0.5f + 0.5f * Mathf.Sin(_clock * 44f);
+                cl = Color.Lerp(ComboRed, ComboOrange, f);
+                cr = Color.Lerp(ComboRed, ComboOrange, 1f - f);
+            }
+            else
+            {
+                // Sweeps in from both edges towards the middle, brightest half way, in cycling colours.
+                float e = 1f - (1f - u) * (1f - u);
+                xl = Mathf.Lerp(board.xMin - 0.15f * board.width, board.center.x - 0.12f * board.width, e);
+                xr = Mathf.Lerp(board.xMax + 0.15f * board.width, board.center.x + 0.12f * board.width, e);
+                alpha = _wavePeak * Mathf.Sin(u * Mathf.PI);
+                cl = RainbowAt(_clock / RainbowCycleSeconds);
+                cr = RainbowAt(_clock / RainbowCycleSeconds + 0.5f);
+            }
+            PoseGlow(_edgeL, new Vector2(xl, y), new Vector2(_waveWidth, height), cl, alpha);
+            PoseGlow(_edgeR, new Vector2(xr, y), new Vector2(_waveWidth, height), cr, alpha);
+        }
+
+        private static void PoseGlow(Image glow, Vector2 at, Vector2 size, Color color, float alpha)
+        {
+            var rt = glow.rectTransform;
+            rt.anchoredPosition = at;
+            rt.sizeDelta = size;
+            color.a = Mathf.Clamp01(alpha);
+            glow.color = color;
+        }
+
+        /// <summary>Walks the five sport colours (and back to the first) as <paramref name="phase"/> runs 0..1.</summary>
+        private Color RainbowAt(float phase)
+        {
+            phase -= Mathf.Floor(phase);
+            float x = phase * 5f;
+            int a = Mathf.Min(4, (int)x);
+            return Color.Lerp(SportColor(a), SportColor((a + 1) % 5), x - a);
+        }
+
+        private void TickTextStyle()
+        {
+            if (!_bigShown || !_glow.gameObject.activeSelf) return;
+            // The halo follows the big text's punch and fade and breathes.
+            float fade = _big.color.a;
+            Color c = _goldText ? GoldBottom : RainbowAt(_clock / RainbowCycleSeconds);
+            PoseGlow(_glow, _big.rectTransform.anchoredPosition, _glow.rectTransform.sizeDelta, c, fade * (0.5f + 0.15f * Mathf.Sin(_clock * 11f)));
+            _glow.rectTransform.localScale = _big.rectTransform.localScale;
+        }
+
+        // After TextMeshPro has rebuilt its mesh for the frame, paints the Clean Sheet letters one by one.
+        private void ColourLetters()
+        {
+            if (!_rainbowText || !_bigShown || _big == null || !_big.gameObject.activeInHierarchy) return;
+            var info = _big.textInfo;
+            if (info == null || info.characterCount == 0 || info.meshInfo == null) return;
+            byte a = (byte)Mathf.RoundToInt(255f * _big.color.a);
+            int count = Mathf.Min(info.characterCount, info.characterInfo.Length);
+            for (int i = 0; i < count; i++)
+            {
+                var ch = info.characterInfo[i];
+                if (!ch.isVisible) continue;
+                Color32 c = RainbowAt(_clock / RainbowCycleSeconds - i * 0.09f);
+                c.a = a;
+                var colors = info.meshInfo[ch.materialReferenceIndex].colors32;
+                int v = ch.vertexIndex;
+                if (colors == null || v + 3 >= colors.Length) continue;
+                colors[v] = colors[v + 1] = colors[v + 2] = colors[v + 3] = c;
+            }
+            _big.UpdateVertexData(TMP_VertexDataUpdateFlags.Colors32);
+        }
+
+        /// <summary>x6+ burns: the text flickers between red and orange and jitters a little once its pop is over.</summary>
+        private void TickCombo(float dt)
+        {
+            if (!_comboShown || _comboValue < 6) return;
+            _comboAge += dt;
+            float f = 0.5f + 0.25f * Mathf.Sin(_clock * 41f) + 0.25f * Mathf.Sin(_clock * 23.7f + 1.3f);
+            var c = Color.Lerp(ComboRed, ComboOrange, f);
+            c.a = _combo.color.a;
+            _combo.color = c;
+            var glow = Color.Lerp(ComboOrange, ComboGold, 1f - f); // lighter than the text, so the red letters stay readable on it
+            glow.a = 0.42f * (0.75f + 0.25f * Mathf.Sin(_clock * 33f)) * c.a;
+            _comboGlow.color = glow;
+            if (_comboAge < 0.25f) return; // the pop tween owns the scale until then
+            float jitter = 1.12f + 0.05f * Mathf.Sin(_clock * 47f) + 0.03f * Mathf.Sin(_clock * 29f + 2f);
+            var rt = _combo.rectTransform;
+            rt.localScale = new Vector3(jitter, jitter, 1f);
+            rt.localEulerAngles = new Vector3(0f, 0f, 2f * Mathf.Sin(_clock * 37f));
         }
 
         private void OnMovePlayed(PlaceOutcome outcome)
@@ -392,7 +619,7 @@ namespace BlockLeague.UI
             if (!TryBoardRect(out var rect)) return;
             var board = _game.BoardView;
             var center = board.Origin + new Vector3(board.Columns / 2f, board.Rows / 2f, 0f);
-            _motions.Play(sport, perfect, rect, _layer.rect, center);
+            _motions.Play(sport, perfect, rect, _layer.rect, center, board.Columns / rect.width);
         }
 
         /// <summary>The board's rectangle in the layer's coordinates.</summary>
@@ -595,7 +822,7 @@ namespace BlockLeague.UI
         {
             if (_confetti == null) return;
             var rect = _top.rect;
-            for (int i = 0; i < _confetti.Length; i++)
+            for (int i = 0; i < BurstConfetti; i++)
             {
                 ref var p = ref _confetti[i];
                 if (p.Image == null || p.Image.sprite == null) continue;
@@ -608,6 +835,10 @@ namespace BlockLeague.UI
                 p.Rotation = UnityEngine.Random.value * 360f;
                 p.Age = 0f;
                 p.Life = Mathf.Lerp(2.0f, 2.9f, UnityEngine.Random.value);
+                p.Delay = 0f;
+                p.Gravity = 2600f;
+                p.Drag = 0.9f;
+                p.Sway = 0f;
                 p.Live = true;
                 var c = ConfettiColor(i, gold);
                 p.Image.color = c;
@@ -615,6 +846,34 @@ namespace BlockLeague.UI
                 p.Image.rectTransform.sizeDelta = new Vector2(size, size);
                 p.Image.rectTransform.anchoredPosition = p.Position;
                 p.Image.gameObject.SetActive(true);
+            }
+        }
+
+        /// <summary>Confetti in all five sport colours falls from the top edge, spread over the whole width and over about a second.</summary>
+        public void ConfettiRain()
+        {
+            if (_confetti == null) return;
+            var rect = _top.rect;
+            for (int i = 0; i < _confetti.Length; i++)
+            {
+                ref var p = ref _confetti[i];
+                if (p.Image == null || p.Image.sprite == null) continue;
+                p.Position = new Vector2(Mathf.Lerp(rect.xMin, rect.xMax, UnityEngine.Random.value), rect.yMax + Mathf.Lerp(40f, 120f, UnityEngine.Random.value));
+                p.Velocity = new Vector2(Mathf.Lerp(-80f, 80f, UnityEngine.Random.value), -Mathf.Lerp(900f, 1500f, UnityEngine.Random.value));
+                p.Spin = Mathf.Lerp(-540f, 540f, UnityEngine.Random.value);
+                p.Rotation = UnityEngine.Random.value * 360f;
+                p.Age = 0f;
+                p.Life = Mathf.Lerp(2.4f, 3.2f, UnityEngine.Random.value);
+                p.Delay = UnityEngine.Random.value * 0.8f;
+                p.Gravity = 700f;
+                p.Drag = 0f;
+                p.Sway = Mathf.Lerp(30f, 90f, UnityEngine.Random.value);
+                p.Live = true;
+                p.Image.color = ConfettiColor(i, false);
+                float size = Mathf.Lerp(38f, 64f, UnityEngine.Random.value);
+                p.Image.rectTransform.sizeDelta = new Vector2(size, size);
+                p.Image.rectTransform.anchoredPosition = p.Position;
+                p.Image.gameObject.SetActive(false); // appears when its delay is over
             }
         }
 
@@ -638,6 +897,13 @@ namespace BlockLeague.UI
             {
                 ref var p = ref _confetti[i];
                 if (!p.Live) continue;
+                if (p.Delay > 0f)
+                {
+                    p.Delay -= dt;
+                    if (p.Delay > 0f) continue;
+                    p.Delay = 0f;
+                    p.Image.gameObject.SetActive(true);
+                }
                 p.Age += dt;
                 if (p.Age >= p.Life)
                 {
@@ -645,9 +911,11 @@ namespace BlockLeague.UI
                     p.Image.gameObject.SetActive(false);
                     continue;
                 }
-                p.Velocity.y -= 2600f * dt;
-                p.Velocity.x *= 1f - Mathf.Min(1f, 0.9f * dt);
+                p.Velocity.y -= p.Gravity * dt;
+                if (p.Gravity < 1000f) p.Velocity.y = Mathf.Max(p.Velocity.y, -1700f); // the rain flutters down at a steady speed
+                p.Velocity.x *= 1f - Mathf.Min(1f, p.Drag * dt);
                 p.Position += p.Velocity * dt;
+                if (p.Sway > 0f) p.Position.x += Mathf.Sin(p.Age * 5f + p.Rotation * 0.05f) * p.Sway * dt;
                 p.Rotation += p.Spin * dt;
                 var rt = p.Image.rectTransform;
                 rt.anchoredPosition = p.Position;
@@ -672,9 +940,13 @@ namespace BlockLeague.UI
                 _resync = false;
                 SyncCombo();
             }
+            _clock += dt;
             _motions.Tick(dt);
             TickFlyers(dt);
             TickConfetti(dt);
+            TickWave(dt);
+            TickTextStyle();
+            TickCombo(dt);
         }
 
         /// <summary>Stops everything and leaves nothing on screen: texts, combo, motion, flies, confetti, and the pulses they caused.</summary>
@@ -687,6 +959,8 @@ namespace BlockLeague.UI
             _bigShown = _smallShown = false;
             _big.gameObject.SetActive(false);
             _small.gameObject.SetActive(false);
+            EndTextStyle();
+            EndWave();
             HideCombo();
 
             _motions.Stop();

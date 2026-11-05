@@ -267,6 +267,124 @@ namespace BlockLeague.Game.Tests
             Assert.AreEqual(0, c.ActiveMotionObjects);
         }
 
+        [UnityTest]
+        public IEnumerator Baseball_SwingsAVisibleBat_ThenLosesIt_AndHasNoVolleyNet()
+        {
+            yield return Launch();
+            var c = _app.Celebrations;
+            c.Sport(4, false);
+            c.Advance(0.1f);
+            Assert.IsTrue(c.MotionShowsBat, "the bat is on screen during the swing");
+            Assert.IsFalse(c.MotionShowsVolleyNet);
+            Assert.IsFalse(c.MotionShowsContactFlash, "no flash before the contact");
+            c.Advance(0.11f); // 0.21 s: just after the contact
+            Assert.IsTrue(c.MotionShowsContactFlash, "the flash at the contact");
+            c.Advance(0.15f);
+            Assert.IsFalse(c.MotionShowsContactFlash);
+            c.Advance(0.3f);
+            Assert.IsFalse(c.MotionShowsBat, "the bat has faded after the follow-through");
+            Assert.IsTrue(c.IsMotionPlaying, "the ball is still flying");
+            c.Clear();
+            Assert.IsFalse(c.MotionShowsBat);
+        }
+
+        [UnityTest]
+        public IEnumerator Volleyball_ShowsANet_NoBat()
+        {
+            yield return Launch();
+            var c = _app.Celebrations;
+            c.Sport(3, false);
+            c.Advance(0.15f);
+            Assert.IsTrue(c.MotionShowsVolleyNet);
+            Assert.IsFalse(c.MotionShowsBat);
+            c.Advance(0.2f);
+            Assert.IsTrue(c.MotionShowsVolleyNet, "the net stays while the ball is slammed");
+            c.Clear();
+            Assert.IsFalse(c.MotionShowsVolleyNet);
+        }
+
+        // ---- the three big moments ----
+
+        [UnityTest]
+        public IEnumerator Perfect_IsGold_CleanSheet_IsRainbow_AndClearLeavesNothing()
+        {
+            yield return Launch();
+            var c = _app.Celebrations;
+
+            c.BigText("PERFECT SWISH!", 1);
+            Assert.IsTrue(c.GoldTextActive);
+            Assert.IsFalse(c.RainbowTextActive);
+            Assert.IsFalse(c.EdgeGlowActive, "Perfect has no rainbow wave");
+            Assert.AreEqual(0, c.LiveConfetti);
+
+            c.BigText(PraiseTable.CleanSheet, -1);
+            Assert.IsTrue(c.RainbowTextActive);
+            Assert.IsFalse(c.GoldTextActive);
+            Assert.IsTrue(c.EdgeGlowActive, "a glow wave from the board edges");
+            Assert.IsFalse(c.EdgeGlowIsFire);
+            Assert.Greater(c.LiveConfetti, 60, "the rain is falling");
+            c.Advance(0.5f);
+            c.Advance(0.5f);
+            Assert.Greater(c.LiveConfetti, 0);
+
+            c.BigText("NICE PLAY!", -1);
+            Assert.IsFalse(c.RainbowTextActive);
+            Assert.IsFalse(c.GoldTextActive);
+
+            c.BigText(PraiseTable.CleanSheet, -1);
+            c.Clear();
+            Assert.IsFalse(c.RainbowTextActive);
+            Assert.IsFalse(c.EdgeGlowActive);
+            Assert.AreEqual(0, c.LiveConfetti);
+        }
+
+        [UnityTest]
+        public IEnumerator CleanSheet_UnderASportCelebration_StillRainsConfetti()
+        {
+            yield return Launch();
+            var c = _app.Celebrations;
+            c.BigText("GOAL!", 0);
+            c.SmallText(PraiseTable.CleanSheet);
+            Assert.Greater(c.LiveConfetti, 0);
+            Assert.IsFalse(c.RainbowTextActive, "only the big text cycles colours");
+            c.Clear();
+        }
+
+        [UnityTest]
+        public IEnumerator Combo6Plus_FlickersAndPulsesWithGrowth_Capped()
+        {
+            yield return Launch();
+            var c = _app.Celebrations;
+
+            c.Combo(5);
+            Assert.IsFalse(c.EdgeGlowActive, "no fire below x6");
+
+            c.Combo(6);
+            Assert.IsTrue(c.EdgeGlowIsFire);
+            float s6 = c.FirePulseStrength;
+            c.Combo(7);
+            float s7 = c.FirePulseStrength;
+            Assert.Greater(s7, s6, "every step pulses a bit harder");
+            c.Combo(20);
+            Assert.AreEqual(1f, c.FirePulseStrength, 1e-4f, "capped");
+
+            // The text flickers between red and orange while it burns.
+            float minG = 1f, maxG = 0f;
+            for (int i = 0; i < 40; i++)
+            {
+                c.Advance(1f / 60f);
+                var col = c.ComboColor;
+                minG = Mathf.Min(minG, col.g);
+                maxG = Mathf.Max(maxG, col.g);
+                Assert.GreaterOrEqual(col.r, 0.9f);
+                Assert.LessOrEqual(col.g, 0.56f);
+            }
+            Assert.Greater(maxG - minG, 0.15f, "the colour moves between red and orange");
+
+            c.Clear();
+            Assert.IsFalse(c.EdgeGlowActive);
+        }
+
         // ---- flying score and coins ----
 
         [UnityTest]
