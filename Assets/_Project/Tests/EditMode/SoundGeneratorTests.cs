@@ -129,9 +129,38 @@ namespace BlockLeague.Core.Tests
                 var s = importer.defaultSampleSettings;
                 Assert.IsTrue(importer.forceToMono, id.ToString());
                 Assert.IsFalse(NormalizeOn(importer), id + " keeps its headroom");
-                Assert.AreEqual(AudioCompressionFormat.Vorbis, s.compressionFormat, id.ToString());
+                Assert.AreEqual(System.Array.IndexOf(UiIds, id) >= 0 ? AudioCompressionFormat.PCM : AudioCompressionFormat.Vorbis, s.compressionFormat, id.ToString());
                 Assert.AreEqual(id == SoundId.Music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad, s.loadType, id.ToString());
             }
+        }
+
+        static readonly SoundId[] UiIds =
+        {
+            SoundId.Tap, SoundId.ButtonDown, SoundId.ButtonUp, SoundId.PopupOpen, SoundId.PopupClose, SoundId.PickUp, SoundId.Invalid, SoundId.Place,
+        };
+
+        [Test]
+        public void UiClips_ImportAsPcm_DecompressOnLoad_Mono_NoNormalize()
+        {
+            SoundGenerator.Generate(Root);
+            var lib = LoadLibrary();
+            foreach (var id in UiIds)
+            {
+                var importer = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(lib.Pick(id)));
+                var s = importer.defaultSampleSettings;
+                Assert.AreEqual(AudioCompressionFormat.PCM, s.compressionFormat, id + " is PCM for the lowest start latency");
+                Assert.AreEqual(AudioClipLoadType.DecompressOnLoad, s.loadType, id.ToString());
+                Assert.IsTrue(importer.forceToMono, id.ToString());
+                Assert.IsFalse(NormalizeOn(importer), id.ToString());
+            }
+            Assert.AreEqual(0, SoundGenerator.Generate(Root), "a second run changes nothing");
+        }
+
+        [Test]
+        public void AudioManager_UsesBestLatencyDspBuffer()
+        {
+            var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/AudioManager.asset")[0]);
+            Assert.AreEqual(256, so.FindProperty("m_DSPBufferSize").intValue);
         }
     }
 }

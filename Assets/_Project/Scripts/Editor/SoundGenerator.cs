@@ -77,8 +77,9 @@ namespace BlockLeague.Editor
             AssetDatabase.Refresh();
 
             // 3. Importer settings, then the library.
-            foreach (var f in files) ConfigureImporter(f.Key);
+            foreach (var f in files) ConfigureImporter(ProjectAssets + f.Key, f.Key == SoundPath(SoundId.Music), UiIds.Contains(PathId(f.Key)));
             FillLibrary();
+            ConfigureUiClips();
 
             AssetDatabase.SaveAssets();
             return changed;
@@ -92,12 +93,41 @@ namespace BlockLeague.Editor
             return true;
         }
 
-        // Short sounds: Vorbis, decompressed on load, forced mono. Music: Vorbis, streamed.
-        private static void ConfigureImporter(string path)
+        // The short UI sounds (a tap, a press, a popup, a piece pick-up/place): PCM so they start with no decode, which keeps the
+        // tick right under the finger. Everything else short is Vorbis.
+        private static readonly HashSet<SoundId> UiIds = new HashSet<SoundId>
         {
-            var importer = AssetImporter.GetAtPath(ProjectAssets + path) as AudioImporter;
+            SoundId.Tap, SoundId.ButtonDown, SoundId.ButtonUp, SoundId.PopupOpen, SoundId.PopupClose, SoundId.PickUp, SoundId.Invalid, SoundId.Place,
+        };
+
+        // The sound id of a generated file ("Audio/Generated/Tap.wav"), or Music for anything that is not a plain id (combo notes).
+        private static SoundId PathId(string path)
+        {
+            string name = Path.GetFileNameWithoutExtension(path);
+            return Enum.TryParse(name, out SoundId id) ? id : SoundId.Music;
+        }
+
+        // The library's clips for the UI ids, whether generated or an approved CC0 file, get the same PCM settings.
+        private static void ConfigureUiClips()
+        {
+            var library = AssetDatabase.LoadAssetAtPath<SoundLibrary>(LibraryPath);
+            if (library == null) return;
+            foreach (var id in UiIds)
+            {
+                foreach (var entry in library.entries)
+                {
+                    if (entry.id != id || entry.clips == null) continue;
+                    foreach (var clip in entry.clips)
+                        if (clip != null) ConfigureImporter(AssetDatabase.GetAssetPath(clip), false, true);
+                }
+            }
+        }
+
+        // Short sounds: decompressed on load, forced mono (PCM for the UI set, Vorbis otherwise). Music: Vorbis, streamed.
+        private static void ConfigureImporter(string assetPath, bool music, bool pcm)
+        {
+            var importer = AssetImporter.GetAtPath(assetPath) as AudioImporter;
             if (importer == null) return;
-            bool music = path == SoundPath(SoundId.Music);
             bool dirty = false;
 
             if (!importer.forceToMono) { importer.forceToMono = true; dirty = true; }
@@ -116,7 +146,7 @@ namespace BlockLeague.Editor
             var s = importer.defaultSampleSettings;
             var want = s;
             want.loadType = music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
-            want.compressionFormat = AudioCompressionFormat.Vorbis;
+            want.compressionFormat = pcm ? AudioCompressionFormat.PCM : AudioCompressionFormat.Vorbis;
             want.quality = music ? 0.4f : 0.6f;
             want.sampleRateSetting = AudioSampleRateSetting.PreserveSampleRate;
             want.preloadAudioData = !music;

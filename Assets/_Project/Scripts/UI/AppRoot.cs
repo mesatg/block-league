@@ -127,8 +127,9 @@ namespace BlockLeague.UI
             Router.Changed += () => game.SetInputAllowed(Router.TopPopup == null);
             Router.Changed += () => Audio.SetDucked(Router.TopPopup != null);
             ButtonFeel.Audio = Audio;
-            Router.PopupOpened += () => Audio.Play(SoundId.PopupOpen);
-            Router.PopupClosed += () => Audio.Play(SoundId.PopupClose);
+            // A popup a button press opened or closed already got that button's tick: one sound per click.
+            Router.PopupOpened += () => { if (!ButtonFeel.ClickInProgress) Audio.Play(SoundId.PopupOpen); };
+            Router.PopupClosed += () => { if (!ButtonFeel.ClickInProgress) Audio.Play(SoundId.PopupClose); };
             BuildUi();
 
             Effects = new GameObject("Effects").AddComponent<EffectsController>();

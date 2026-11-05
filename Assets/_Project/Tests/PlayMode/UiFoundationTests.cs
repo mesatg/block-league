@@ -212,13 +212,36 @@ namespace BlockLeague.Game.Tests
                 app.Router.ClosePopup();
                 Assert.AreEqual(close + 1, app.Audio.AcceptedCount(SoundId.PopupClose));
 
+                // One tick per click: the press tick plays, the release plays nothing, and a button that opens a popup
+                // lets the tick stand in for the popup sound (the tick is on the press, so it is the earlier of the two).
                 int down = app.Audio.AcceptedCount(SoundId.ButtonDown);
+                int up = app.Audio.AcceptedCount(SoundId.ButtonUp);
+                open = app.Audio.AcceptedCount(SoundId.PopupOpen);
                 yield return null;
                 Down(app.Home.SettingsButton);
                 Assert.AreEqual(down + 1, app.Audio.AcceptedCount(SoundId.ButtonDown));
-                int up = app.Audio.AcceptedCount(SoundId.ButtonUp);
                 Up(app.Home.SettingsButton);
-                Assert.AreEqual(up + 1, app.Audio.AcceptedCount(SoundId.ButtonUp));
+                app.Home.SettingsButton.onClick.Invoke();
+                Assert.IsNotNull(app.Router.TopPopup, "the click opened the settings popup");
+                Assert.AreEqual(up, app.Audio.AcceptedCount(SoundId.ButtonUp), "no release sound");
+                Assert.AreEqual(open, app.Audio.AcceptedCount(SoundId.PopupOpen), "no popup sound on top of the tick");
+
+                // Closing it with the popup's own button: one tick, no extra close sound.
+                close = app.Audio.AcceptedCount(SoundId.PopupClose);
+                down = app.Audio.AcceptedCount(SoundId.ButtonDown);
+                yield return null;
+                var closeButton = app.Router.TopPopup.GetComponentInChildren<Button>();
+                Down(closeButton);
+                Up(closeButton);
+                app.Router.ClosePopup();
+                Assert.AreEqual(down + 1, app.Audio.AcceptedCount(SoundId.ButtonDown));
+                Assert.AreEqual(close, app.Audio.AcceptedCount(SoundId.PopupClose));
+
+                // Without a press (the Android back key) the popup sounds still play.
+                yield return null;
+                open = app.Audio.AcceptedCount(SoundId.PopupOpen);
+                app.OpenSettings();
+                Assert.AreEqual(open + 1, app.Audio.AcceptedCount(SoundId.PopupOpen));
             }
             finally
             {
