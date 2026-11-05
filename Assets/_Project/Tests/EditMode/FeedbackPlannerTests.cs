@@ -158,8 +158,12 @@ namespace BlockLeague.Core.Tests
         {
             var perfect = Move(Outcome(lines: 1, total: 60, bonuses: new SportBonus(new Line(true, 0), 1, true)));
             Assert.AreEqual(FeedbackCue.FlashGold, Of(perfect, CueKind.Flash).Single().Value);
+            Assert.AreEqual(FeedbackCue.PerfectFlashStrength, Of(perfect, CueKind.Flash).Single().Strength, 1e-4f);
             var sheet = Move(Outcome(lines: 2, total: 302, cleanSheet: 300));
             Assert.AreEqual(FeedbackCue.FlashWhite, Of(sheet, CueKind.Flash).Single().Value);
+            Assert.AreEqual(FeedbackCue.CleanSheetFlashStrength, Of(sheet, CueKind.Flash).Single().Strength, 1e-4f);
+            Assert.Less(FeedbackCue.CleanSheetFlashStrength, 0.4f, "short and low: the rainbow text must stay readable");
+            Assert.Less(FeedbackCue.PerfectFlashStrength, 0.6f);
         }
 
         [Test]

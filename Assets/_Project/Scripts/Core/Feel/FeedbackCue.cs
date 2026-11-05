@@ -35,6 +35,8 @@ namespace BlockLeague.Core
         }
 
         public const int FlashWhite = 0, FlashGold = 1;
+        /// <summary>Flash strengths (0..1, scales the peak and the length): the big moments tint the screen only briefly so their text stays readable.</summary>
+        public const float PerfectFlashStrength = 0.5f, CleanSheetFlashStrength = 0.35f;
 
         /// <summary>Value is the note step for SoundId.Combo.</summary>
         public static FeedbackCue Play(SoundId sound, float delay = 0f, int value = 0) => new FeedbackCue(CueKind.Sound, delay, sound: sound, value: value);
@@ -43,7 +45,7 @@ namespace BlockLeague.Core
             new FeedbackCue(CueKind.Particles, delay, particles: kind, sport: sport, strength: strength, lines: lines);
         public static FeedbackCue ShakeOf(float strength, float delay) => new FeedbackCue(CueKind.Shake, delay, strength: strength);
         /// <summary>Value is <see cref="FlashWhite"/> or <see cref="FlashGold"/>.</summary>
-        public static FeedbackCue FlashOf(float delay, int tint = FlashWhite) => new FeedbackCue(CueKind.Flash, delay, strength: 1f, value: tint);
+        public static FeedbackCue FlashOf(float delay, int tint = FlashWhite, float strength = 1f) => new FeedbackCue(CueKind.Flash, delay, strength: strength, value: tint);
         public static FeedbackCue Big(string text, int sport, float delay) => new FeedbackCue(CueKind.BigText, delay, sport: sport, text: text);
         public static FeedbackCue Small(string text, float delay) => new FeedbackCue(CueKind.SmallText, delay, text: text);
         public static FeedbackCue ComboOf(int combo, float delay) => new FeedbackCue(CueKind.ComboText, delay, value: combo);

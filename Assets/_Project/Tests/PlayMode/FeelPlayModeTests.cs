@@ -292,17 +292,20 @@ namespace BlockLeague.Game.Tests
         public IEnumerator PerfectFlash_IsGold_OtherFlashesWhite()
         {
             yield return Launch();
-            _app.Feel.Play(new[] { FeedbackCue.FlashOf(0f, FeedbackCue.FlashGold) });
+            _app.Feel.Play(new[] { FeedbackCue.FlashOf(0f, FeedbackCue.FlashGold, FeedbackCue.PerfectFlashStrength) });
             var gold = _app.Effects.FlashColor;
-            Assert.Greater(gold.a, 0.3f, "the flash is showing");
+            Assert.AreEqual(0.55f * FeedbackCue.PerfectFlashStrength, gold.a, 0.02f, "the flash is showing, at the cue's strength");
             Assert.Greater(gold.r, 0.9f);
             Assert.Less(gold.b, 0.5f, "gold has little blue");
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.AreEqual(0f, _app.Effects.FlashColor.a, "and it ends");
 
-            _app.Feel.Play(new[] { FeedbackCue.FlashOf(0f) });
+            _app.Feel.Play(new[] { FeedbackCue.FlashOf(0f, FeedbackCue.FlashWhite, FeedbackCue.CleanSheetFlashStrength) });
             var white = _app.Effects.FlashColor;
             Assert.Greater(white.b, 0.9f, "a Clean Sheet flash stays white");
+            Assert.AreEqual(0.55f * FeedbackCue.CleanSheetFlashStrength, white.a, 0.02f, "and low");
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.AreEqual(0f, _app.Effects.FlashColor.a, "and short (under 0.3 s)");
             _app.Feel.CancelAll();
         }
 

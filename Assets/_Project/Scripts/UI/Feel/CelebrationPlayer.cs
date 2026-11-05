@@ -472,8 +472,8 @@ namespace BlockLeague.UI
             _waveFire = false;
             _waveAge = 0f;
             _waveSeconds = WaveSeconds;
-            _wavePeak = 0.5f;
-            _waveWidth = board.width * 0.45f;
+            _wavePeak = 0.28f;
+            _waveWidth = board.width * 0.14f;
             _edgeL.gameObject.SetActive(_edgeL.enabled);
             _edgeR.gameObject.SetActive(_edgeR.enabled);
         }
@@ -495,7 +495,7 @@ namespace BlockLeague.UI
                 return;
             }
             float u = _waveAge / _waveSeconds;
-            float height = board.height * 1.35f;
+            float height = board.height * (_waveFire ? 1.35f : 1.02f);
             float y = board.center.y;
             float xl, xr, alpha;
             Color cl, cr;
@@ -512,8 +512,8 @@ namespace BlockLeague.UI
             {
                 // Sweeps in from both edges towards the middle, brightest half way, in cycling colours.
                 float e = 1f - (1f - u) * (1f - u);
-                xl = Mathf.Lerp(board.xMin - 0.15f * board.width, board.center.x - 0.12f * board.width, e);
-                xr = Mathf.Lerp(board.xMax + 0.15f * board.width, board.center.x + 0.12f * board.width, e);
+                xl = Mathf.Lerp(board.xMin - 0.03f * board.width, board.xMin + 0.3f * board.width, e); // bands stop well short of the middle
+                xr = Mathf.Lerp(board.xMax + 0.03f * board.width, board.xMax - 0.3f * board.width, e);
                 alpha = _wavePeak * Mathf.Sin(u * Mathf.PI);
                 cl = RainbowAt(_clock / RainbowCycleSeconds);
                 cr = RainbowAt(_clock / RainbowCycleSeconds + 0.5f);

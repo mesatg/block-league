@@ -61,14 +61,14 @@ namespace BlockLeague.Core
                 cues.Add(FeedbackCue.Buzz(HapticKind.Success, d));
                 if (b.Perfect)
                 {
-                    cues.Add(FeedbackCue.FlashOf(d, FeedbackCue.FlashGold));
+                    cues.Add(FeedbackCue.FlashOf(d, FeedbackCue.FlashGold, FeedbackCue.PerfectFlashStrength));
                     cues.Add(FeedbackCue.ShakeOf(config.PerfectShake, d));
                 }
             }
 
             if (cleanSheet)
             {
-                cues.Add(FeedbackCue.FlashOf(config.TextDelay));
+                cues.Add(FeedbackCue.FlashOf(config.TextDelay, FeedbackCue.FlashWhite, FeedbackCue.CleanSheetFlashStrength));
                 texts.Add((PraiseTable.CleanSheet, -1));
                 cues.Add(FeedbackCue.Play(SoundId.Fanfare, config.TextDelay));
                 if (!bonus.HasValue) cues.Add(FeedbackCue.Buzz(HapticKind.Success, config.TextDelay)); // one Success per move

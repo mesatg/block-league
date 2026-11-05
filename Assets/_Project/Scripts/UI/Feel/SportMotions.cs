@@ -488,7 +488,7 @@ namespace BlockLeague.UI
             const float contact = FeedbackPlanner.BatContactSeconds, follow = 0.16f, windFrom = 98f, windTo = -38f;
             var pivot = At(0.13f, 0.16f);
             var hit = pivot + new Vector2(0.47f * bw, 0f);          // the sweet spot, on the swing's horizontal
-            var gone = new Vector2(_screen.xMax + 0.2f * bw, _screen.yMax + 0.2f * bw);
+            var gone = new Vector2(_screen.xMax + 0.35f * bw, _screen.yMax + 0.35f * bw);
 
             // The bat: swung from pointing up to flat, accelerating into the ball, then following through and fading.
             float angle, batAlpha;
@@ -533,7 +533,7 @@ namespace BlockLeague.UI
                         _effects.Shake(_perfect ? 0.6f : 0.35f);
                     }
                 }
-                float flight = Lengths[4] - contact - 0.03f;
+                float flight = Lengths[4] - contact - 0.12f; // out of the screen with time to spare
                 float u = Mathf.Clamp01((t - contact) / flight);
                 var pos = Flight(hit, gone, u);
                 var prev = Flight(hit, gone, Mathf.Max(0f, u - 0.03f));
@@ -565,6 +565,6 @@ namespace BlockLeague.UI
 
         // Up steeply first, then curving away to the right: a high arc that leaves the screen at the top right.
         private static Vector2 Flight(Vector2 a, Vector2 b, float u) =>
-            new Vector2(Mathf.Lerp(a.x, b.x, Mathf.Pow(u, 1.35f)), Mathf.Lerp(a.y, b.y, 1f - Mathf.Pow(1f - u, 1.7f)));
+            new Vector2(Mathf.Lerp(a.x, b.x, Mathf.Pow(u, 1.1f)), Mathf.Lerp(a.y, b.y, 1f - Mathf.Pow(1f - u, 1.5f)));
     }
 }

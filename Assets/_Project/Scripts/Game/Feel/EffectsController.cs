@@ -47,6 +47,7 @@ namespace BlockLeague.Game
         private SpriteRenderer _flash;
         private float _flashElapsed = -1f;
         private Color _flashTint = Color.white;
+        private float _flashPeakNow = FlashPeak, _flashSecondsNow = FlashSeconds;
 
         /// <summary>Sport colours (by core sport index) the particles are tinted with; set by the app.</summary>
         public IReadOnlyList<Color> SportColors { get; set; }
@@ -334,17 +335,21 @@ namespace BlockLeague.Game
         public static readonly Color GoldFlash = new Color32(0xFF, 0xC8, 0x3A, 0xFF);
 
         /// <summary>A short white flash over the whole view.</summary>
-        public void Flash() => Flash(Color.white);
+        public void Flash() => Flash(Color.white, 1f);
 
         /// <summary>A short flash over the whole view in the given tint.</summary>
-        public void Flash(Color tint)
+        /// <param name="strength">0..1: scales the peak (0.55 at 1) and the length (0.35 s at 1, about 0.19 s at 0.35).</param>
+        public void Flash(Color tint, float strength = 1f)
         {
             if (_camera == null) return;
             if (_flash == null) BuildFlash();
+            strength = Mathf.Clamp01(strength);
             _flashTint = tint;
+            _flashPeakNow = FlashPeak * strength;
+            _flashSecondsNow = 0.1f + 0.25f * strength;
             _flashElapsed = 0f;
             _flash.enabled = true;
-            SetFlashAlpha(FlashPeak);
+            SetFlashAlpha(_flashPeakNow);
         }
 
         private void BuildFlash()
@@ -387,8 +392,8 @@ namespace BlockLeague.Game
             if (_flashElapsed >= 0f && _flash != null)
             {
                 _flashElapsed += dt;
-                if (_flashElapsed >= FlashSeconds) EndFlash();
-                else SetFlashAlpha(FlashPeak * (1f - _flashElapsed / FlashSeconds));
+                if (_flashElapsed >= _flashSecondsNow) EndFlash();
+                else SetFlashAlpha(_flashPeakNow * (1f - _flashElapsed / _flashSecondsNow));
             }
         }
 
