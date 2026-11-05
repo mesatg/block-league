@@ -96,6 +96,31 @@ namespace BlockLeague.Game.Tests
         // ---- texts ----
 
         [UnityTest]
+        public IEnumerator SportBonusWithoutVoiceClips_PlaysEverythingElse_NoWarning()
+        {
+            yield return Launch();
+            Assert.IsNull(_app.sounds.Pick(SoundId.VoiceGoal), "no announcer recordings are imported");
+            int warnings = 0;
+            void Count(string text, string stack, LogType type) { if (type == LogType.Warning && text.Contains("Voice")) warnings++; }
+            Application.logMessageReceived += Count;
+            try
+            {
+                int whistle = _app.Audio.AcceptedCount(SoundId.Whistle);
+                int praise = _app.Audio.AcceptedCount(SoundId.Praise);
+                var bonus = new SportBonus(new Line(true, 0), 0, false);
+                _app.Feel.Play(FeedbackPlanner.ForMove(Move(2, 1, 220, bonus), new FeelConfig(), CelebrationNames()));
+                yield return new WaitForSecondsRealtime(0.4f);
+
+                Assert.AreEqual("GOAL!", _app.Celebrations.CurrentBigText);
+                Assert.AreEqual(whistle + 1, _app.Audio.AcceptedCount(SoundId.Whistle));
+                Assert.AreEqual(praise + 1, _app.Audio.AcceptedCount(SoundId.Praise));
+                Assert.AreEqual(1, _app.Audio.AcceptedCount(SoundId.VoiceGoal), "the voice cue reached the audio controller");
+            }
+            finally { Application.logMessageReceived -= Count; }
+            Assert.AreEqual(0, warnings, "a missing voice is skipped silently");
+        }
+
+        [UnityTest]
         public IEnumerator SportBonus_ShowsCelebrationAsBigText_PraiseSmall()
         {
             yield return Launch();

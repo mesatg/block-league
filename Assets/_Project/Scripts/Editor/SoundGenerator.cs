@@ -204,6 +204,10 @@ namespace BlockLeague.Editor
                 wanted.Add(new SoundLibrary.Entry { id = id, clips = new[] { clip }, volume = existing.volume > 0f ? existing.volume : 1f });
             }
 
+            // The announcer voices have no recipe; their entries belong to the voice importer and stay as they are.
+            foreach (var e in library.entries)
+                if (SoundRecipes.IsVoice(e.id)) wanted.Add(e);
+
             var combo = new AudioClip[SoundLibrary.ComboSteps];
             for (int i = 0; i < combo.Length; i++)
             {

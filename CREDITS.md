@@ -34,3 +34,5 @@ generated in-project by `SoundRecipes` (`Block League > Generate Sounds`). The C
 
 Each pack's `License.txt` states CC0 (Creative Commons Zero). Generated in-project: the combo notes, Whistle, CrowdShort,
 CrowdLong, Swish, Racket, BatCrack and Music.
+
+Announcer voice: recorded by the developer (placeholder until the recordings are imported).

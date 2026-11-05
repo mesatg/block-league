@@ -7,8 +7,8 @@ namespace BlockLeague.Game
 {
     /// <summary>
     /// Pooled sound effects plus one music loop. Sound gates every effect, Music the loop; music ducks under popups and
-    /// is silent while the app is paused. Missing clips are skipped with one warning per id. Play is cheap and does not
-    /// allocate after Init.
+    /// is silent while the app is paused. Missing clips are skipped with one warning per id (the optional
+    /// announcer voices are skipped silently and duck the music while they speak). Play is cheap and does not allocate after Init.
     /// </summary>
     public sealed class AudioController : MonoBehaviour
     {
@@ -29,6 +29,7 @@ namespace BlockLeague.Game
         private bool _ducked;
         private bool _appPaused;
         private bool _musicPlaying;
+        private float _voiceDuckUntil;  // unscaled time until which an announcer voice keeps the music ducked
 
         public int ActiveVoices
         {
@@ -90,9 +91,10 @@ namespace BlockLeague.Game
             _accepted[key]++;
 
             var clip = id == SoundId.Combo ? _library?.ComboNote(value) : _library?.Pick(id);
+            bool announcer = id >= SoundId.VoiceGoal; // the voice ids are appended last (SoundRecipes.IsVoice)
             if (clip == null)
             {
-                Warn(id);
+                if (!announcer) Warn(id); // the voices are optional: no recording yet is not a problem
                 return;
             }
             _lastFrame[key] = frame;
@@ -105,6 +107,20 @@ namespace BlockLeague.Game
             source.Play();
             _voiceEnd[slot] = Time.unscaledTime + clip.length;
             _voiceStart[slot] = ++_sequence;
+            if (announcer)
+            {
+                _voiceDuckUntil = Time.unscaledTime + clip.length;
+                ApplyMusicVolume();
+            }
+        }
+
+        private void Update()
+        {
+            if (_voiceDuckUntil > 0f && Time.unscaledTime >= _voiceDuckUntil)
+            {
+                _voiceDuckUntil = 0f;
+                ApplyMusicVolume();
+            }
         }
 
         /// <summary>How many plays of this sound passed the Sound setting, the pause and the one-per-frame rule (a missing clip still counts).</summary>
@@ -167,6 +183,11 @@ namespace BlockLeague.Game
 
         private void StopVoices()
         {
+            if (_voiceDuckUntil > 0f)
+            {
+                _voiceDuckUntil = 0f;
+                ApplyMusicVolume();
+            }
             for (int i = 0; i < _voices.Length; i++)
             {
                 _voices[i].Stop();
@@ -203,7 +224,7 @@ namespace BlockLeague.Game
         {
             if (_music == null) return;
             float level = _library != null ? _library.Volume(SoundId.Music) : 1f;
-            _music.volume = level * (_ducked ? _duck : 1f);
+            _music.volume = level * (_ducked || _voiceDuckUntil > 0f ? _duck : 1f);
         }
     }
 }

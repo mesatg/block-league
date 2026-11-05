@@ -189,5 +189,56 @@ namespace BlockLeague.Game.Tests
             Assert.AreEqual(0, audio.ActiveVoices);
             UnityEngine.Object.Destroy(empty);
         }
+
+        [UnityTest]
+        public IEnumerator MissingVoiceClip_SkippedSilently()
+        {
+            yield return Launch();
+            var empty = ScriptableObject.CreateInstance<SoundLibrary>();
+            var audio = NewController(empty, () => true, () => true);
+            int warnings = 0;
+            void Count(string text, string stack, LogType type) { if (type == LogType.Warning) warnings++; }
+            Application.logMessageReceived += Count;
+            try
+            {
+                audio.Play(SoundId.VoiceGoal);
+                yield return null;
+                audio.Play(SoundId.VoiceNewBest);
+            }
+            finally { Application.logMessageReceived -= Count; }
+            Assert.AreEqual(0, warnings);
+            Assert.AreEqual(0, audio.ActiveVoices);
+            Assert.AreEqual(1, audio.AcceptedCount(SoundId.VoiceGoal));
+            UnityEngine.Object.Destroy(empty);
+        }
+
+        [UnityTest]
+        public IEnumerator Voice_DucksTheMusicForTheClipLength()
+        {
+            yield return Launch();
+            var music = AudioClip.Create("music", 44100, 1, 44100, false);
+            var word = AudioClip.Create("word", 13230, 1, 44100, false); // 0.3 s
+            var library = ScriptableObject.CreateInstance<SoundLibrary>();
+            library.SetEntries(new[]
+            {
+                new SoundLibrary.Entry { id = SoundId.Music, clips = new[] { music }, volume = 1f },
+                new SoundLibrary.Entry { id = SoundId.VoiceGoal, clips = new[] { word }, volume = 1f },
+            });
+            var audio = NewController(library, () => true, () => true);
+            audio.SetMusic(true);
+            Assert.AreEqual(1f, audio.MusicVolume, 1e-4f);
+
+            audio.Play(SoundId.VoiceGoal);
+            Assert.AreEqual(new FeelConfig().MusicDuck, audio.MusicVolume, 1e-4f, "ducked while the word plays");
+
+            yield return new WaitForSecondsRealtime(0.45f);
+            Assert.AreEqual(1f, audio.MusicVolume, 1e-4f, "back to full after the clip");
+
+            audio.SetDucked(true);
+            audio.Play(SoundId.VoiceGoal);
+            yield return new WaitForSecondsRealtime(0.45f);
+            Assert.AreEqual(new FeelConfig().MusicDuck, audio.MusicVolume, 1e-4f, "a popup keeps its own duck");
+            UnityEngine.Object.Destroy(library);
+        }
     }
 }

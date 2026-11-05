@@ -110,6 +110,17 @@ Every fallback sound is synthesized by code (`SoundRecipes`), so a fresh clone h
 - **CC0 sounds**: approved Kenney (kenney.nl, CC0) files live in `Assets/_Project/Audio/CC0/` and are assigned per `SoundId` in `SoundLibrary`. The generator never replaces a library entry whose clip is not under `Audio/Generated/`, so CC0 clips take precedence. To swap a sound, drop the file into `Audio/CC0/`, assign it to the id in the `SoundLibrary` asset and list it in `CREDITS.md`. To go back to the generated sound, assign the clip from `Audio/Generated/` again.
 - Ids without a CC0 file stay generated: the combo notes, Whistle, CrowdShort, CrowdLong, Swish, Racket, BatCrack and Music.
 
+## 7b. Announcer voice
+
+The game has an optional announcer: it says the word of the big text ("GOAL!", "SWISH!", "ACE!", "SPIKE!", "HOME RUN!", "PERFECT!", "CLEAN SHEET!", "NICE PLAY!", "GREAT SHOT!", "UNSTOPPABLE!") and "NEW BEST!" on the results screen. It is recorded by the developer and works with no recordings at all: a word without a clip is skipped silently. While a word plays the music ducks to the popup level.
+
+1. Record each word and save it as a WAV (mono or stereo, 16 or 24 bit, any sample rate) in `voice-recordings/`, next to the repo folder (`../voice-recordings` from the project root). mp3 and m4a are not read: the importer lists them as "convert to WAV" and skips them.
+2. Name the files exactly: `goal`, `swish`, `ace`, `spike`, `home_run`, `perfect`, `clean_sheet`, `nice_play`, `great_shot`, `unstoppable`, `new_best` (plus `.wav`). Several takes are fine: `goal_1.wav`, `goal_2.wav`, ... The importer uses `goal_best.wav` if it exists, else `goal.wav`, else the lowest number.
+3. Import with the Editor menu **Block League/Import Voice Recordings**, or in batch (Editor closed):
+   `Unity.exe -batchmode -nographics -projectPath <repo> -executeMethod BlockLeague.Editor.VoiceImporter.ImportBatch -logFile -`
+   Each take is converted to mono 44.1 kHz, trimmed of silence (20 ms kept), given a light stadium reverb (wet 0.18, 0.6 s tail), faded 10 ms at both ends and normalized to peak 0.8. The result lands in `Assets/_Project/Audio/Voice/<name>.wav` (Vorbis 0.7, decompress on load) and is assigned in the SoundLibrary. The console lists what was imported and what is missing. Run it again after re-recording; the output is deterministic.
+4. Commit the new files under `Assets/_Project/Audio/Voice/` and the changed `SoundLibrary.asset`. `Generate Sounds` leaves the voice entries alone.
+
 ## 8. Device check list (once real keys exist)
 
 Install the dev APK with `adb install -r Builds/Android/BlockLeague-dev.apk` and watch `adb logcat -s Unity`.
