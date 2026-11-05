@@ -46,6 +46,7 @@ namespace BlockLeague.Game
 
         private SpriteRenderer _flash;
         private float _flashElapsed = -1f;
+        private Color _flashTint = Color.white;
 
         /// <summary>Sport colours (by core sport index) the particles are tinted with; set by the app.</summary>
         public IReadOnlyList<Color> SportColors { get; set; }
@@ -64,6 +65,9 @@ namespace BlockLeague.Game
         }
 
         public bool IsShaking => _shaking;
+
+        /// <summary>The screen flash's current colour (clear when none is running).</summary>
+        public Color FlashColor => _flash != null && _flash.enabled ? _flash.color : Color.clear;
 
         /// <param name="art">May be null: particle kinds are then skipped (one warning).</param>
         public void Init(ArtLibrary art, FeelConfig config, Camera worldCamera, BoardView board)
@@ -326,11 +330,18 @@ namespace BlockLeague.Game
             _shaking = true;
         }
 
+        /// <summary>The tint of a Perfect's flash.</summary>
+        public static readonly Color GoldFlash = new Color32(0xFF, 0xC8, 0x3A, 0xFF);
+
         /// <summary>A short white flash over the whole view.</summary>
-        public void Flash()
+        public void Flash() => Flash(Color.white);
+
+        /// <summary>A short flash over the whole view in the given tint.</summary>
+        public void Flash(Color tint)
         {
             if (_camera == null) return;
             if (_flash == null) BuildFlash();
+            _flashTint = tint;
             _flashElapsed = 0f;
             _flash.enabled = true;
             SetFlashAlpha(FlashPeak);
@@ -353,7 +364,7 @@ namespace BlockLeague.Game
             ArtSprites.FitTo(_flash, size, size);
         }
 
-        private void SetFlashAlpha(float alpha) => _flash.color = new Color(1f, 1f, 1f, alpha);
+        private void SetFlashAlpha(float alpha) => _flash.color = new Color(_flashTint.r, _flashTint.g, _flashTint.b, alpha);
 
         private void LateUpdate()
         {

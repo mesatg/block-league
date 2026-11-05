@@ -17,16 +17,18 @@ namespace BlockLeague.UI
     public sealed class SportMotions
     {
         // Football, Basketball, Tennis, Volleyball, Baseball. Every motion ends within 1.1 s.
-        private static readonly float[] Lengths = { 1.05f, 1.05f, 0.85f, 1.0f, 1.0f };
+        private static readonly float[] Lengths = { 1.05f, 1.05f, 0.85f, 1.05f, 1.05f };
 
         private static readonly Color Gold = new Color32(0xFF, 0xC5, 0x31, 0xFF);
+        private static readonly Color BatOutline = new Color32(0x14, 0x1A, 0x3C, 0xFF); // dark navy: reads on every field and on the board
+        private static readonly Color BatWood = new Color32(0xF6, 0xD9, 0x9E, 0xFF);    // light wood
 
         private readonly RectTransform _root;
         private readonly IReadOnlyList<Color> _colors;
         private readonly EffectsController _effects;
         private readonly Sprite[] _balls = new Sprite[5];
         private readonly bool[] _plainBall = new bool[5]; // the ball sprite is missing: a tinted circle stands in
-        private readonly Image _ball, _net, _hoop, _ring, _ring2;
+        private readonly Image _ball, _net, _hoop, _ring, _ring2, _vnet, _batOutline, _bat, _flash;
         private readonly Image[] _trail = new Image[3];
         private readonly Image[] _puff = new Image[3];
         private readonly Image[] _all;
@@ -38,10 +40,18 @@ namespace BlockLeague.UI
         private bool _slammed;
         private Rect _board, _screen;
         private Vector3 _centerWorld;
+        private float _worldPerPixel;
         private float _ballSize;
         private Color _tint;
 
         public bool IsPlaying => _sport >= 0;
+
+        /// <summary>The bat (outline and wood) is on screen.</summary>
+        public bool BatVisible => _bat.gameObject.activeSelf && _batOutline.gameObject.activeSelf;
+        /// <summary>The volleyball net strip is on screen.</summary>
+        public bool VolleyNetVisible => _vnet.gameObject.activeSelf;
+        /// <summary>The flash at the moment of contact is on screen.</summary>
+        public bool ContactFlashVisible => _flash.gameObject.activeSelf;
 
         /// <summary>Pooled images that are on screen right now.</summary>
         public int ActiveObjects
@@ -74,11 +84,15 @@ namespace BlockLeague.UI
                 _plainBall[s] = ball == null;
                 _balls[s] = ball ?? circle;
             }
+            _vnet = NewImage("VolleyNet", Fx(art, "vnet")); // behind the ball: the spike comes over it
             _ball = NewImage("Ball", _balls[0]);
             _net = NewImage("Net", Fx(art, "net"));
             _hoop = NewImage("Hoop", Fx(art, "hoop"));
+            _batOutline = NewImage("BatOutline", Fx(art, "bat")); // the outline is a larger dark copy behind the wood
+            _bat = NewImage("Bat", Fx(art, "bat"));
+            _flash = NewImage("ContactFlash", Fx(art, "flash"));
 
-            _all = new[] { _trail[0], _trail[1], _trail[2], _ring, _ring2, _puff[0], _puff[1], _puff[2], _ball, _net, _hoop };
+            _all = new[] { _trail[0], _trail[1], _trail[2], _ring, _ring2, _puff[0], _puff[1], _puff[2], _vnet, _ball, _net, _hoop, _batOutline, _bat, _flash };
             _posed = new bool[_all.Length];
             for (int i = 0; i < _all.Length; i++) _all[i].gameObject.SetActive(false);
         }
@@ -107,7 +121,8 @@ namespace BlockLeague.UI
         /// <param name="board">The board in the container's local coordinates.</param>
         /// <param name="screen">The container's own rect.</param>
         /// <param name="centerWorld">World position of the board's middle (dust is emitted there).</param>
-        public void Play(int sport, bool perfect, Rect board, Rect screen, Vector3 centerWorld)
+        /// <param name="worldPerPixel">World units per layer unit (0 when unknown: impact bursts then come from the board's middle).</param>
+        public void Play(int sport, bool perfect, Rect board, Rect screen, Vector3 centerWorld, float worldPerPixel = 0f)
         {
             Stop();
             if (sport < 0 || sport > 4) return;
@@ -118,6 +133,7 @@ namespace BlockLeague.UI
             _board = board;
             _screen = screen;
             _centerWorld = centerWorld;
+            _worldPerPixel = worldPerPixel;
             _ballSize = board.width * (perfect ? 0.24f : 0.2f);
             _tint = _colors != null && sport < _colors.Count ? _colors[sport] : Color.white;
             _tint.a = 1f;
@@ -139,6 +155,20 @@ namespace BlockLeague.UI
             _net.color = Color.white;
             _hoop.color = Color.white;
             _hoop.rectTransform.pivot = new Vector2(0.5f, 0.56f); // the rim, so the net can ripple from it
+
+            // Volleyball net: a wide strip near the top of the board.
+            float netWidth = 0.96f * board.width;
+            _vnet.color = Color.white;
+            _vnet.rectTransform.sizeDelta = new Vector2(netWidth, netWidth * 0.15f); // squashed: a tape on top of a short mesh
+
+            // Bat: light wood with a dark outline, about 58% of the board wide, swung around the hands (the knob end).
+            float batLength = BatLengthShare * board.width;
+            _bat.color = BatWood;
+            _batOutline.color = BatOutline;
+            _bat.rectTransform.pivot = _batOutline.rectTransform.pivot = new Vector2(BatPivot, 0.5f);
+            _bat.rectTransform.sizeDelta = new Vector2(batLength, batLength * 0.25f);
+            _batOutline.rectTransform.sizeDelta = new Vector2(batLength * 1.06f, batLength * 0.25f * 1.34f);
+            _flash.color = perfect ? Gold : Color.white;
 
             Tick(0f);
         }
@@ -345,64 +375,86 @@ namespace BlockLeague.UI
             Pose(_ball, pos, scale, scale, -t * 1100f, alpha);
         }
 
-        // ---- volleyball: falls from the top, slams, bounces once, dust ----
+        // ---- volleyball: over a net near the top, then slammed steeply down ----
 
         private void Volleyball(float t)
         {
             float bw = _board.width, bh = _board.height;
-            var slam = At(0.5f, 0.4f);
-            float floorLift = 0.5f * _ballSize; // the ball's bottom touches the slam point
-            var top = new Vector2(slam.x + 0.06f * bw, _screen.yMax + _ballSize);
-            const float fall = 0.36f, squash = 0.1f, rise = 0.25f, drop = 0.2f;
+            const float over = 0.22f, impact = FeedbackPlanner.SpikeImpactSeconds, squash = 0.09f, rise = 0.2f, drop = 0.16f, settle = 0.08f;
+            float floorLift = 0.5f * _ballSize; // the ball's bottom touches the impact point
+            var land = At(0.58f, 0.3f);
+            var netPos = At(0.5f, 0.9f);
+            float netHalf = _vnet.rectTransform.sizeDelta.y * 0.5f;
+            var set = At(0.12f, 0.5f);
+            var apex = new Vector2(At(0.3f, 0f).x, netPos.y + netHalf + 0.6f * _ballSize);
+            var strike = new Vector2(land.x, land.y + floorLift);
+
+            // The net slides down into place, stays, and fades with the ball.
+            float netIn = Out(Window(t, 0f, 0.14f));
+            Pose(_vnet, netPos + new Vector2(0f, (1f - netIn) * 0.1f * bh), 1f, 1f, 0f, netIn * Fade(t, 0.9f, 1.04f));
 
             Vector2 pos;
-            float sx = 1f, sy = 1f;
-            float alpha = Fade(t, 0.88f, 1f);
+            float sx = 1f, sy = 1f, spin;
+            float alpha = Window(t, 0f, 0.05f) * Fade(t, 0.93f, 1.05f);
+            var heading = Vector2.zero; // the way the ball is moving, for the slam streak
 
-            if (t < fall)
+            if (t < over)
             {
-                float u = t / fall;
-                pos = Vector2.Lerp(top, new Vector2(slam.x, slam.y + floorLift), u * u);
-                sx = 1f - 0.12f * u;
-                sy = 1f + 0.25f * u;
+                // Set up from the left and over the net, rising and slowing.
+                float u = t / over;
+                pos = new Vector2(Mathf.Lerp(set.x, apex.x, u), Mathf.Lerp(set.y, apex.y, Out(u)));
+                spin = t * 380f;
             }
-            else if (t < fall + squash)
+            else if (t < impact)
             {
-                float u = (t - fall) / squash;
-                float k = Mathf.Sin(u * Mathf.PI);          // squash and recover
-                sx = 1f + 0.5f * k;
-                sy = 1f - 0.42f * k;
-                pos = new Vector2(slam.x, slam.y + 0.5f * _ballSize * sy);
+                // The slam: straight at the board, speeding up.
+                float u = (t - over) / (impact - over);
+                pos = Vector2.Lerp(apex, strike, 0.25f * u + 0.75f * u * u);
+                heading = strike - apex;
+                float stretch = 0.3f * u;
+                sx = 1f - 0.4f * stretch;
+                sy = 1f + stretch;
+                spin = 90f + u * 200f;
+            }
+            else if (t < impact + squash)
+            {
+                float k = Mathf.Sin((t - impact) / squash * Mathf.PI); // squash and recover
+                sx = 1f + 0.55f * k;
+                sy = 1f - 0.45f * k;
+                pos = new Vector2(land.x, land.y + 0.5f * _ballSize * sy);
+                spin = 0f;
                 if (!_slammed)
                 {
                     _slammed = true;
                     if (_effects != null)
                     {
-                        _effects.BurstAt(ParticleKind.Dust, _centerWorld, 1f);
-                        _effects.Shake(_perfect ? 0.7f : 0.45f);
+                        _effects.BurstAt(ParticleKind.Dust, WorldOf(land), 1f);
+                        _effects.Shake(_perfect ? 0.75f : 0.5f);
                     }
                 }
             }
-            else if (t < fall + squash + rise + drop)
+            else if (t < impact + squash + rise + drop)
             {
-                float a = t - fall - squash;
-                float height = 0.26f * bh;
-                float h = a < rise ? height * Out(a / rise) : height * (1f - Mathf.Pow((a - rise) / drop, 2f));
-                pos = new Vector2(slam.x + 0.05f * bw * Mathf.Clamp01(a / (rise + drop)), slam.y + floorLift + h);
+                // One bounce: up and back down onto the board.
+                float a = t - impact - squash;
+                float h = 0.2f * bh * (a < rise ? Out(a / rise) : 1f - Mathf.Pow((a - rise) / drop, 2f));
+                pos = new Vector2(land.x + 0.06f * bw * Mathf.Clamp01(a / (rise + drop)), land.y + floorLift + h);
+                spin = 120f + a * 300f;
             }
             else
             {
-                float u = Mathf.Clamp01((t - fall - squash - rise - drop) / 0.08f);
+                float u = Mathf.Clamp01((t - impact - squash - rise - drop) / settle);
                 float k = Mathf.Sin(u * Mathf.PI);
-                sx = 1f + 0.22f * k;
-                sy = 1f - 0.2f * k;
-                pos = new Vector2(slam.x + 0.05f * bw, slam.y + 0.5f * _ballSize * sy);
+                sx = 1f + 0.25f * k;
+                sy = 1f - 0.22f * k;
+                pos = new Vector2(land.x + 0.06f * bw, land.y + 0.5f * _ballSize * sy);
+                spin = 0f;
             }
 
-            // The shockwave and three dust puffs fly out sideways from the slam point.
-            float age = t - fall;
-            Shockwave(_ring, slam, 0.2f * bw, 1.0f * bw, age, 0.4f, 0.85f);
-            if (_perfect) Shockwave(_ring2, slam, 0.1f * bw, 0.7f * bw, age - 0.06f, 0.4f, 0.7f);
+            // The impact: a flat shockwave and three dust puffs flying out sideways.
+            float age = t - impact;
+            Shockwave(_ring, land, 0.15f * bw, 0.7f * bw, age, 0.35f, 0.8f);
+            if (_perfect) Shockwave(_ring2, land, 0.1f * bw, 0.5f * bw, age - 0.06f, 0.35f, 0.7f);
             if (age >= 0f)
             {
                 for (int i = 0; i < _puff.Length; i++)
@@ -411,43 +463,104 @@ namespace BlockLeague.UI
                     float u = Mathf.Clamp01(age / 0.5f);
                     float size = (0.18f + 0.14f * u) * bw;
                     _puff[i].rectTransform.sizeDelta = new Vector2(size, size);
-                    var at = slam + new Vector2(dirX * 0.28f * bw * Out(u), 0.02f * bw + (i == 2 ? 0.1f * bw * u : 0f));
+                    var at = land + new Vector2(dirX * 0.3f * bw * Out(u), 0.02f * bw + (i == 2 ? 0.1f * bw * u : 0f));
                     Pose(_puff[i], at, 1f, 1f, 0f, 0.7f * (1f - u));
                 }
             }
 
-            // A fall streak above the ball while it drops.
-            if (t < fall)
+            // A streak above the ball along its path while it is slammed down.
+            if (t >= over && t < impact)
             {
-                var dir = new Vector2(0f, -1f);
-                Streak(_trail[0], pos, dir, 0.4f * bw * (t / fall), 0.12f * bw, 0.45f);
+                float u = (t - over) / (impact - over);
+                Streak(_trail[0], pos, heading, 0.6f * bw * u, 0.13f * bw, 0.55f * Window(t, over, over + 0.04f));
             }
-            Pose(_ball, pos, sx, sy, t < fall ? t * 500f : 90f, alpha);
+            Pose(_ball, pos, sx, sy, spin, alpha);
         }
 
-        // ---- baseball: a big arc out of the top-right of the screen ----
+        // ---- baseball: a big bat sweeps in from the bottom left and sends the ball off the top right ----
+
+        private const float BatLengthShare = 0.58f;  // of the board's width
+        private const float BatPivot = 11f / 256f;   // where the hands are on the sprite (the knob)
 
         private void Baseball(float t)
         {
             float bw = _board.width;
-            var hit = At(0.16f, 0.22f);
+            const float contact = FeedbackPlanner.BatContactSeconds, follow = 0.16f, windFrom = 98f, windTo = -38f;
+            var pivot = At(0.13f, 0.16f);
+            var hit = pivot + new Vector2(0.47f * bw, 0f);          // the sweet spot, on the swing's horizontal
             var gone = new Vector2(_screen.xMax + 0.2f * bw, _screen.yMax + 0.2f * bw);
-            const float flight = 0.85f;
 
-            if (t < flight)
+            // The bat: swung from pointing up to flat, accelerating into the ball, then following through and fading.
+            float angle, batAlpha;
+            if (t < contact)
             {
-                float u = t / flight;
+                angle = Mathf.Lerp(windFrom, 0f, Mathf.Pow(t / contact, 1.5f));
+                batAlpha = Window(t, 0f, 0.04f);
+            }
+            else
+            {
+                angle = Mathf.Lerp(0f, windTo, Out(Window(t, contact, contact + follow)));
+                batAlpha = Fade(t, contact + 0.1f, contact + 0.3f);
+            }
+            Pose(_batOutline, pivot, 1f, 1f, angle, batAlpha);
+            Pose(_bat, pivot, 1f, 1f, angle, batAlpha);
+
+            // A swipe behind the barrel while it is moving fast.
+            if (t > 0.04f && t < contact + 0.08f)
+            {
+                float rad = angle * Mathf.Deg2Rad;
+                var tip = pivot + BatLengthShare * bw * new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+                var tangent = new Vector2(Mathf.Sin(rad), -Mathf.Cos(rad)); // clockwise
+                float strength = t < contact ? Window(t, 0.04f, 0.14f) : Fade(t, contact, contact + 0.08f);
+                Streak(_trail[1], tip, tangent, 0.5f * bw, 0.17f * bw, 0.65f * strength);
+            }
+
+            // The ball waits at the sweet spot, then leaves in a high arc.
+            if (t < contact)
+            {
+                float pop = Tween.Evaluate(Ease.OutBack, Window(t, 0f, 0.1f));
+                float scale = 0.6f + 0.4f * pop;
+                Pose(_ball, hit, scale, scale, 0f, Window(t, 0f, 0.04f));
+            }
+            else
+            {
+                if (!_slammed)
+                {
+                    _slammed = true;
+                    if (_effects != null)
+                    {
+                        _effects.BurstAt(ParticleKind.Burst, WorldOf(hit), 0.8f);
+                        _effects.Shake(_perfect ? 0.6f : 0.35f);
+                    }
+                }
+                float flight = Lengths[4] - contact - 0.03f;
+                float u = Mathf.Clamp01((t - contact) / flight);
                 var pos = Flight(hit, gone, u);
                 var prev = Flight(hit, gone, Mathf.Max(0f, u - 0.03f));
                 float scale = Mathf.Lerp(1.15f, 0.35f, u);
-                float spin = -t * 1200f;
-                Streak(_trail[0], pos, pos - prev, 0.45f * bw * Mathf.Lerp(1f, 0.5f, u), 0.14f * bw * scale, 0.7f * Window(t, 0f, 0.05f));
-                Pose(_ball, pos, scale, scale, spin, 1f);
+                Streak(_trail[0], pos, pos - prev, 0.45f * bw * Mathf.Lerp(1f, 0.5f, u), 0.14f * bw * scale, 0.7f * Window(t, contact, contact + 0.05f));
+                Pose(_ball, pos, scale, scale, -(t - contact) * 1200f, 1f);
             }
 
-            // The crack of the bat: a ring and a flash at the hit.
-            Shockwave(_ring, hit, 0.15f * bw, 0.75f * bw, t, 0.35f, 0.95f);
-            if (_perfect) Shockwave(_ring2, hit, 0.1f * bw, 1.0f * bw, t - 0.05f, 0.4f, 0.8f);
+            // The contact: a hot flash and a ring where the barrel meets the ball.
+            float age = t - contact;
+            if (age >= 0f && age < 0.12f)
+            {
+                float u = age / 0.12f;
+                float size = Mathf.Lerp(0.2f, 0.6f, Out(u)) * bw;
+                _flash.rectTransform.sizeDelta = new Vector2(size, size);
+                Pose(_flash, hit, 1f, 1f, 0f, 0.9f * (1f - u));
+            }
+            Shockwave(_ring, hit, 0.15f * bw, 0.6f * bw, age, 0.3f, 0.95f);
+            if (_perfect) Shockwave(_ring2, hit, 0.1f * bw, 0.8f * bw, age - 0.05f, 0.35f, 0.8f);
+        }
+
+        // A point of the layer in world units, for the particles (only the board's middle when the scale is unknown).
+        private Vector3 WorldOf(Vector2 local)
+        {
+            if (_worldPerPixel <= 0f) return _centerWorld;
+            var offset = local - _board.center;
+            return _centerWorld + new Vector3(offset.x, offset.y, 0f) * _worldPerPixel;
         }
 
         // Up steeply first, then curving away to the right: a high arc that leaves the screen at the top right.

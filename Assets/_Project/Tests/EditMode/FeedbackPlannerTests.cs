@@ -139,6 +139,30 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void ForMove_BatCrackAndSpike_PlayAtTheMotionsContactMoment()
+        {
+            var config = new FeelConfig();
+            var bat = Move(Outcome(lines: 1, total: 60, bonuses: new SportBonus(new Line(true, 0), 4, false)));
+            var crack = bat.Single(c => c.Kind == CueKind.Sound && c.Sound == SoundId.BatCrack);
+            var celebrate = Of(bat, CueKind.SportCelebration).Single();
+            Assert.AreEqual(1, bat.Count(c => c.Kind == CueKind.Sound && c.Sound == SoundId.BatCrack), "one crack, no second play");
+            Assert.AreEqual(celebrate.Delay + FeedbackPlanner.BatContactSeconds, crack.Delay, 1e-4f);
+
+            var volley = Move(Outcome(lines: 1, total: 60, bonuses: new SportBonus(new Line(true, 0), 3, false)));
+            var spike = volley.Single(c => c.Kind == CueKind.Sound && c.Sound == SoundId.Spike);
+            Assert.AreEqual(Of(volley, CueKind.SportCelebration).Single().Delay + FeedbackPlanner.SpikeImpactSeconds, spike.Delay, 1e-4f);
+        }
+
+        [Test]
+        public void ForMove_PerfectFlashIsGold_CleanSheetFlashIsWhite()
+        {
+            var perfect = Move(Outcome(lines: 1, total: 60, bonuses: new SportBonus(new Line(true, 0), 1, true)));
+            Assert.AreEqual(FeedbackCue.FlashGold, Of(perfect, CueKind.Flash).Single().Value);
+            var sheet = Move(Outcome(lines: 2, total: 302, cleanSheet: 300));
+            Assert.AreEqual(FeedbackCue.FlashWhite, Of(sheet, CueKind.Flash).Single().Value);
+        }
+
+        [Test]
         public void ForMove_BonusAndCleanSheet_OneSuccessHaptic()
         {
             var bonus = new SportBonus(new Line(true, 0), 0, true);

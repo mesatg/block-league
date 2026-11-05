@@ -141,6 +141,10 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: 2050e78fce2009442bad21c26f1675f3, type: 3}
   - key: fx/ring
     sprite: {fileID: 21300000, guid: 00f1a45cc756a4142b1b464f9f1e0d29, type: 3}
+  - key: fx/bat
+    sprite: {fileID: 21300000, guid: 6d9625c6d74837b429cbb77851a44da0, type: 3}
+  - key: fx/vnet
+    sprite: {fileID: 21300000, guid: 74571244f9ecd1f4f9f59fe71f081a71, type: 3}
   - key: ball/0
     sprite: {fileID: 21300000, guid: 03655346e4f011846bb7b3efb9ff6326, type: 3}
   - key: ball/1

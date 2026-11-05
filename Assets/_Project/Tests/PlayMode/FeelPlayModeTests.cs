@@ -289,6 +289,24 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator PerfectFlash_IsGold_OtherFlashesWhite()
+        {
+            yield return Launch();
+            _app.Feel.Play(new[] { FeedbackCue.FlashOf(0f, FeedbackCue.FlashGold) });
+            var gold = _app.Effects.FlashColor;
+            Assert.Greater(gold.a, 0.3f, "the flash is showing");
+            Assert.Greater(gold.r, 0.9f);
+            Assert.Less(gold.b, 0.5f, "gold has little blue");
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual(0f, _app.Effects.FlashColor.a, "and it ends");
+
+            _app.Feel.Play(new[] { FeedbackCue.FlashOf(0f) });
+            var white = _app.Effects.FlashColor;
+            Assert.Greater(white.b, 0.9f, "a Clean Sheet flash stays white");
+            _app.Feel.CancelAll();
+        }
+
+        [UnityTest]
         public IEnumerator Shake_ReturnsCameraToRest()
         {
             yield return Launch();

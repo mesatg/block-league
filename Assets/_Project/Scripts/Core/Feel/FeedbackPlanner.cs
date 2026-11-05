@@ -6,6 +6,11 @@ namespace BlockLeague.Core
     /// <summary>Decides which sounds, particles, shakes, texts and haptics play for each game moment.</summary>
     public static class FeedbackPlanner
     {
+        /// <summary>Seconds into the baseball motion at which the bat meets the ball (the crack plays then).</summary>
+        public const float BatContactSeconds = 0.2f;
+        /// <summary>Seconds into the volleyball motion at which the spiked ball hits the board (the spike plays then).</summary>
+        public const float SpikeImpactSeconds = 0.43f;
+
         public static IReadOnlyList<FeedbackCue> ForMove(PlaceOutcome outcome, FeelConfig config, IReadOnlyList<string> sportCelebrations)
         {
             var cues = new List<FeedbackCue>(24);
@@ -56,7 +61,7 @@ namespace BlockLeague.Core
                 cues.Add(FeedbackCue.Buzz(HapticKind.Success, d));
                 if (b.Perfect)
                 {
-                    cues.Add(FeedbackCue.FlashOf(d));
+                    cues.Add(FeedbackCue.FlashOf(d, FeedbackCue.FlashGold));
                     cues.Add(FeedbackCue.ShakeOf(config.PerfectShake, d));
                 }
             }
@@ -149,8 +154,11 @@ namespace BlockLeague.Core
                 case 0: cues.Add(FeedbackCue.Play(SoundId.Whistle, delay)); cues.Add(FeedbackCue.Play(SoundId.CrowdShort, delay)); break;
                 case 1: cues.Add(FeedbackCue.Play(SoundId.Swish, delay)); break;
                 case 2: cues.Add(FeedbackCue.Play(SoundId.Racket, delay)); break;
-                case 3: cues.Add(FeedbackCue.Play(SoundId.Spike, delay)); break;
-                case 4: cues.Add(FeedbackCue.Play(SoundId.BatCrack, delay)); cues.Add(FeedbackCue.Play(SoundId.CrowdShort, delay)); break;
+                case 3: cues.Add(FeedbackCue.Play(SoundId.Spike, delay + SpikeImpactSeconds)); break;
+                case 4:
+                    cues.Add(FeedbackCue.Play(SoundId.BatCrack, delay + BatContactSeconds));
+                    cues.Add(FeedbackCue.Play(SoundId.CrowdShort, delay + BatContactSeconds));
+                    break;
             }
             if (perfect) cues.Add(FeedbackCue.Play(SoundId.CrowdLong, delay));
         }

@@ -8,7 +8,7 @@ namespace BlockLeague.Art.Tests
     {
         static readonly string[] Expected =
         {
-            "spark", "star", "confetti_a", "confetti_b", "confetti_c", "dust", "trail", "net", "hoop", "flash", "ring",
+            "spark", "star", "confetti_a", "confetti_b", "confetti_c", "dust", "trail", "net", "hoop", "flash", "ring", "bat", "vnet",
         };
 
         static int Opaque(RgbaCanvas c)
@@ -48,6 +48,12 @@ namespace BlockLeague.Art.Tests
             {
                 int expected = name == "net" || name == "hoop" ? 256 : name == "flash" ? 128 : 64;
                 var c = EffectPainter.Paint(name);
+                if (name == "bat" || name == "vnet") // wide strips: 256 x 64
+                {
+                    Assert.AreEqual(256, c.Width, name);
+                    Assert.AreEqual(64, c.Height, name);
+                    continue;
+                }
                 Assert.AreEqual(expected, c.Width, name);
                 Assert.AreEqual(expected, c.Height, name);
             }

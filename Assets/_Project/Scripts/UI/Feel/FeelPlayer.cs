@@ -237,7 +237,7 @@ namespace BlockLeague.UI
                     if (_effects != null) _effects.Shake(cue.Strength);
                     break;
                 case CueKind.Flash:
-                    if (_effects != null) _effects.Flash();
+                    if (_effects != null) _effects.Flash(cue.Value == FeedbackCue.FlashGold ? EffectsController.GoldFlash : Color.white);
                     break;
                 case CueKind.PlaceBounce:
                     Animator?.Bounce();

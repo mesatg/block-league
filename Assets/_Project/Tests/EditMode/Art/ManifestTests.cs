@@ -29,7 +29,7 @@ namespace BlockLeague.Art.Tests
                 Assert.IsTrue(keys.Contains(ArtKeys.Fx(fx)), fx);
             for (int sport = 0; sport < 5; sport++)
                 Assert.IsTrue(keys.Contains(ArtKeys.Ball(sport)), "ball " + sport);
-            Assert.AreEqual(75, Build().Count);
+            Assert.AreEqual(77, Build().Count);
         }
 
         [Test]

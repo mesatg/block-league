@@ -5,13 +5,13 @@ namespace BlockLeague.Art
 {
     /// <summary>
     /// Draws the effect sprites: white or light-grey glyphs on transparent that the game tints at runtime.
-    /// 64 px each, except net and hoop (256, sport motions) and flash (128, soft disc).
+    /// 64 px each, except net and hoop (256, sport motions), flash (128, soft disc) and the bat and volleyball net strips (256 x 64).
     /// </summary>
     public static class EffectPainter
     {
         public static readonly IReadOnlyList<string> Names = new[]
         {
-            "spark", "star", "confetti_a", "confetti_b", "confetti_c", "dust", "trail", "net", "hoop", "flash", "ring",
+            "spark", "star", "confetti_a", "confetti_b", "confetti_c", "dust", "trail", "net", "hoop", "flash", "ring", "bat", "vnet",
         };
 
         static readonly ArtColor W = ArtColor.White;
@@ -33,6 +33,8 @@ namespace BlockLeague.Art
                 case "net": return Net();
                 case "hoop": return Hoop();
                 case "flash": return SoftDisc(128, 48, 0.98f, W);
+                case "bat": return Bat();
+                case "vnet": return VolleyNet();
                 default: return Ring();
             }
         }
@@ -159,6 +161,34 @@ namespace BlockLeague.Art
             c.Line(96, 100, 160, 100, 4f, Grey);                     // mid ring of the net
             c.FillRoundedRect(72, 136, 112, 14, 7, W);               // rim
             c.FillRoundedRect(122, 148, 12, 12, 2, W);               // bracket joining rim and board
+            return c;
+        }
+
+        // Baseball bat lying flat: the knob on the left, the barrel on the right. White, so the game can give it an outline and a wood tint.
+        static RgbaCanvas Bat()
+        {
+            var c = new RgbaCanvas(256, 64);
+            c.FillPolygon(new (float, float)[]
+            {
+                (14, 26.5f), (100, 25), (150, 17), (196, 10), (226, 10), (226, 54), (196, 54), (150, 47), (100, 39), (14, 37.5f),
+            }, W);
+            c.FillRoundedRect(186, 10, 66, 44, 21, W);   // the rounded barrel end
+            c.FillCircle(11, 32, 9, W);                  // knob
+            c.Line(30, 32, 84, 32, 4f, Grey);            // grip tape
+            c.Line(150, 40, 236, 41, 3f, Grey);          // a stripe of grain on the barrel
+            return c;
+        }
+
+        // A volleyball net seen from the side: a taped top, a square mesh and a pole at each end.
+        static RgbaCanvas VolleyNet()
+        {
+            var c = new RgbaCanvas(256, 64);
+            for (float x = 20; x < 240; x += 14) c.Line(x, 6, x, 52, 2.5f, Grey);
+            for (float y = 10; y < 52; y += 12) c.Line(6, y, 250, y, 2.5f, Grey);
+            c.FillRect(6, 50, 244, 14, W);               // the white tape on top
+            c.FillRect(6, 0, 244, 6, Grey);              // cord along the bottom
+            c.FillRoundedRect(0, 0, 10, 64, 5, W);       // left pole
+            c.FillRoundedRect(246, 0, 10, 64, 5, W);     // right pole
             return c;
         }
 
