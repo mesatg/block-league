@@ -297,8 +297,77 @@ namespace BlockLeague.Core.Tests
 
             var best = FeedbackPlanner.ForNewBest();
             Assert.AreEqual(ParticleKind.GoldConfetti, Of(best, CueKind.Particles).Single().Particles);
-            CollectionAssert.AreEqual(new[] { SoundId.Fanfare }, Sounds(best));
+            CollectionAssert.AreEqual(new[] { SoundId.Fanfare, SoundId.VoiceNewBest }, Sounds(best));
             Assert.AreEqual(HapticKind.Success, Of(best, CueKind.Haptic).Single().Haptic);
+        }
+
+        private static List<SoundId> Voices(IReadOnlyList<FeedbackCue> cues) => Sounds(cues).Where(id => id >= SoundId.VoiceGoal).ToList();
+
+        [TestCase(0, SoundId.VoiceGoal)]
+        [TestCase(1, SoundId.VoiceSwish)]
+        [TestCase(2, SoundId.VoiceAce)]
+        [TestCase(3, SoundId.VoiceSpike)]
+        [TestCase(4, SoundId.VoiceHomeRun)]
+        public void ForMove_SportBonus_SaysItsSportWord(int sport, SoundId voice)
+        {
+            var cues = Move(Outcome(lines: 1, total: 60, bonuses: new SportBonus(new Line(true, 0), sport, false)));
+            CollectionAssert.AreEqual(new[] { voice }, Voices(cues));
+            Assert.AreEqual(_cfg.TextDelay, cues.Single(c => c.Kind == CueKind.Sound && c.Sound == voice).Delay, 1e-5f, "timed with the big text");
+        }
+
+        [Test]
+        public void ForMove_PerfectBonus_SaysPerfectNotTheSportWord()
+        {
+            var cues = Move(Outcome(lines: 1, total: 60, bonuses: new SportBonus(new Line(true, 0), 1, true)));
+            CollectionAssert.AreEqual(new[] { SoundId.VoicePerfect }, Voices(cues));
+        }
+
+        [Test]
+        public void ForMove_CleanSheet_SaysCleanSheet()
+        {
+            var cues = Move(Outcome(lines: 3, total: 400, cleanSheet: 300));
+            CollectionAssert.AreEqual(new[] { SoundId.VoiceCleanSheet }, Voices(cues));
+        }
+
+        [TestCase(2, SoundId.VoiceNicePlay)]
+        [TestCase(3, SoundId.VoiceGreatShot)]
+        [TestCase(4, SoundId.VoiceUnstoppable)]
+        [TestCase(6, SoundId.VoiceUnstoppable)]
+        public void ForMove_Praise_SaysThePraise(int lines, SoundId voice)
+        {
+            var cues = Move(Outcome(lines: lines, total: 80));
+            CollectionAssert.AreEqual(new[] { voice }, Voices(cues));
+        }
+
+        [Test]
+        public void ForMove_NoBigText_NoVoice()
+        {
+            Assert.AreEqual(0, Voices(Move(Outcome())).Count);
+            Assert.AreEqual(0, Voices(Move(Outcome(lines: 1, total: 20))).Count, "one line has no praise");
+        }
+
+        [Test]
+        public void ForMove_EverythingAtOnce_OneVoiceFollowingTheBigText()
+        {
+            var bonus = new SportBonus(new Line(true, 0), 4, true);
+            var cues = Move(Outcome(lines: 4, combo: 15, total: 900, cleanSheet: 300, bonuses: bonus));
+            CollectionAssert.AreEqual(new[] { SoundId.VoicePerfect }, Voices(cues));
+            var bonusNoName = FeedbackPlanner.ForMove(Outcome(lines: 4, total: 900, cleanSheet: 300, bonuses: bonus), _cfg, new string[] { "", "", "", "", "" });
+            CollectionAssert.AreEqual(new[] { SoundId.VoiceCleanSheet }, Voices(bonusNoName), "no sport text: the Clean Sheet is the big text");
+        }
+
+        [Test]
+        public void ForNewBest_AddsTheVoice()
+        {
+            CollectionAssert.Contains(Sounds(FeedbackPlanner.ForNewBest()), SoundId.VoiceNewBest);
+        }
+
+        [Test]
+        public void VoiceIds_AreAppendedAtTheEnd()
+        {
+            Assert.AreEqual(26, (int)SoundId.VoiceGoal, "Music stays 25, so serialized ids keep their values");
+            Assert.AreEqual(25, (int)SoundId.Music);
+            Assert.AreEqual((int)SoundId.VoiceGoal + 10, (int)SoundId.VoiceNewBest);
         }
 
         [Test]

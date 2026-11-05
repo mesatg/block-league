@@ -47,6 +47,7 @@ namespace BlockLeague.Core
 
             // Texts in priority order: sport celebration, Clean Sheet, praise. The first is big, the rest small.
             var texts = new List<(string text, int sport)>(3);
+            SoundId? voice = null; // the announcer says what the big text says: one voice per move
 
             var bonus = PickBonus(outcome.Score.Bonuses);
             if (bonus.HasValue)
@@ -55,7 +56,12 @@ namespace BlockLeague.Core
                 float d = config.CelebrationDelay;
                 cues.Add(FeedbackCue.Celebrate(b.Sport, b.Perfect, d));
                 string name = b.Sport >= 0 && sportCelebrations != null && b.Sport < sportCelebrations.Count ? sportCelebrations[b.Sport] : string.Empty;
-                if (!string.IsNullOrEmpty(name)) texts.Add((b.Perfect ? "PERFECT " + name : name, b.Sport));
+                if (!string.IsNullOrEmpty(name))
+                {
+                    texts.Add((b.Perfect ? "PERFECT " + name : name, b.Sport));
+                    if (b.Perfect) voice = SoundId.VoicePerfect;
+                    else if (b.Sport >= 0 && b.Sport <= 4) voice = (SoundId)((int)SoundId.VoiceGoal + b.Sport);
+                }
                 cues.Add(FeedbackCue.Burst(b.Perfect ? ParticleKind.GoldConfetti : ParticleKind.Confetti, 1f, new[] { b.Line }, b.Sport, d));
                 AddSportSounds(cues, b.Sport, b.Perfect, d);
                 cues.Add(FeedbackCue.Buzz(HapticKind.Success, d));
@@ -70,13 +76,17 @@ namespace BlockLeague.Core
             {
                 cues.Add(FeedbackCue.FlashOf(config.TextDelay, FeedbackCue.FlashWhite, FeedbackCue.CleanSheetFlashStrength));
                 texts.Add((PraiseTable.CleanSheet, -1));
+                if (!voice.HasValue) voice = SoundId.VoiceCleanSheet;
                 cues.Add(FeedbackCue.Play(SoundId.Fanfare, config.TextDelay));
                 if (!bonus.HasValue) cues.Add(FeedbackCue.Buzz(HapticKind.Success, config.TextDelay)); // one Success per move
             }
             else if (n >= 2)
             {
                 texts.Add((PraiseTable.ForLines(n), -1));
+                if (!voice.HasValue) voice = n == 2 ? SoundId.VoiceNicePlay : n == 3 ? SoundId.VoiceGreatShot : SoundId.VoiceUnstoppable;
             }
+
+            if (voice.HasValue) cues.Add(FeedbackCue.Play(voice.Value, config.TextDelay));
 
             for (int i = 0; i < texts.Count; i++)
             {
@@ -114,10 +124,14 @@ namespace BlockLeague.Core
             FeedbackCue.Buzz(HapticKind.Success),
         };
 
+        /// <summary>Seconds after the fanfare starts at which the announcer says "New best".</summary>
+        public const float NewBestVoiceDelay = 0.2f;
+
         public static IReadOnlyList<FeedbackCue> ForNewBest() => new[]
         {
             FeedbackCue.Burst(ParticleKind.GoldConfetti, 1f, null, -1, 0f),
             FeedbackCue.Play(SoundId.Fanfare),
+            FeedbackCue.Play(SoundId.VoiceNewBest, NewBestVoiceDelay),
             FeedbackCue.Buzz(HapticKind.Success),
         };
 
