@@ -90,6 +90,11 @@ namespace BlockLeague.Sound.Tests
         {
             foreach (SoundId id in Enum.GetValues(typeof(SoundId)))
             {
+                if (SoundRecipes.IsVoice(id))
+                {
+                    CollectionAssert.DoesNotContain(SoundRecipes.All, id, id + " is recorded, not synthesized");
+                    continue;
+                }
                 CollectionAssert.Contains(SoundRecipes.All, id);
                 var s = SoundRecipes.Build(id);
                 Assert.Greater(s.Length, 0, id.ToString());
@@ -98,13 +103,15 @@ namespace BlockLeague.Sound.Tests
                 Assert.Greater(peak, 0.1f, id + " is audible");
                 Assert.LessOrEqual(peak, 0.75f, id + " keeps headroom");
             }
-            Assert.AreEqual(Enum.GetValues(typeof(SoundId)).Length, SoundRecipes.All.Count);
+            Assert.AreEqual(Enum.GetValues(typeof(SoundId)).Length - (SoundId.VoiceNewBest - SoundId.VoiceGoal + 1), SoundRecipes.All.Count);
+            Assert.IsTrue(SoundRecipes.IsVoice(SoundId.VoiceNewBest));
+            Assert.IsFalse(SoundRecipes.IsVoice(SoundId.Music));
         }
 
         [Test]
         public void Recipes_AreDeterministic()
         {
-            foreach (SoundId id in Enum.GetValues(typeof(SoundId)))
+            foreach (var id in SoundRecipes.All)
                 CollectionAssert.AreEqual(WavEncoder.Encode(SoundRecipes.Build(id)), WavEncoder.Encode(SoundRecipes.Build(id)), id.ToString());
             for (int step = 1; step <= 8; step++)
                 CollectionAssert.AreEqual(SoundRecipes.ComboNote(step), SoundRecipes.ComboNote(step));
@@ -137,10 +144,10 @@ namespace BlockLeague.Sound.Tests
         }
 
         [Test]
-        public void Music_IsWholeBarsAndLoopsWithoutClick()
+        public void LegacyMusic_IsWholeBarsAndLoopsWithoutClick()
         {
-            var s = SoundRecipes.Build(SoundId.Music);
-            int bar = SoundRecipes.MusicBarSamples;
+            var s = SoundRecipes.MusicLegacy();
+            int bar = SoundRecipes.LegacyMusicBarSamples;
             Assert.AreEqual(0, s.Length % bar);
             Assert.AreEqual(8, s.Length / bar);
             Assert.AreEqual(0f, s[0], 0.005f);

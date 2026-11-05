@@ -25,7 +25,7 @@ namespace BlockLeague.Sound
     }
 
     /// <summary>Tiny deterministic synthesizer: mono float samples at 44.1 kHz, no randomness except a fixed-seed noise generator.</summary>
-    public static class Synth
+    public static partial class Synth
     {
         public const int SampleRate = 44100;
         private const float MinAttack = 0.002f; // never start with a click

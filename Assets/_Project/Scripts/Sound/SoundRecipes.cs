@@ -12,13 +12,36 @@ namespace BlockLeague.Sound
     {
         private const float SfxPeak = 0.7f;    // about -3 dBFS
         private const float MusicPeak = 0.5f;  // the loop sits under the effects
-        private const int MusicBars = 8;
-        private const float MusicBarSeconds = 2f; // 120 bpm, 4/4
+        private const int LegacyMusicBars = 8;
+        private const float LegacyMusicBarSeconds = 2f; // 120 bpm, 4/4
 
-        public static readonly IReadOnlyList<SoundId> All = (SoundId[])Enum.GetValues(typeof(SoundId));
+        /// <summary>Every id that has a recipe: all of them except the announcer voice, which only exists once recordings are imported.</summary>
+        public static readonly IReadOnlyList<SoundId> All = Array.FindAll((SoundId[])Enum.GetValues(typeof(SoundId)), id => !IsVoice(id));
 
-        /// <summary>Samples in one bar of the music loop.</summary>
-        public static int MusicBarSamples => (int)Math.Round(MusicBarSeconds * Synth.SampleRate);
+        /// <summary>True for the announcer-voice ids (no recipe, never synthesized).</summary>
+        public static bool IsVoice(SoundId id) => id >= SoundId.VoiceGoal;
+
+        /// <summary>Samples in one bar of the legacy music loop.</summary>
+        public static int LegacyMusicBarSamples => (int)Math.Round(LegacyMusicBarSeconds * Synth.SampleRate);
+
+        /// <summary>One of the three synthesized music loops: 'A' Stadium Pop, 'B' Funky Arcade, 'C' Sunny Beach (case-insensitive).</summary>
+        public static float[] MusicOption(char option) => MusicOptions.Build(option);
+
+        /// <summary>Tempo of a music option in beats per minute.</summary>
+        public static int MusicBpm(char option) => MusicOptions.Bpm(option);
+
+        /// <summary>Number of 4/4 bars of a music option.</summary>
+        public static int MusicBars(char option)
+        {
+            MusicOptions.Bpm(option); // validates the option
+            return MusicOptions.Bars;
+        }
+
+        /// <summary>Samples in one bar of a music option.</summary>
+        public static int MusicBarSamples(char option) => (int)Math.Round(240.0 / MusicOptions.Bpm(option) * Synth.SampleRate);
+
+        /// <summary>The music loop the game shipped before the options (a plain 8-bar pluck loop), kept for comparison.</summary>
+        public static float[] MusicLegacy() => Synth.Normalize(LegacyMusic(), MusicPeak);
 
         public static float[] Build(SoundId id)
         {
@@ -131,7 +154,8 @@ namespace BlockLeague.Sound
                         Synth.Noise(0.06f, Envelope.Hit(0.045f), 7000f, 0.9f),
                         Synth.Tone(Wave.Triangle, 1100f, 560f, 0.1f, Envelope.Hit(0.09f), 0.7f),
                         Synth.Tone(Wave.Sine, 260f, 150f, 0.12f, Envelope.Hit(0.1f), 0.5f)));
-                case SoundId.Music: return Synth.Normalize(Music(), MusicPeak);
+                // Music: the default loop is option A, Stadium Pop. Switching to B or C is a one-letter change here.
+                case SoundId.Music: return MusicOption('A');
                 default: throw new ArgumentOutOfRangeException(nameof(id), id, null);
             }
         }
@@ -187,18 +211,18 @@ namespace BlockLeague.Sound
 
         // A light 8-bar loop at 120 bpm in C: C - Am - F - G twice. A triangle pluck arpeggio, a soft sine bass on beats 1 and 3
         // and a quiet hi-hat on the off-beats. Every note decays inside its slot, so the loop ends in silence and joins without a click.
-        private static float[] Music()
+        private static float[] LegacyMusic()
         {
-            int bar = MusicBarSamples;
-            var s = new float[bar * MusicBars];
+            int bar = LegacyMusicBarSamples;
+            var s = new float[bar * LegacyMusicBars];
             int[][] chords =
             {
                 new[] { 60, 64, 67 }, new[] { 57, 60, 64 }, new[] { 53, 57, 60 }, new[] { 55, 59, 62 },
                 new[] { 60, 64, 67 }, new[] { 57, 60, 64 }, new[] { 53, 57, 60 }, new[] { 55, 59, 62 },
             };
             int[] pattern = { 0, 1, 2, 3, 2, 1, 2, 1 };
-            float eighth = MusicBarSeconds / 8f;
-            for (int b = 0; b < MusicBars; b++)
+            float eighth = LegacyMusicBarSeconds / 8f;
+            for (int b = 0; b < LegacyMusicBars; b++)
             {
                 var c = chords[b];
                 int start = b * bar;
