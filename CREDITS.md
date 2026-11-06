@@ -2,13 +2,14 @@
 
 ## Fonts
 
-Both fonts are licensed under the SIL Open Font License 1.1. The licence texts sit next to the font files in
-`Assets/_Project/Art/Fonts/` (`OFL-LilitaOne.txt`, `OFL-Nunito.txt`).
+All fonts are licensed under the SIL Open Font License 1.1. The licence texts sit next to the font files in
+`Assets/_Project/Art/Fonts/` (`OFL-LilitaOne.txt`, `OFL-Nunito.txt`) and `Assets/TextMesh Pro/Fonts/` (`LiberationSans - OFL.txt`).
 
 | Font | Used for | Author | Files | Source |
 |---|---|---|---|---|
 | Lilita One (Regular) | Titles, buttons, score | Juan Montoreano | `LilitaOne-Regular.ttf` | https://raw.githubusercontent.com/google/fonts/main/ofl/lilitaone/LilitaOne-Regular.ttf |
 | Nunito (Bold 700, ExtraBold 800) | Body text | The Nunito Project Authors | `Nunito-Bold.ttf`, `Nunito-ExtraBold.ttf` | https://fonts.gstatic.com/s/nunito/v32/XRXI3I6Li01BKofiOc5wtlZ2di8HDFwmRTM.ttf (Bold), https://fonts.gstatic.com/s/nunito/v32/XRXI3I6Li01BKofiOc5wtlZ2di8HDDsmRTM.ttf (ExtraBold) |
+| Liberation Sans (Regular) | Fallback and currency glyphs | Red Hat, Inc. (Liberation Fonts) | `LiberationSans.ttf` (`Assets/TextMesh Pro/Fonts/`) | Bundled with TextMesh Pro, SIL OFL 1.1 |
 
 Licence texts downloaded from:
 
@@ -33,6 +34,9 @@ generated in-project by `SoundRecipes` (`Block League > Generate Sounds`). The C
 | Music Jingles | https://kenney.nl/assets/music-jingles | `jingles_HIT15.ogg` (Fanfare), `jingles_HIT01.ogg` (Praise), `jingles_SAX15.ogg` (Revive) |
 
 Each pack's `License.txt` states CC0 (Creative Commons Zero). Generated in-project: the combo notes, Whistle, CrowdShort,
-CrowdLong, Swish, Racket, BatCrack and Music.
+CrowdLong, Swish, Racket, BatCrack and the two music loops.
+
+Music (synthesized in code, no samples): the menu loop `Music` is "Stadium Anthem" (`SoundRecipes`, option D) and the in-game loop
+`MusicGame` is "Warm-Up Groove" (option E); both are original and deterministic.
 
 Announcer voice: recorded by the developer (placeholder until the recordings are imported).
