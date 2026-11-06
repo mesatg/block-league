@@ -35,6 +35,7 @@ namespace BlockLeague.Game
         private bool _wantMusic;
         private bool _ducked;
         private bool _appPaused;
+        private bool _suspended;       // a full-screen ad is showing (iOS raises no pause event for it)
         private float _voiceDuckUntil;  // unscaled time until which an announcer voice keeps the music ducked
 
         public int ActiveVoices
@@ -103,7 +104,7 @@ namespace BlockLeague.Game
         /// <summary>Plays a sound; for <see cref="SoundId.Combo"/> value is the combo step.</summary>
         public void Play(SoundId id, int value = 0)
         {
-            if (_voices == null || _appPaused || id == SoundId.Music || id == SoundId.MusicGame || !_soundOn()) return;
+            if (_voices == null || _appPaused || _suspended || id == SoundId.Music || id == SoundId.MusicGame || !_soundOn()) return;
             int key = (int)id;
             int frame = Time.frameCount;
             if (_lastFrame[key] == frame) return;
@@ -128,7 +129,7 @@ namespace BlockLeague.Game
             _voiceStart[slot] = ++_sequence;
             if (announcer)
             {
-                _voiceDuckUntil = Time.unscaledTime + clip.length;
+                _voiceDuckUntil = Mathf.Max(_voiceDuckUntil, Time.unscaledTime + clip.length); // a short word must not end a longer one's duck
                 ApplyMusicVolume();
             }
         }
@@ -213,6 +214,18 @@ namespace BlockLeague.Game
 
         private void OnApplicationPause(bool paused) => SetAppPaused(paused);
 
+        /// <summary>
+        /// Silences everything while a full-screen ad is showing (separate from the app pause, which the ad SDK may never raise) and
+        /// brings the music back, per the Music setting, when it ends.
+        /// </summary>
+        public void SetSuspended(bool suspended)
+        {
+            if (_suspended == suspended) return;
+            _suspended = suspended;
+            if (suspended && _voices != null) StopVoices();
+            Refresh();
+        }
+
         /// <summary>Stops every effect sound that is playing (an interruption: Home, Pause, Restart); the music keeps playing.</summary>
         public void StopEffects()
         {
@@ -244,7 +257,7 @@ namespace BlockLeague.Game
         private void Refresh()
         {
             if (_music[0] == null) return;
-            bool should = _wantMusic && !_appPaused && _musicOn();
+            bool should = _wantMusic && !_appPaused && !_suspended && _musicOn();
             if (!should)
             {
                 for (int i = 0; i < 2; i++)

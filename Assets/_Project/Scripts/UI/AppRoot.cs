@@ -123,6 +123,8 @@ namespace BlockLeague.UI
             var feel = feelConfig != null ? feelConfig.ToFeel() : new FeelConfig();
             Audio.Init(sounds, () => Profile.State.Settings.Sound, () => Profile.State.Settings.Music, feel);
 
+            Ads = new AdAudioGate(Ads, Audio); // full-screen ads silence the game's audio, then give it back
+
             Router = new ScreenRouter(GoHome, InterceptBack);
             Router.Changed += () => game.SetInputAllowed(Router.TopPopup == null);
             Router.Changed += () => Audio.SetDucked(Router.TopPopup != null);

@@ -339,5 +339,131 @@ namespace BlockLeague.Game.Tests
             Assert.AreEqual(new FeelConfig().MusicDuck, audio.MusicVolume, 1e-4f, "a popup keeps its own duck");
             UnityEngine.Object.Destroy(library);
         }
+
+        // ---- ads suspend the audio (iOS does not raise OnApplicationPause for full-screen ads) ----
+
+        [UnityTest]
+        public IEnumerator RewardedAd_SuspendsMusicAndEffects_UntilItsCallback()
+        {
+            var ads = new FakeAdsService { Withhold = true };
+            AppRoot.ServicesOverride.Ads = ads;
+            yield return Launch();
+            Assert.IsTrue(_app.Audio.MusicPlaying);
+            AdResult? got = null;
+            int coins = 0;
+
+            _app.Ads.ShowRewarded(AdPlacements.Revive, r =>
+            {
+                got = r;
+                _app.Audio.Play(SoundId.Coins); // the sound right after a reward must play
+                coins = _app.Audio.AcceptedCount(SoundId.Coins);
+            });
+            Assert.IsFalse(_app.Audio.MusicPlaying, "no music under the ad");
+            int placed = _app.Audio.AcceptedCount(SoundId.Place);
+            _app.Audio.Play(SoundId.Place);
+            Assert.AreEqual(placed, _app.Audio.AcceptedCount(SoundId.Place), "effects are rejected under the ad");
+            Assert.AreEqual(0, _app.Audio.ActiveVoices);
+            Assert.IsFalse(got.HasValue);
+
+            ads.ReleaseRewarded(AdResult.Completed);
+            Assert.AreEqual(AdResult.Completed, got);
+            Assert.AreEqual(1, coins, "the callback already ran with the audio back on");
+            Assert.IsTrue(_app.Audio.MusicPlaying, "the music resumes");
+        }
+
+        [UnityTest]
+        public IEnumerator InterstitialAd_SuspendsAndResumes_AndAMusicOffSettingStaysOff()
+        {
+            var ads = new FakeAdsService { Withhold = true };
+            AppRoot.ServicesOverride.Ads = ads;
+            yield return Launch(p => p.State.Settings.Music = false);
+            bool done = false;
+            _app.Ads.ShowInterstitial(AdPlacements.ResultsExit, () => done = true);
+            ads.ReleaseInterstitial();
+            Assert.IsTrue(done);
+            Assert.IsFalse(_app.Audio.MusicPlaying, "resuming after an ad does not turn music on when the setting is off");
+            int placed = _app.Audio.AcceptedCount(SoundId.Place);
+            _app.Audio.Play(SoundId.Place);
+            Assert.AreEqual(placed + 1, _app.Audio.AcceptedCount(SoundId.Place), "effects work again");
+        }
+
+        // ---- voices, crossfades ----
+
+        [UnityTest]
+        public IEnumerator ShortVoiceAfterALongOne_DoesNotCutTheDuckShort()
+        {
+            yield return Launch();
+            var music = AudioClip.Create("music", 44100, 1, 44100, false);
+            var longWord = AudioClip.Create("long", 44100, 1, 44100, false);   // 1.0 s
+            var shortWord = AudioClip.Create("short", 4410, 1, 44100, false);  // 0.1 s
+            var library = ScriptableObject.CreateInstance<SoundLibrary>();
+            library.SetEntries(new[]
+            {
+                new SoundLibrary.Entry { id = SoundId.Music, clips = new[] { music }, volume = 1f },
+                new SoundLibrary.Entry { id = SoundId.VoiceGoal, clips = new[] { longWord }, volume = 1f },
+                new SoundLibrary.Entry { id = SoundId.VoiceSwish, clips = new[] { shortWord }, volume = 1f },
+            });
+            var audio = NewController(library, () => true, () => true);
+            audio.SetMusic(true);
+            audio.Play(SoundId.VoiceGoal);
+            audio.Play(SoundId.VoiceSwish);
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.AreEqual(new FeelConfig().MusicDuck, audio.MusicVolume, 1e-4f, "the long word still ducks the music");
+            yield return new WaitForSecondsRealtime(0.8f);
+            Assert.AreEqual(1f, audio.MusicVolume, 1e-4f);
+            UnityEngine.Object.Destroy(library);
+        }
+
+        [UnityTest]
+        public IEnumerator RouterChangeMidCrossfade_EndsWithOneSourcePlayingTheRightClip()
+        {
+            yield return Launch();
+            _app.GoHome();
+            yield return new WaitForSecondsRealtime(0.9f);
+
+            _app.RestartGame();                              // menu -> game starts fading
+            yield return new WaitForSecondsRealtime(0.25f);
+            Assert.IsTrue(_app.Audio.Crossfading);
+            _app.GoHome();                                   // and back before it finished
+            yield return new WaitForSecondsRealtime(1.1f);
+
+            Assert.IsFalse(_app.Audio.Crossfading, "one source is left");
+            Assert.IsTrue(_app.Audio.MusicPlaying);
+            Assert.AreSame(MenuClip, _app.Audio.MusicClip);
+            _app.Router.CloseAllPopups();
+            Assert.AreEqual(1f, _app.Audio.MusicVolume, 1e-3f);
+
+            _app.RestartGame();
+            yield return new WaitForSecondsRealtime(0.25f);
+            _app.GoHome();
+            yield return new WaitForSecondsRealtime(0.2f);
+            _app.RestartGame();                              // a third change while still fading
+            yield return new WaitForSecondsRealtime(1.1f);
+            Assert.IsFalse(_app.Audio.Crossfading);
+            Assert.AreSame(GameClip, _app.Audio.MusicClip);
+        }
+
+        [UnityTest]
+        public IEnumerator MusicOffThenOnMidCrossfade_RestartsOnlyTheWantedTrack()
+        {
+            yield return Launch();
+            _app.GoHome();
+            yield return new WaitForSecondsRealtime(0.9f);
+            _app.RestartGame();
+            yield return new WaitForSecondsRealtime(0.25f);
+            Assert.IsTrue(_app.Audio.Crossfading);
+
+            _app.Profile.State.Settings.Music = false;
+            _app.Audio.ApplySettings();
+            Assert.IsFalse(_app.Audio.MusicPlaying, "off silences both tracks");
+            Assert.IsFalse(_app.Audio.Crossfading);
+
+            _app.Profile.State.Settings.Music = true;
+            _app.Audio.ApplySettings();
+            Assert.IsTrue(_app.Audio.MusicPlaying);
+            Assert.IsFalse(_app.Audio.Crossfading, "only the wanted track starts");
+            Assert.AreSame(GameClip, _app.Audio.MusicClip);
+            Assert.AreEqual(1f, _app.Audio.MusicVolume, 1e-3f, "and at full level, not faded in from a stale mix");
+        }
     }
 }
