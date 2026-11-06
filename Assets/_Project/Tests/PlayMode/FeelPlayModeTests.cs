@@ -249,6 +249,21 @@ namespace BlockLeague.Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator AppPause_DropsQueuedCues_SoNothingFiresAfterResume()
+        {
+            yield return Launch();
+            _app.Feel.Play(new[] { FeedbackCue.Play(SoundId.Coins, 0.3f) });
+            Assert.AreEqual(1, _app.Feel.PendingCount);
+
+            _app.Feel.SendMessage("OnApplicationPause", true);
+            Assert.AreEqual(0, _app.Feel.PendingCount, "backgrounding drops what was queued");
+            _app.Feel.SendMessage("OnApplicationPause", false);
+            yield return new WaitForSecondsRealtime(0.45f);
+
+            Assert.AreEqual(0, _app.Audio.AcceptedCount(SoundId.Coins), "the stale cue never fires after resume");
+        }
+
+        [UnityTest]
         public IEnumerator GameStarted_CancelsPendingCues()
         {
             yield return Launch();

@@ -264,6 +264,12 @@ namespace BlockLeague.UI
         /// <summary>Drops pending cues and stops everything that is running (new game, Home, Pause, game end).</summary>
         public void CancelAll() => Cancel(stopSounds: true);
 
+        // Backgrounding drops what was queued, so stale cues (their delays keep running on real time) never fire after the resume.
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) CancelAll();
+        }
+
         private void Cancel(bool stopSounds)
         {
             _pending.Clear();
