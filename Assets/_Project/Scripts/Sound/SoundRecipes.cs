@@ -24,7 +24,7 @@ namespace BlockLeague.Sound
         /// <summary>Samples in one bar of the legacy music loop.</summary>
         public static int LegacyMusicBarSamples => (int)Math.Round(LegacyMusicBarSeconds * Synth.SampleRate);
 
-        /// <summary>One of the three synthesized music loops: 'A' Stadium Pop, 'B' Funky Arcade, 'C' Sunny Beach (case-insensitive).</summary>
+        /// <summary>One of the three synthesized music loops: 'A' Stadium Pop, 'B' Funky Arcade, 'C' Sunny Beach, 'D' Stadium Anthem (case-insensitive).</summary>
         public static float[] MusicOption(char option) => MusicOptions.Build(option);
 
         /// <summary>Tempo of a music option in beats per minute.</summary>
@@ -154,8 +154,8 @@ namespace BlockLeague.Sound
                         Synth.Noise(0.06f, Envelope.Hit(0.045f), 7000f, 0.9f),
                         Synth.Tone(Wave.Triangle, 1100f, 560f, 0.1f, Envelope.Hit(0.09f), 0.7f),
                         Synth.Tone(Wave.Sine, 260f, 150f, 0.12f, Envelope.Hit(0.1f), 0.5f)));
-                // Music: the default loop is option A, Stadium Pop. Switching to B or C is a one-letter change here.
-                case SoundId.Music: return MusicOption('A');
+                // Music: the default loop is option D, Stadium Anthem. Switching to A, B or C is a one-letter change here.
+                case SoundId.Music: return MusicOption('D');
                 default: throw new ArgumentOutOfRangeException(nameof(id), id, null);
             }
         }

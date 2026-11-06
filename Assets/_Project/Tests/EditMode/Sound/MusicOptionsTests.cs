@@ -7,7 +7,7 @@ namespace BlockLeague.Sound.Tests
 {
     public class MusicOptionsTests
     {
-        static readonly char[] Options = { 'A', 'B', 'C' };
+        static readonly char[] Options = { 'A', 'B', 'C', 'D' };
 
         static float Rms(float[] s, int from, int to)
         {
@@ -35,6 +35,7 @@ namespace BlockLeague.Sound.Tests
         [TestCase('A', 124)]
         [TestCase('B', 108)]
         [TestCase('C', 100)]
+        [TestCase('D', 120)]
         public void Option_IsWholeBarsAtItsBpm(char option, int bpm)
         {
             var s = SoundRecipes.MusicOption(option);
@@ -85,18 +86,18 @@ namespace BlockLeague.Sound.Tests
         [Test]
         public void Options_DifferFromEachOther()
         {
-            var zcr = new float[3];
-            var bright = new float[3];
-            var rms = new float[3];
-            for (int i = 0; i < 3; i++)
+            var zcr = new float[4];
+            var bright = new float[4];
+            var rms = new float[4];
+            for (int i = 0; i < 4; i++)
             {
                 var s = SoundRecipes.MusicOption(Options[i]);
                 zcr[i] = ZeroCrossingRate(s);
                 bright[i] = Brightness(s);
                 rms[i] = Rms(s, 0, s.Length);
             }
-            for (int i = 0; i < 3; i++)
-                for (int j = i + 1; j < 3; j++)
+            for (int i = 0; i < 4; i++)
+                for (int j = i + 1; j < 4; j++)
                 {
                     float spread = Math.Abs(zcr[i] - zcr[j]) / Math.Max(zcr[i], zcr[j])
                         + Math.Abs(bright[i] - bright[j]) / Math.Max(bright[i], bright[j])
@@ -152,10 +153,32 @@ namespace BlockLeague.Sound.Tests
         }
 
         [Test]
-        public void Build_Music_IsStadiumPop()
+        public void Build_Music_IsStadiumAnthem()
         {
-            CollectionAssert.AreEqual(SoundRecipes.MusicOption('A'), SoundRecipes.Build(SoundId.Music));
+            CollectionAssert.AreEqual(SoundRecipes.MusicOption('D'), SoundRecipes.Build(SoundId.Music));
             CollectionAssert.AreEqual(SoundRecipes.MusicOption('a'), SoundRecipes.MusicOption('A'), "case-insensitive");
+        }
+
+        [Test]
+        public void StadiumAnthem_BuildsFromIntroThroughMainToChorus()
+        {
+            var s = SoundRecipes.MusicOption('D');
+            int bar = SoundRecipes.MusicBarSamples('D');
+            float intro = Rms(s, 0, 4 * bar), main = Rms(s, 4 * bar, 12 * bar), chorus = Rms(s, 12 * bar, 16 * bar);
+            Assert.Less(intro, main, "the intro is quieter than the main section");
+            Assert.Less(main, chorus, "the chorus is the loudest");
+            // The roar on the chorus downbeat is louder than the same stretch before it.
+            Assert.Greater(Rms(s, 12 * bar, 12 * bar + bar / 2), Rms(s, 11 * bar - bar / 2, 11 * bar) * 1.1f);
+        }
+
+        [Test]
+        public void StadiumAnthem_KeepsTheLowsTamed_ForPhoneSpeakers()
+        {
+            var s = SoundRecipes.MusicOption('D');
+            var low = Synth.LowPass(s, 150f);
+            double all = 0, lows = 0;
+            for (int i = 0; i < s.Length; i++) { all += s[i] * s[i]; lows += low[i] * low[i]; }
+            Assert.Less(lows / all, 0.45, "under 150 Hz is a minor share of the energy");
         }
 
         [Test]
@@ -180,6 +203,7 @@ namespace BlockLeague.Sound.Tests
             File.WriteAllBytes(Path.Combine(dir, "music-A-stadium-pop-v2.wav"), WavEncoder.Encode(SoundRecipes.MusicOption('A'))); // v1 stays for comparison
             File.WriteAllBytes(Path.Combine(dir, "music-B-funky-arcade.wav"), WavEncoder.Encode(SoundRecipes.MusicOption('B')));
             File.WriteAllBytes(Path.Combine(dir, "music-C-sunny-beach.wav"), WavEncoder.Encode(SoundRecipes.MusicOption('C')));
+            File.WriteAllBytes(Path.Combine(dir, "music-D-stadium-anthem.wav"), WavEncoder.Encode(SoundRecipes.MusicOption('D')));
             TestContext.Out.WriteLine("Previews written to " + dir);
         }
     }

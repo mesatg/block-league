@@ -6,7 +6,7 @@ namespace BlockLeague.Sound
     /// Three synthesized music loops to choose from. Each is 16 bars: an 8-bar A section and a fuller 8-bar B section.
     /// Notes whose tails run past the last bar wrap to the start, and the loop ends in a short fade, so the seam never clicks.
     /// </summary>
-    internal static class MusicOptions
+    internal static partial class MusicOptions
     {
         public const float Peak = 0.5f;
         public const int Bars = 16;
@@ -18,7 +18,8 @@ namespace BlockLeague.Sound
                 case 'A': return 124;
                 case 'B': return 108;
                 case 'C': return 100;
-                default: throw new ArgumentOutOfRangeException(nameof(option), option, "music option must be A, B or C");
+                case 'D': return 120;
+                default: throw new ArgumentOutOfRangeException(nameof(option), option, "music option must be A, B, C or D");
             }
         }
 
@@ -29,7 +30,8 @@ namespace BlockLeague.Sound
                 case 'A': return StadiumPop();
                 case 'B': return FunkyArcade();
                 case 'C': return SunnyBeach();
-                default: throw new ArgumentOutOfRangeException(nameof(option), option, "music option must be A, B or C");
+                case 'D': return StadiumAnthem();
+                default: throw new ArgumentOutOfRangeException(nameof(option), option, "music option must be A, B, C or D");
             }
         }
 
