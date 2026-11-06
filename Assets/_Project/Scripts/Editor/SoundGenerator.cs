@@ -77,7 +77,7 @@ namespace BlockLeague.Editor
             AssetDatabase.Refresh();
 
             // 3. Importer settings, then the library.
-            foreach (var f in files) ConfigureImporter(ProjectAssets + f.Key, f.Key == SoundPath(SoundId.Music), UiIds.Contains(PathId(f.Key)));
+            foreach (var f in files) ConfigureImporter(ProjectAssets + f.Key, f.Key == SoundPath(SoundId.Music) || f.Key == SoundPath(SoundId.MusicGame), UiIds.Contains(PathId(f.Key)));
             FillLibrary();
             ConfigureUiClips();
 

@@ -19,7 +19,8 @@ namespace BlockLeague.Sound
                 case 'B': return 108;
                 case 'C': return 100;
                 case 'D': return 120;
-                default: throw new ArgumentOutOfRangeException(nameof(option), option, "music option must be A, B, C or D");
+                case 'E': return 106;
+                default: throw new ArgumentOutOfRangeException(nameof(option), option, "music option must be A, B, C, D or E");
             }
         }
 
@@ -31,7 +32,8 @@ namespace BlockLeague.Sound
                 case 'B': return FunkyArcade();
                 case 'C': return SunnyBeach();
                 case 'D': return StadiumAnthem();
-                default: throw new ArgumentOutOfRangeException(nameof(option), option, "music option must be A, B, C or D");
+                case 'E': return WarmUpGroove();
+                default: throw new ArgumentOutOfRangeException(nameof(option), option, "music option must be A, B, C, D or E");
             }
         }
 
@@ -76,7 +78,7 @@ namespace BlockLeague.Sound
                 }
             }
 
-            public float[] Finish(float drive)
+            public float[] Finish(float drive, float peak = Peak)
             {
                 if (_wrap == null) Synth.FadeEnds(Buf, 0.004f);
                 else
@@ -86,7 +88,7 @@ namespace BlockLeague.Sound
                     for (int i = 0; i < _wrap.Length; i++) Buf[i] += _wrap[i] * (i < n ? i / (float)n : 1f);
                     for (int i = 0; i < 16; i++) Buf[i] *= i / 16f; // a 0.4 ms ramp starts the loop at zero without dulling the first kick
                 }
-                return Synth.Normalize(Synth.SoftClip(Buf, drive), Peak);
+                return Synth.Normalize(Synth.SoftClip(Buf, drive), peak);
             }
         }
 

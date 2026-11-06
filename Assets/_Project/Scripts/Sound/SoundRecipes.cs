@@ -19,12 +19,12 @@ namespace BlockLeague.Sound
         public static readonly IReadOnlyList<SoundId> All = Array.FindAll((SoundId[])Enum.GetValues(typeof(SoundId)), id => !IsVoice(id));
 
         /// <summary>True for the announcer-voice ids (no recipe, never synthesized).</summary>
-        public static bool IsVoice(SoundId id) => id >= SoundId.VoiceGoal;
+        public static bool IsVoice(SoundId id) => id >= SoundId.VoiceGoal && id <= SoundId.VoiceNewBest;
 
         /// <summary>Samples in one bar of the legacy music loop.</summary>
         public static int LegacyMusicBarSamples => (int)Math.Round(LegacyMusicBarSeconds * Synth.SampleRate);
 
-        /// <summary>One of the three synthesized music loops: 'A' Stadium Pop, 'B' Funky Arcade, 'C' Sunny Beach, 'D' Stadium Anthem (case-insensitive).</summary>
+        /// <summary>One of the three synthesized music loops: 'A' Stadium Pop, 'B' Funky Arcade, 'C' Sunny Beach, 'D' Stadium Anthem, 'E' Warm-Up Groove (case-insensitive).</summary>
         public static float[] MusicOption(char option) => MusicOptions.Build(option);
 
         /// <summary>Tempo of a music option in beats per minute.</summary>
@@ -156,6 +156,8 @@ namespace BlockLeague.Sound
                         Synth.Tone(Wave.Sine, 260f, 150f, 0.12f, Envelope.Hit(0.1f), 0.5f)));
                 // Music: the default loop is option D, Stadium Anthem. Switching to A, B or C is a one-letter change here.
                 case SoundId.Music: return MusicOption('D');
+                // MusicGame: the in-game loop, option E, Warm-Up Groove.
+                case SoundId.MusicGame: return MusicOption('E');
                 default: throw new ArgumentOutOfRangeException(nameof(id), id, null);
             }
         }

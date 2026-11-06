@@ -105,6 +105,29 @@ namespace BlockLeague.Core.Tests
         }
 
         [Test]
+        public void Generate_GivesBothMusicTracks_AClipEach_StreamedVorbis()
+        {
+            SoundGenerator.Generate(Root);
+            var lib = LoadLibrary();
+            var menu = lib.Pick(SoundId.Music);
+            var game = lib.Pick(SoundId.MusicGame);
+            Assert.IsNotNull(menu);
+            Assert.IsNotNull(game);
+            Assert.AreNotSame(menu, game);
+            foreach (var clip in new[] { menu, game })
+            {
+                var importer = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(clip));
+                var s = importer.defaultSampleSettings;
+                Assert.AreEqual(AudioClipLoadType.Streaming, s.loadType, clip.name);
+                Assert.AreEqual(AudioCompressionFormat.Vorbis, s.compressionFormat, clip.name);
+                Assert.IsTrue(importer.forceToMono, clip.name);
+                Assert.IsFalse(NormalizeOn(importer), clip.name);
+            }
+            Assert.Greater(menu.length, 25f);
+            Assert.Greater(game.length, 30f);
+        }
+
+        [Test]
         public void Library_MissingId_ReturnsNull()
         {
             var lib = ScriptableObject.CreateInstance<SoundLibrary>();
@@ -130,7 +153,7 @@ namespace BlockLeague.Core.Tests
                 Assert.IsTrue(importer.forceToMono, id.ToString());
                 Assert.IsFalse(NormalizeOn(importer), id + " keeps its headroom");
                 Assert.AreEqual(System.Array.IndexOf(UiIds, id) >= 0 ? AudioCompressionFormat.PCM : AudioCompressionFormat.Vorbis, s.compressionFormat, id.ToString());
-                Assert.AreEqual(id == SoundId.Music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad, s.loadType, id.ToString());
+                Assert.AreEqual(id == SoundId.Music || id == SoundId.MusicGame ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad, s.loadType, id.ToString());
             }
         }
 

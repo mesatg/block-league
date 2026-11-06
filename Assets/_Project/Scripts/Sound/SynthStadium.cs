@@ -58,14 +58,14 @@ namespace BlockLeague.Sound
             return s;
         }
 
-        /// <summary>A crowd clapping: seven hands a few milliseconds apart, each band-passed differently, plus a diffuse tail.</summary>
-        public static float[] CrowdClap(float volume = 1f, uint seed = 0xC40u)
+        /// <summary>A crowd clapping: seven hands (or fewer) a few milliseconds apart, each band-passed differently, plus a diffuse tail.</summary>
+        public static float[] CrowdClap(float volume = 1f, uint seed = 0xC40u, int hands = 7)
         {
             const float seconds = 0.26f;
             int n = Samples(seconds);
             var s = new float[n];
             float[] offsets = { 0f, 0.004f, 0.009f, 0.013f, 0.019f, 0.025f, 0.032f };
-            for (int k = 0; k < offsets.Length; k++)
+            for (int k = 0; k < Math.Min(hands, offsets.Length); k++)
             {
                 var burst = NoiseRaw(Samples(0.04f), seed + (uint)k * 131u);
                 burst = HighPass(LowPass(burst, 2800f + (k % 4) * 450f), 650f + (k % 3) * 260f);

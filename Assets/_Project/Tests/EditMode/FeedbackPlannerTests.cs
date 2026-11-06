@@ -301,7 +301,7 @@ namespace BlockLeague.Core.Tests
             Assert.AreEqual(HapticKind.Success, Of(best, CueKind.Haptic).Single().Haptic);
         }
 
-        private static List<SoundId> Voices(IReadOnlyList<FeedbackCue> cues) => Sounds(cues).Where(id => id >= SoundId.VoiceGoal).ToList();
+        private static List<SoundId> Voices(IReadOnlyList<FeedbackCue> cues) => Sounds(cues).Where(id => id >= SoundId.VoiceGoal && id <= SoundId.VoiceNewBest).ToList();
 
         [TestCase(0, SoundId.VoiceGoal)]
         [TestCase(1, SoundId.VoiceSwish)]
@@ -368,6 +368,7 @@ namespace BlockLeague.Core.Tests
             Assert.AreEqual(26, (int)SoundId.VoiceGoal, "Music stays 25, so serialized ids keep their values");
             Assert.AreEqual(25, (int)SoundId.Music);
             Assert.AreEqual((int)SoundId.VoiceGoal + 10, (int)SoundId.VoiceNewBest);
+            Assert.AreEqual((int)SoundId.VoiceNewBest + 1, (int)SoundId.MusicGame, "the game music is appended after the voices");
         }
 
         [Test]

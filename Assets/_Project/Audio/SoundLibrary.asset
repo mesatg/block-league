@@ -117,6 +117,10 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 0a6b7eaa2eae8cd40a0c350d299be028, type: 3}
     volume: 1
+  - id: 37
+    clips:
+    - {fileID: 8300000, guid: 620e3716c7245ef4da62b24990e204ad, type: 3}
+    volume: 1
   comboNotes:
   - {fileID: 8300000, guid: 1330e5838b8b5604ebdc114cfde262bd, type: 3}
   - {fileID: 8300000, guid: 93dbda37033dcad45af086e7b5d96e24, type: 3}

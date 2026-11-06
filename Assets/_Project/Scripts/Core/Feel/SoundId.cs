@@ -7,5 +7,7 @@ namespace BlockLeague.Core
         Whistle, CrowdShort, CrowdLong, Swish, Racket, Spike, BatCrack, Music,
         // Announcer voice: recorded by the developer, never synthesized. Appended last so serialized ids keep their values.
         VoiceGoal, VoiceSwish, VoiceAce, VoiceSpike, VoiceHomeRun, VoicePerfect, VoiceCleanSheet, VoiceNicePlay, VoiceGreatShot, VoiceUnstoppable, VoiceNewBest,
+        // The in-game music loop; Music stays the menu loop. Appended last so serialized ids keep their values.
+        MusicGame,
     }
 }
