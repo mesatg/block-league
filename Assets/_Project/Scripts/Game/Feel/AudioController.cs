@@ -35,7 +35,8 @@ namespace BlockLeague.Game
         private bool _wantMusic;
         private bool _ducked;
         private bool _appPaused;
-        private bool _suspended;       // a full-screen ad is showing (iOS raises no pause event for it)
+        private int _suspendCount;     // full-screen ads showing (iOS raises no pause event for them); overlapping ads count up
+        private bool _suspended => _suspendCount > 0;
         private float _voiceDuckUntil;  // unscaled time until which an announcer voice keeps the music ducked
 
         public int ActiveVoices
@@ -214,16 +215,29 @@ namespace BlockLeague.Game
 
         private void OnApplicationPause(bool paused) => SetAppPaused(paused);
 
+        /// <summary>How many times <see cref="SuspendAudio"/> was called (for tests and diagnostics).</summary>
+        public int SuspendCalls { get; private set; }
+
+        public bool IsSuspended => _suspendCount > 0;
+
         /// <summary>
-        /// Silences everything while a full-screen ad is showing (separate from the app pause, which the ad SDK may never raise) and
-        /// brings the music back, per the Music setting, when it ends.
+        /// Silences everything while a full-screen ad is showing (separate from the app pause, which the ad SDK may never raise).
+        /// Calls nest: the audio comes back, per the Music setting, only when every suspend has been resumed.
         /// </summary>
-        public void SetSuspended(bool suspended)
+        public void SuspendAudio()
         {
-            if (_suspended == suspended) return;
-            _suspended = suspended;
-            if (suspended && _voices != null) StopVoices();
+            SuspendCalls++;
+            _suspendCount++;
+            if (_suspendCount != 1) return;
+            if (_voices != null) StopVoices();
             Refresh();
+        }
+
+        public void ResumeAudio()
+        {
+            if (_suspendCount == 0) return;
+            _suspendCount--;
+            if (_suspendCount == 0) Refresh();
         }
 
         /// <summary>Stops every effect sound that is playing (an interruption: Home, Pause, Restart); the music keeps playing.</summary>

@@ -387,6 +387,54 @@ namespace BlockLeague.Game.Tests
             Assert.AreEqual(placed + 1, _app.Audio.AcceptedCount(SoundId.Place), "effects work again");
         }
 
+        [UnityTest]
+        public IEnumerator AdThatAnswersAtOnce_NeverSuspends_AndDoesNotRestartTheMusic()
+        {
+            var ads = new FakeAdsService { Ready = false }; // no fill: the callback fires inside the call
+            AppRoot.ServicesOverride.Ads = ads;
+            yield return Launch();
+            Assert.IsTrue(_app.Audio.MusicPlaying);
+            int starts = _app.Audio.MusicStarts;
+            int suspends = _app.Audio.SuspendCalls;
+            _app.Audio.Play(SoundId.Place);
+            Assert.AreEqual(1, _app.Audio.ActiveVoices);
+            AdResult? got = null;
+            bool closed = false;
+
+            _app.Ads.ShowRewarded(AdPlacements.Revive, r => got = r);
+            _app.Ads.ShowInterstitial(AdPlacements.ResultsExit, () => closed = true);
+
+            Assert.AreEqual(AdResult.Failed, got);
+            Assert.IsTrue(closed);
+            Assert.AreEqual(suspends, _app.Audio.SuspendCalls, "SuspendAudio was never called");
+            Assert.IsFalse(_app.Audio.IsSuspended);
+            Assert.IsTrue(_app.Audio.MusicPlaying);
+            Assert.AreEqual(starts, _app.Audio.MusicStarts, "the loop was not restarted from the beginning");
+            Assert.AreEqual(1, _app.Audio.ActiveVoices, "effect voices were not cut");
+        }
+
+        [UnityTest]
+        public IEnumerator OverlappingAds_KeepTheAudioSuspendedUntilTheLastCallback()
+        {
+            var ads = new FakeAdsService { Withhold = true };
+            AppRoot.ServicesOverride.Ads = ads;
+            yield return Launch();
+            bool rewarded = false, interstitial = false;
+            _app.Ads.ShowRewarded(AdPlacements.Revive, r => rewarded = true);
+            _app.Ads.ShowInterstitial(AdPlacements.ResultsExit, () => interstitial = true);
+            Assert.IsFalse(_app.Audio.MusicPlaying);
+
+            ads.ReleaseRewarded(AdResult.Completed);
+            Assert.IsTrue(rewarded);
+            Assert.IsFalse(_app.Audio.MusicPlaying, "the other ad is still up");
+            Assert.IsTrue(_app.Audio.IsSuspended);
+
+            ads.ReleaseInterstitial();
+            Assert.IsTrue(interstitial);
+            Assert.IsFalse(_app.Audio.IsSuspended);
+            Assert.IsTrue(_app.Audio.MusicPlaying, "the last callback brings the music back");
+        }
+
         // ---- voices, crossfades ----
 
         [UnityTest]
