@@ -212,6 +212,105 @@ namespace BlockLeague.Game.Tests
             UnityEngine.Object.Destroy(empty);
         }
 
+        // ---- two music tracks ----
+
+        private AudioClip MenuClip => _app.sounds.Pick(SoundId.Music);
+        private AudioClip GameClip => _app.sounds.Pick(SoundId.MusicGame);
+
+        [UnityTest]
+        public IEnumerator Launch_PlaysTheMenuTrack_StartGame_CrossfadesToTheGameTrack_GoHome_Back()
+        {
+            yield return Launch();
+            Assert.IsNotNull(MenuClip);
+            Assert.IsNotNull(GameClip);
+            Assert.AreNotSame(MenuClip, GameClip);
+            _app.GoHome();
+            yield return new WaitForSecondsRealtime(0.9f);
+            Assert.AreSame(MenuClip, _app.Audio.MusicClip, "Home plays the menu track");
+
+            _app.RestartGame();
+            Assert.AreEqual(SoundId.MusicGame, _app.Audio.MusicTrack);
+            Assert.AreSame(GameClip, _app.Audio.MusicClip, "the game board plays the game track");
+            Assert.IsTrue(_app.Audio.Crossfading, "it fades rather than cuts");
+            yield return new WaitForSecondsRealtime(0.9f);
+            Assert.IsFalse(_app.Audio.Crossfading, "the menu track stopped after the fade");
+            Assert.IsTrue(_app.Audio.MusicPlaying);
+            Assert.AreEqual(1f, _app.Audio.MusicVolume, 1e-3f);
+
+            _app.GoHome();
+            Assert.AreSame(MenuClip, _app.Audio.MusicClip);
+            yield return new WaitForSecondsRealtime(0.9f);
+            Assert.IsFalse(_app.Audio.Crossfading);
+            _app.Router.CloseAllPopups(); // Home may open the daily reward, which ducks the music
+            Assert.AreEqual(1f, _app.Audio.MusicVolume, 1e-3f);
+        }
+
+        [UnityTest]
+        public IEnumerator PopupsOnTheBoard_KeepTheGameTrack_AndDuckIt()
+        {
+            yield return Launch();
+            _app.RestartGame();
+            yield return new WaitForSecondsRealtime(0.9f);
+            int starts = _app.Audio.MusicStarts;
+
+            _app.OpenPause();
+            Assert.AreEqual(SoundId.MusicGame, _app.Audio.MusicTrack, "pause is on top of the game");
+            Assert.AreEqual(new FeelConfig().MusicDuck, _app.Audio.MusicVolume, 1e-3f);
+            _app.Router.CloseAllPopups();
+            Assert.AreEqual(1f, _app.Audio.MusicVolume, 1e-3f);
+            Assert.AreEqual(starts, _app.Audio.MusicStarts, "nothing restarted");
+        }
+
+        [UnityTest]
+        public IEnumerator RequestingTheSameTrackAgain_DoesNotRestartIt()
+        {
+            yield return Launch();
+            _app.GoHome();
+            yield return new WaitForSecondsRealtime(0.9f);
+            int starts = _app.Audio.MusicStarts;
+            _app.GoHome();
+            _app.GoHome();
+            _app.Audio.SetGameplayMusic(false);
+            _app.Audio.SetMusic(true);
+            Assert.AreEqual(starts, _app.Audio.MusicStarts);
+            _app.RestartGame();
+            _app.RestartGame();
+            Assert.AreEqual(starts + 1, _app.Audio.MusicStarts, "one start for the switch to the game track");
+        }
+
+        [UnityTest]
+        public IEnumerator MusicOff_IsSilentOnBothTracks()
+        {
+            yield return Launch(p => p.State.Settings.Music = false);
+            Assert.IsFalse(_app.Audio.MusicPlaying);
+            _app.RestartGame();
+            Assert.IsFalse(_app.Audio.MusicPlaying, "game track is silent too");
+            _app.GoHome();
+            Assert.IsFalse(_app.Audio.MusicPlaying);
+
+            _app.Profile.State.Settings.Music = true;
+            _app.Audio.ApplySettings();
+            Assert.IsTrue(_app.Audio.MusicPlaying);
+            _app.RestartGame();
+            Assert.AreSame(GameClip, _app.Audio.MusicClip);
+            _app.Profile.State.Settings.Music = false;
+            _app.Audio.ApplySettings();
+            Assert.IsFalse(_app.Audio.MusicPlaying);
+        }
+
+        [UnityTest]
+        public IEnumerator AppPause_SilencesBothTracks_AndResumeKeepsTheGameTrack()
+        {
+            yield return Launch();
+            _app.RestartGame();
+            yield return new WaitForSecondsRealtime(0.9f);
+            _app.Audio.SetAppPaused(true);
+            Assert.IsFalse(_app.Audio.MusicPlaying);
+            _app.Audio.SetAppPaused(false);
+            Assert.IsTrue(_app.Audio.MusicPlaying);
+            Assert.AreSame(GameClip, _app.Audio.MusicClip);
+        }
+
         [UnityTest]
         public IEnumerator Voice_DucksTheMusicForTheClipLength()
         {

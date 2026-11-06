@@ -126,6 +126,8 @@ namespace BlockLeague.UI
             Router = new ScreenRouter(GoHome, InterceptBack);
             Router.Changed += () => game.SetInputAllowed(Router.TopPopup == null);
             Router.Changed += () => Audio.SetDucked(Router.TopPopup != null);
+            // The game track plays on the board, its popups (pause, revive) and the game-over screen; every other screen plays the menu track.
+            Router.Changed += () => Audio.SetGameplayMusic(Router.Current == Hud || Router.Current == Results);
             ButtonFeel.Audio = Audio;
             // A popup a button press opened or closed already got that button's tick: one sound per click.
             Router.PopupOpened += () => { if (!ButtonFeel.ClickInProgress) Audio.Play(SoundId.PopupOpen); };
@@ -439,8 +441,8 @@ namespace BlockLeague.UI
             {
                 case LaunchStep.FirstGame:
                     _launching = false;
+                    Router.Show(Hud); // before the music starts, so the first game opens on the game track
                     Audio.SetMusic(true);
-                    Router.Show(Hud);
                     game.StartNew();
                     break;
                 default:

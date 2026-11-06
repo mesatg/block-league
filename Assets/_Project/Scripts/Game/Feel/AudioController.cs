@@ -24,11 +24,17 @@ namespace BlockLeague.Game
         private bool[] _warned;
         private int[] _accepted;       // per sound id: how many plays passed the gates (for tests and diagnostics)
         private long _sequence;
-        private AudioSource _music;
+        private const float CrossfadeSeconds = 0.6f;
+        // Two music sources: [0] holds the menu loop (Music), [1] the in-game loop (MusicGame). Only the wanted one is audible except
+        // during a crossfade, and each plays only while it is audible.
+        private readonly AudioSource[] _music = new AudioSource[2];
+        private readonly bool[] _trackPlaying = new bool[2];
+        private readonly float[] _mix = new float[2];
+        private bool _gameplay;
+        private int _musicStarts;
         private bool _wantMusic;
         private bool _ducked;
         private bool _appPaused;
-        private bool _musicPlaying;
         private float _voiceDuckUntil;  // unscaled time until which an announcer voice keeps the music ducked
 
         public int ActiveVoices
@@ -44,10 +50,22 @@ namespace BlockLeague.Game
             }
         }
 
-        public bool MusicPlaying => _musicPlaying;
+        public bool MusicPlaying => _trackPlaying[0] || _trackPlaying[1];
+
+        /// <summary>The track that is wanted now: <see cref="SoundId.MusicGame"/> during gameplay, <see cref="SoundId.Music"/> everywhere else.</summary>
+        public SoundId MusicTrack => _gameplay ? SoundId.MusicGame : SoundId.Music;
+
+        /// <summary>The clip of the wanted track while it plays, else null.</summary>
+        public AudioClip MusicClip => _music[_gameplay ? 1 : 0] != null && _trackPlaying[_gameplay ? 1 : 0] ? _music[_gameplay ? 1 : 0].clip : null;
+
+        /// <summary>How many times a music track was started from the beginning (switching back and forth counts, repeating a request does not).</summary>
+        public int MusicStarts => _musicStarts;
+
+        /// <summary>True while a crossfade between the two tracks is running.</summary>
+        public bool Crossfading => _trackPlaying[0] && _trackPlaying[1];
 
         /// <summary>The music source's current volume (the clip's level times the duck).</summary>
-        public float MusicVolume => _music != null ? _music.volume : 0f;
+        public float MusicVolume => _music[_gameplay ? 1 : 0] != null ? _music[_gameplay ? 1 : 0].volume : 0f;
 
         public void Init(SoundLibrary library, Func<bool> soundOn, Func<bool> musicOn, FeelConfig config)
         {
@@ -67,7 +85,8 @@ namespace BlockLeague.Game
             _warned = new bool[ids];
             _accepted = new int[ids];
             for (int i = 0; i < ids; i++) _lastFrame[i] = -1;
-            _music = NewSource("Music", true);
+            _music[0] = NewSource("Music", true);
+            _music[1] = NewSource("Music Game", true);
         }
 
         private AudioSource NewSource(string sourceName, bool loop)
@@ -84,14 +103,14 @@ namespace BlockLeague.Game
         /// <summary>Plays a sound; for <see cref="SoundId.Combo"/> value is the combo step.</summary>
         public void Play(SoundId id, int value = 0)
         {
-            if (_voices == null || _appPaused || id == SoundId.Music || !_soundOn()) return;
+            if (_voices == null || _appPaused || id == SoundId.Music || id == SoundId.MusicGame || !_soundOn()) return;
             int key = (int)id;
             int frame = Time.frameCount;
             if (_lastFrame[key] == frame) return;
             _accepted[key]++;
 
             var clip = id == SoundId.Combo ? _library?.ComboNote(value) : _library?.Pick(id);
-            bool announcer = id >= SoundId.VoiceGoal; // the voice ids are appended last (SoundRecipes.IsVoice)
+            bool announcer = id >= SoundId.VoiceGoal && id <= SoundId.VoiceNewBest; // SoundRecipes.IsVoice
             if (clip == null)
             {
                 if (!announcer) Warn(id); // the voices are optional: no recording yet is not a problem
@@ -121,6 +140,25 @@ namespace BlockLeague.Game
                 _voiceDuckUntil = 0f;
                 ApplyMusicVolume();
             }
+            if (Crossfading) StepCrossfade(Time.unscaledDeltaTime);
+        }
+
+        // Moves each track's mix toward 1 (the wanted one) or 0 (the other); the outgoing source stops once it is silent.
+        private void StepCrossfade(float dt)
+        {
+            float step = dt / CrossfadeSeconds;
+            for (int i = 0; i < 2; i++)
+            {
+                if (!_trackPlaying[i]) continue;
+                bool wanted = (i == 1) == _gameplay;
+                _mix[i] = wanted ? Mathf.Min(1f, _mix[i] + step) : Mathf.Max(0f, _mix[i] - step);
+                if (!wanted && _mix[i] <= 0f)
+                {
+                    _music[i].Stop();
+                    _trackPlaying[i] = false;
+                }
+            }
+            ApplyMusicVolume();
         }
 
         /// <summary>How many plays of this sound passed the Sound setting, the pause and the one-per-frame rule (a missing clip still counts).</summary>
@@ -195,36 +233,64 @@ namespace BlockLeague.Game
             }
         }
 
+        /// <summary>Chooses the in-game loop (true) or the menu loop (false). A change crossfades; repeating the current choice does nothing.</summary>
+        public void SetGameplayMusic(bool gameplay)
+        {
+            if (_gameplay == gameplay) return;
+            _gameplay = gameplay;
+            Refresh();
+        }
+
         private void Refresh()
         {
-            if (_music == null) return;
+            if (_music[0] == null) return;
             bool should = _wantMusic && !_appPaused && _musicOn();
-            if (should && !_musicPlaying)
+            if (!should)
             {
-                var clip = _library?.Pick(SoundId.Music);
-                if (clip == null)
+                for (int i = 0; i < 2; i++)
                 {
-                    Warn(SoundId.Music);
-                    return;
+                    if (!_trackPlaying[i]) continue;
+                    _music[i].Stop();
+                    _trackPlaying[i] = false;
                 }
-                _music.clip = clip;
-                ApplyMusicVolume();
-                _music.Play();
-                _musicPlaying = true;
             }
-            else if (!should && _musicPlaying)
+            else
             {
-                _music.Stop();
-                _musicPlaying = false;
+                int want = _gameplay ? 1 : 0;
+                if (!_trackPlaying[want])
+                {
+                    var id = want == 1 ? SoundId.MusicGame : SoundId.Music;
+                    var clip = _library?.Pick(id);
+                    if (clip == null)
+                    {
+                        Warn(id);
+                    }
+                    else
+                    {
+                        // Fade in only when the other track is still sounding; otherwise start at full level.
+                        _mix[want] = _trackPlaying[1 - want] ? 0f : 1f;
+                        _music[want].clip = clip;
+                        _music[want].volume = 0f;
+                        _music[want].Play();
+                        _trackPlaying[want] = true;
+                        _musicStarts++;
+                    }
+                }
+                // A track the player asked for again while it was fading out simply fades back in.
+                if (!_trackPlaying[1 - want]) _mix[1 - want] = 0f;
             }
             ApplyMusicVolume();
         }
 
         private void ApplyMusicVolume()
         {
-            if (_music == null) return;
-            float level = _library != null ? _library.Volume(SoundId.Music) : 1f;
-            _music.volume = level * (_ducked || _voiceDuckUntil > 0f ? _duck : 1f);
+            if (_music[0] == null) return;
+            float duck = _ducked || _voiceDuckUntil > 0f ? _duck : 1f;
+            for (int i = 0; i < 2; i++)
+            {
+                float level = _library != null ? _library.Volume(i == 1 ? SoundId.MusicGame : SoundId.Music) : 1f;
+                _music[i].volume = level * duck * (_trackPlaying[i] ? _mix[i] : 1f);
+            }
         }
     }
 }
