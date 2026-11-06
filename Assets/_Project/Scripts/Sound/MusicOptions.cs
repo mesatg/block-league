@@ -40,16 +40,29 @@ namespace BlockLeague.Sound
             public readonly float[] Buf;
             public readonly int BarSamples;
             public readonly float BeatSeconds;
+            private readonly float[] _wrap; // tails that run past the last bar, when the loop start must stay untouched
 
-            public Loop(int bpm)
+            // keepStart: tails past the end are faded in over a few milliseconds instead of fading the whole start, so the first
+            // hit of the loop keeps its attack.
+            public Loop(int bpm, bool keepStart = false)
             {
+                if (keepStart) _wrap = new float[(int)Math.Round(240.0 / bpm * Synth.SampleRate) * Bars];
                 BarSamples = (int)Math.Round(240.0 / bpm * Synth.SampleRate);
                 BeatSeconds = 60f / bpm;
                 Buf = new float[BarSamples * Bars];
             }
 
-            public void Put(int bar, double beat, float[] part, float gain) =>
-                Synth.AddWrapped(Buf, part, bar * BarSamples + (int)Math.Round(beat / 4.0 * BarSamples), gain);
+            public void Put(int bar, double beat, float[] part, float gain)
+            {
+                int offset = bar * BarSamples + (int)Math.Round(beat / 4.0 * BarSamples);
+                if (_wrap == null) { Synth.AddWrapped(Buf, part, offset, gain); return; }
+                for (int i = 0; i < part.Length; i++)
+                {
+                    int at = offset + i;
+                    if (at < Buf.Length) Buf[at] += part[i] * gain;
+                    else _wrap[(at - Buf.Length) % _wrap.Length] += part[i] * gain;
+                }
+            }
 
             // Notes as {beat, midi, lengthInBeats} triples; the voice renders (hz, seconds).
             public void Notes(int bar, float[] triples, Func<float, float, float[]> voice, float gain, int transpose = 0)
@@ -63,7 +76,14 @@ namespace BlockLeague.Sound
 
             public float[] Finish(float drive)
             {
-                Synth.FadeEnds(Buf, 0.004f);
+                if (_wrap == null) Synth.FadeEnds(Buf, 0.004f);
+                else
+                {
+                    int n = Synth.Samples(0.004f);
+                    for (int i = 0; i < n; i++) Buf[Buf.Length - 1 - i] *= i / (float)n;   // the end dips to zero just before the loop restarts
+                    for (int i = 0; i < _wrap.Length; i++) Buf[i] += _wrap[i] * (i < n ? i / (float)n : 1f);
+                    for (int i = 0; i < 16; i++) Buf[i] *= i / 16f; // a 0.4 ms ramp starts the loop at zero without dulling the first kick
+                }
                 return Synth.Normalize(Synth.SoftClip(Buf, drive), Peak);
             }
         }
@@ -92,11 +112,11 @@ namespace BlockLeague.Sound
 
         // ---- A: Stadium Pop -----------------------------------------------------------------------------------------------
         // 124 bpm in C. Four-on-the-floor kick, snare + clap on 2 and 4, off-beat hats, octave-pumping saw bass, brass-like stabs,
-        // a square/saw lead (enters in bar 5), a crash at the start of each section and a snare fill on the last beat of bars 8 and 16.
+        // a soft low lead in the B section only (short call-and-response phrases), a crash at the start of each section and a snare fill on the last beat of bars 8 and 16.
 
         private static float[] StadiumPop()
         {
-            var loop = new Loop(124);
+            var loop = new Loop(124, keepStart: true);
             var C = new Chord(36, 64, 67, 72);
             var G = new Chord(43, 62, 67, 71);
             var Am = new Chord(45, 64, 69, 72);
@@ -106,14 +126,8 @@ namespace BlockLeague.Sound
                 C, G, Am, F, C, G, F, G,      // A section
                 Am, F, C, G, Am, F, G, G,     // B section: the chorus
             };
-            // Lead phrases per chord, {sixteenth, midi, length}. The A section uses a calmer line, the B section a higher, driving one.
-            float[][] leadA =
-            {
-                Slots(0, 76, 3, 4, 79, 2, 6, 76, 2, 8, 72, 4, 12, 76, 4),               // over C
-                Slots(0, 74, 3, 4, 79, 2, 6, 74, 2, 8, 71, 4, 12, 74, 4),               // over G
-                Slots(0, 76, 3, 4, 81, 2, 6, 76, 2, 8, 72, 2, 10, 76, 2, 12, 81, 4),    // over Am
-                Slots(0, 77, 3, 4, 81, 2, 6, 77, 2, 8, 72, 4, 12, 69, 2, 14, 72, 2),    // over F
-            };
+            // Lead phrases per chord, {sixteenth, midi, length}, written for the B section. The lead sits an octave lower than it used to and
+            // plays call-and-response: even bars play the first half of the phrase, odd bars the second half, so there are rests.
             float[][] leadB =
             {
                 Slots(0, 79, 2, 2, 79, 2, 4, 84, 4, 8, 83, 2, 10, 79, 2, 12, 76, 4),    // over C
@@ -122,9 +136,10 @@ namespace BlockLeague.Sound
                 Slots(0, 81, 2, 2, 81, 2, 4, 84, 4, 8, 81, 2, 10, 77, 2, 12, 81, 4),    // over F
             };
             Func<Chord, int> kind = c => c == C ? 0 : c == G ? 1 : c == Am ? 2 : 3;
+            // Warm and round: triangle with a little sine, low-passed, a soft attack and a short decay (no buzzy square/saw).
             Func<float, float, float[]> lead = (hz, sec) => Synth.LowPass(Synth.Mix(
-                Synth.Tone(Wave.Square, hz, hz, sec, new Envelope(0.005f, 0.1f, 0.6f, 0.05f), 0.55f),
-                Synth.Tone(Wave.Saw, hz * 1.004f, hz * 1.004f, sec, new Envelope(0.005f, 0.1f, 0.6f, 0.05f), 0.35f)), 5200f);
+                Synth.Tone(Wave.Triangle, hz, hz, sec, new Envelope(0.03f, 0.12f, 0.3f, 0.08f), 0.7f),
+                Synth.Tone(Wave.Sine, hz, hz, sec, new Envelope(0.03f, 0.12f, 0.3f, 0.08f), 0.4f)), 2400f);
 
             var kick = Synth.Kick();
             var snare = Synth.Snare(1f, 0.2f, 0x5A4Eu);
@@ -173,10 +188,15 @@ namespace BlockLeague.Sound
                     foreach (int m in chord.Tones)
                         loop.Put(b, at, Synth.SawStack(Hz(m), 0.2f, new Envelope(0.006f, 0.08f, 0.5f, 0.05f), 1f, 14f, 3200f), 0.2f);
 
-                // Lead: silent in the first half of the A section, then the hook.
-                int k = kind(chord);
-                if (chorus) loop.Notes(b, leadB[k], lead, 0.38f);
-                else if (b >= 4) loop.Notes(b, leadA[k], lead, 0.34f);
+                // Lead: only in the B section, as short phrases with rests. Level about 9 dB under the earlier version.
+                if (chorus)
+                {
+                    var phrase = leadB[kind(chord)];
+                    var half = new System.Collections.Generic.List<float>();
+                    for (int i = 0; i + 2 < phrase.Length; i += 3)
+                        if ((phrase[i] < 2f) == (b % 2 == 0)) { half.Add(phrase[i]); half.Add(phrase[i + 1]); half.Add(phrase[i + 2]); }
+                    loop.Notes(b, half.ToArray(), lead, 0.14f, -12);
+                }
             }
             return loop.Finish(1.4f);
         }

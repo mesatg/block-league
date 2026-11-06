@@ -140,6 +140,18 @@ namespace BlockLeague.Sound.Tests
         }
 
         [Test]
+        public void StadiumPop_FirstKickKeepsItsAttack_AndTheLeadIsOnlyInTheBSection()
+        {
+            var s = SoundRecipes.MusicOption('A');
+            int bar = SoundRecipes.MusicBarSamples('A');
+            float peak = 0f;
+            for (int i = 0; i < Synth.SampleRate / 50; i++) peak = Math.Max(peak, Math.Abs(s[i]));
+            Assert.Greater(peak, 0.25f, "the first kick of the loop is not faded in");
+            // The A section (bars 1-8) has no lead: it is quieter in the 1-3 kHz-free mids than the B section, so its RMS stays lower.
+            Assert.Less(Rms(s, 0, 8 * bar), Rms(s, 8 * bar, 16 * bar));
+        }
+
+        [Test]
         public void Build_Music_IsStadiumPop()
         {
             CollectionAssert.AreEqual(SoundRecipes.MusicOption('A'), SoundRecipes.Build(SoundId.Music));
@@ -165,7 +177,7 @@ namespace BlockLeague.Sound.Tests
             }
             Directory.CreateDirectory(dir);
             File.WriteAllBytes(Path.Combine(dir, "music-0-current.wav"), WavEncoder.Encode(SoundRecipes.MusicLegacy()));
-            File.WriteAllBytes(Path.Combine(dir, "music-A-stadium-pop.wav"), WavEncoder.Encode(SoundRecipes.MusicOption('A')));
+            File.WriteAllBytes(Path.Combine(dir, "music-A-stadium-pop-v2.wav"), WavEncoder.Encode(SoundRecipes.MusicOption('A'))); // v1 stays for comparison
             File.WriteAllBytes(Path.Combine(dir, "music-B-funky-arcade.wav"), WavEncoder.Encode(SoundRecipes.MusicOption('B')));
             File.WriteAllBytes(Path.Combine(dir, "music-C-sunny-beach.wav"), WavEncoder.Encode(SoundRecipes.MusicOption('C')));
             TestContext.Out.WriteLine("Previews written to " + dir);
